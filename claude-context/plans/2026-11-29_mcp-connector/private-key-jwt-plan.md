@@ -72,6 +72,36 @@ New code is roughly 150 lines plus tests.
    - With `MCP_REQUIRE_CLIENT_AUTH` off, a missing assertion still works (today's behavior) and is logged.
 6. **Docs**: Item 148 (built), Item 143 marked superseded, PRD §7, `backend/CLAUDE.md` row.
 
+## Amendments (2026-11-29, second pass)
+
+What ChatGPT publishes today (`https://chatgpt.com/oauth/jwks.json`, fetched 2026-11-29): one RSA 2048-bit key,
+`alg: RS256`, `use: sig`, `kid: cimd-20260428030119`, 450 bytes, `Cache-Control: public, max-age=300`. The
+document itself is the same. These change the steps above:
+
+1. **Keys come only from the key set, never from the token.** Ignore `jku`, `jwk`, `x5u` and `x5c` headers in the
+   assertion (attacker-chosen keys are the classic JWT forgery). Select the key by `kid` from the fetched set, and
+   only keys with `use: sig` (or no `use`) and an `alg` that matches the header.
+2. **Size limits before parsing:** an assertion over 8 KB is refused unread; RSA keys under 2048 bits are refused.
+3. **Fail closed.** An assertion we can't check because the key set didn't answer is `invalid_client`, logged as
+   `mcp client_assertion unverified reason=jwks_unavailable`, never accepted on trust. Today's 5-minute cache
+   (ChatGPT's `max-age=300`) means a key-set outage reaches token requests within minutes; keep the last good key
+   set for up to 24 h as a fallback when a refresh fails (a stale key still verifies, a new `kid` waits for the
+   fetch).
+4. **No downgrade.** A family that ever used an assertion requires one on every later refresh (step 3 above). A
+   family that started without one may move to one; never back.
+5. **`/oauth/revoke` too.** RFC 7009 has confidential clients authenticate there. Verify an assertion if one is
+   sent (a bad one is `invalid_client`); don't require one, because revoking is harmless and must keep working.
+6. **The code is bound to the method.** The authorization code is redeemed by the same client_id it was issued to
+   (already true); add a test that a code issued to ChatGPT can't be redeemed without its assertion once the
+   requirement is on.
+7. **Record the real key set as a test fixture** (`tests/fixtures/mcp/chatgpt_jwks_2026-11-29.json`) so a format
+   change on OpenAI's side shows up as a parsing test, not a production refusal.
+8. **Measure before requiring.** Each token request logs one of `assertion=verified|absent|refused` with the
+   client name. `MCP_REQUIRE_CLIENT_AUTH` turns on only after a real ChatGPT connect plus one refresh log `verified`.
+9. **The `jti` store needs no new table if we prefer:** one worker serves production, so an in-memory set with
+   expiry would work. The plan keeps SQLite (a restart or deploy mustn't reopen a replay window inside the
+   5-minute `exp`), and the same v25 migration adds `oauth_tokens.auth_method`.
+
 ## Order
 
 1. Jack runs the Phase 0 ChatGPT steps in `phase0-checklist.md` first. The log line
@@ -79,7 +109,7 @@ New code is roughly 150 lines plus tests.
    - It does: build this, then turn `MCP_REQUIRE_CLIENT_AUTH` on.
    - It doesn't (it falls back to `none` because we advertise only `none`): build it anyway, advertise
      `private_key_jwt`, and check that ChatGPT switches to it before turning the requirement on.
-2. One branch, one PR, its own session. Dark like the rest of the connector.
+2. One branch, one PR, built in its own fresh session (not the planning session, to keep token use down). Dark like the rest of the connector.
 
 ## Out of scope
 
