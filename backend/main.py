@@ -212,6 +212,12 @@ from backend.corrections import admin_router as corrections_admin_router, router
 app.include_router(corrections_router)
 app.include_router(corrections_admin_router)
 
+# The MCP connector (decision Items 139, 141+): nothing is imported or registered unless MCP_ENABLED is on.
+from backend import connector as _connector  # noqa: E402
+
+if _connector.install(app):
+    _CSRF_EXEMPT_PATHS |= _connector.CSRF_EXEMPT_PATHS
+
 
 @app.on_event("startup")
 async def _startup() -> None:

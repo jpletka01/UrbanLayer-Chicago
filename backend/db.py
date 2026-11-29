@@ -17,7 +17,7 @@ log = logging.getLogger(__name__)
 
 _db: aiosqlite.Connection | None = None
 
-_SCHEMA_VERSION = 23
+_SCHEMA_VERSION = 24
 
 _SCHEMA = """\
 CREATE TABLE IF NOT EXISTS conversations (
@@ -665,6 +665,65 @@ async def _migrate_v23(db: aiosqlite.Connection) -> None:
         await db.execute("ALTER TABLE lot_corrections ADD COLUMN applied TEXT")
 
 
+async def _migrate_v24(db: aiosqlite.Connection) -> None:
+    """The MCP connector's authorization server (decision Items 139, 141+; additive, so an older image that ignores
+    the stamp keeps working). Every secret is stored as its SHA-256 hash, never in the clear. No foreign key on
+    ``user_id`` (the development stand-in user has no users row); ``delete_user_account`` deletes these rows.
+
+    - ``oauth_codes``: one row per authorization code (60 s, single use: consumed by ``DELETE ... RETURNING``).
+    - ``oauth_tokens``: access (1 h) and refresh (90 days without use) tokens. A ``family`` is one connection: the
+      first pair and every rotation after it. ``state`` active / rotated (a refresh token already exchanged; its
+      ``successor`` names the next) / revoked.
+    - ``oauth_client_cache``: fetched Client ID Metadata Documents, at most 24 h.
+    - ``mcp_calls``: one row per tool call. No PIN, address or query text."""
+    await db.executescript("""
+CREATE TABLE IF NOT EXISTS oauth_codes (
+    code_hash      TEXT PRIMARY KEY,
+    user_id        TEXT NOT NULL,
+    client_id      TEXT NOT NULL,
+    redirect_uri   TEXT NOT NULL,
+    code_challenge TEXT NOT NULL,
+    scope          TEXT NOT NULL,
+    resource       TEXT NOT NULL,
+    expires_at     INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS oauth_tokens (
+    token_hash   TEXT PRIMARY KEY,
+    kind         TEXT NOT NULL CHECK (kind IN ('access', 'refresh')),
+    family       TEXT NOT NULL,
+    user_id      TEXT NOT NULL,
+    client_id    TEXT NOT NULL,
+    scope        TEXT NOT NULL,
+    resource     TEXT NOT NULL,
+    state        TEXT NOT NULL DEFAULT 'active' CHECK (state IN ('active', 'rotated', 'revoked')),
+    successor    TEXT,
+    created_at   INTEGER NOT NULL,
+    expires_at   INTEGER NOT NULL,
+    last_used_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_oauth_tokens_family ON oauth_tokens(family);
+CREATE INDEX IF NOT EXISTS idx_oauth_tokens_user ON oauth_tokens(user_id);
+CREATE TABLE IF NOT EXISTS oauth_client_cache (
+    client_id   TEXT PRIMARY KEY,
+    document    TEXT NOT NULL,
+    fetched_at  INTEGER NOT NULL,
+    expires_at  INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS mcp_calls (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     TEXT NOT NULL,
+    client_id   TEXT NOT NULL,
+    tool        TEXT NOT NULL,
+    status      TEXT NOT NULL,
+    ms          INTEGER NOT NULL,
+    units       INTEGER NOT NULL DEFAULT 1,
+    error_class TEXT,
+    created_at  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_mcp_calls_user ON mcp_calls(user_id, created_at);
+""")
+
+
 async def init_db() -> None:
     """Open the database and create tables if needed."""
     global _db
@@ -705,6 +764,7 @@ async def init_db() -> None:
         await _migrate_v21(_db)
         await _migrate_v22(_db)
         await _migrate_v23(_db)
+        await _migrate_v24(_db)
         await _db.commit()
     else:
         version = row[0]
@@ -775,6 +835,9 @@ async def init_db() -> None:
         if version < 23:
             await _migrate_v23(_db)
             version = 23
+        if version < 24:
+            await _migrate_v24(_db)
+            version = 24
         # Compare against the STARTING version: after the chain runs, the local
         # `version` always equals _SCHEMA_VERSION, so the old `version !=
         # _SCHEMA_VERSION` check never fired and the stamp was never persisted —
@@ -1964,6 +2027,10 @@ async def delete_user_account(user_id: str) -> dict:
     # Lot corrections (Item 129): the FK cascades too, but say it here.
     await conn.execute("DELETE FROM lot_corrections WHERE user_id = ?", (user_id,))
     await conn.execute("DELETE FROM report_renders WHERE user_id = ?", (user_id,))
+    # The MCP connector (Item 141+): codes, tokens and call log rows (no foreign key, so say it here).
+    await conn.execute("DELETE FROM oauth_codes WHERE user_id = ?", (user_id,))
+    await conn.execute("DELETE FROM oauth_tokens WHERE user_id = ?", (user_id,))
+    await conn.execute("DELETE FROM mcp_calls WHERE user_id = ?", (user_id,))
     await conn.execute("DELETE FROM events WHERE user_id = ?", (user_id,))
     await conn.execute("DELETE FROM request_logs WHERE user_id = ?", (user_id,))
     await conn.execute(

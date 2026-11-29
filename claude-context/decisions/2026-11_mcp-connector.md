@@ -62,3 +62,64 @@
   - Refresh-reuse logs show benign retries.
   - ChatGPT Plus turns out to work.
   - Stripe goes live, which reopens the cohort question.
+
+## Item 141: no OAuth library; our own authorization server, the `mcp` SDK as the resource server only (2026-11-29)
+
+- **Status:** built on `feat/mcp-phase0`, unmerged. Spike findings: PRD §7, "The library spike".
+- **Decision:** the authorization server is ours (`backend/connector/oauth.py`, `store.py`, `cimd.py`). The `mcp` SDK (pinned `>=2.3,<3`) serves `/mcp` with our `TokenVerifier` and `validate_token_resource=True`. Its `auth_server_provider` is not used.
+- **Why:** Authlib 1.9.10 has no RFC 8707, no CIMD, no FastAPI server integration, and only synchronous hooks over our async SQLite. Its PKCE falls back to `plain` when no method is sent, and its single-use code is two separate hooks. Everything security-critical (atomic codes, rotation, `resource`, CIMD) would have been ours anyway, plus a sync adapter and a second SQLite access style.
+- **Alternatives:** Authlib with a thread adapter (rejected, above). A vendor (WorkOS, Stytch, Descope): rejected in Item 139, and the spike gave no reason to reopen it.
+- **Evidence:** Authlib source (`rfc6749/authorization_server.py`, `rfc7636/challenge.py`, `rfc9207/parameter.py`; nothing matches "8707" or "metadata document"); `mcp` 2.3.0 source (`server/auth/middleware/bearer_auth.py`, `lowlevel/server.py`).
+- **Revisit if:** we add a second grant type, confidential clients or DCR; or a maintained async library appears with CIMD and RFC 8707.
+
+## Item 142: the client allowlist is configuration, and an unlisted client_id is logged (2026-11-29)
+
+- **Decision:** `MCP_CLIENT_IDS` (JSON, URL → consent name), defaulting to Claude Code's and ChatGPT's published URLs. Any other client_id is refused (`invalid_client`, shown as a page) and logged in full.
+- **Why:** claude.ai's hosted-app client_id URL is not published (Anthropic's authentication doc, fetched 2026-11-29). Phase 0's first attempt from claude.ai will be refused, and the log line names the URL to add. A client_id is a public identifier, so logging it is safe.
+- **Also:** loopback redirects on any port are allowed only for Claude Code's client_id (`cimd.LOOPBACK_CLIENTS`), and only where its document lists the same loopback host and path.
+- **Revisit if:** Anthropic publishes the URL (then put it in the defaults), or ChatGPT turns out to use `chatgpt.com/oauth/{callback_id}/client.json` (a pattern rule, PRD §7).
+
+## Item 143: ChatGPT's `private_key_jwt` document is accepted as a public client (2026-11-29)
+
+- **Decision:** a client document declaring `token_endpoint_auth_method: private_key_jwt` is accepted and treated like `none`: PKCE binds the code, no client authentication is checked, and a `client_assertion` on a token request is logged and not verified. Any other declared method is refused.
+- **Why:** ChatGPT's stable document (`https://chatgpt.com/oauth/client.json`, fetched 2026-11-29) declares `private_key_jwt`. A strict rule would refuse ChatGPT before Phase 0 learns anything. Verifying the assertion means fetching ChatGPT's keys under the same restricted policy plus JWT checks: real work for a client the PRD promises nothing for.
+- **Risk:** no worse than a public client. The client_id is allowlisted, redirects match its document exactly (chatgpt.com only), and PKCE S256 is required.
+- **Revisit if:** ChatGPT is ever to be supported (then verify `private_key_jwt` and advertise it), or Phase 0 shows ChatGPT refuses an authorization server that advertises only `none`.
+
+## Item 144: `/mcp` is stateless JSON, never sees cookies, and answers 401 with the PRD's exact header (2026-11-29)
+
+- **Decision:**
+  - `stateless_http=True, json_response=True`: no per-session state in the one worker, so a deploy can't strand a client.
+  - The SDK's DNS-rebinding Host/Origin check is off. That check guards localhost servers. Ours is public and bearer-only, and the check would refuse any client whose Origin we haven't recorded yet.
+  - An ASGI wrapper drops the `Cookie` header (PRD §7: `/mcp` never reads cookies) and rewrites the 401's `WWW-Authenticate` to `Bearer [error="invalid_token", ]resource_metadata="<origin>/.well-known/oauth-protected-resource", scope="parcels.read"`. The SDK's header has no `scope`, and Claude reads the scope from it.
+  - Protected-resource metadata is served at both `/.well-known/oauth-protected-resource` (the PRD's header value) and `/.well-known/oauth-protected-resource/mcp` (RFC 9728's path-aware location, which Claude probes first when there's no header).
+  - The token verifier refuses an account taken off the allowlist (a 401). A lapsed Pro plan is not a 401: the tool returns `isError` (PRD §4).
+- **Revisit if:** a client needs SSE (progress during a 40 s cold build, the MVP's `get_parcel_profile`), or needs sessions.
+
+## Item 145: consent is a backend page; its decision goes through the site's CSRF check (2026-11-29)
+
+- **Decision:** `GET /oauth/authorize` validates the request, parks it in memory for 15 minutes under a random id, and shows one of four server-rendered pages: sign-in (the site's Google/Apple/Microsoft links, `next=/oauth/authorize?request=<id>`), "not available" (off the allowlist), "part of Pro", or consent. Approve and Cancel are posted by `/oauth/consent.js` (same origin, so the site's CSP allows it) with the double-submit `X-CSRF-Token` header. `/oauth/authorize/decision` is not CSRF-exempt.
+- **Why:** a plain HTML form can't send the header the site's middleware checks, and the exemptions are limited to `/mcp`, `/oauth/token` and `/oauth/revoke` (PRD §7). Parking the request keeps the sign-in `next` path short (`safe_next` caps it at 500 characters; Claude's `state` and `client_id` URL could pass that).
+- **Trade-off:** a deploy during someone's sign-in loses the parked request ("This sign-in link has expired"). The client starts again. One worker serves production, so in-memory is safe.
+- **Revisit if:** the MVP's designed SPA consent screen replaces these pages, or production runs more than one worker.
+
+## Item 146: Phase 0's `find_parcel` and the MCP Socrata token (2026-11-29)
+
+- **`find_parcel`:**
+  - It reuses the Profile's own resolution (`main._resolve_location`, `_address_candidates`, `resolution.build_resolution`), so it agrees with the site.
+  - It returns identity only: PIN, point and candidates. Zoning, lot area, taxes and overlays are listed as `unknown`, "not checked by find_parcel" (zoning comes with `screen_parcels` in the MVP).
+  - `identity.pin` is always present, as `null` when withheld.
+  - A 10-digit PIN gets `0000`.
+  - Out-of-Chicago and unresolvable input returns `status: not_found`, never an error.
+- **The MCP Socrata token:** a context variable (`socrata.MCP_APP_TOKEN`) set for the length of a tool call overrides the token on every Socrata request the call makes, City and County. With `MCP_SOCRATA_APP_TOKEN` unset it changes nothing, and startup warns.
+- **Known gap:** a result already cached, or shared in flight with a site request (`inflight.shared`), was fetched under whichever token started it. That is acceptable: the point is that abuse through MCP can't get the site's token flagged, and a cached result makes no request.
+- **Revisit if:** Socrata usage per token shows the split isn't happening.
+
+## Item 147: two Phase 0 measuring aids, the protocol log line and an opt-in size probe (2026-11-29)
+
+- **Decision:**
+  - `/mcp` logs one line per distinct (`MCP-Protocol-Version`, `User-Agent`) pair per process (at most 200).
+  - Consent logs the redirect URI used.
+  - `MCP_SIZE_PROBE=true` adds a `size_probe(chars)` tool that returns that much filler text (capped at 400,000). It is off by default.
+- **Why:** PRD §11 asks for each client's protocol version and the largest result it accepted. Phase 0's only real tool returns about 2 KB, so without a probe the second can't be measured. Neither aid touches user data: the filler is fixed text, and the log lines carry no address, PIN or account detail.
+- **Revisit:** turn the probe off after Phase 0 (step 6 of `phase0-checklist.md`). Delete it once the MVP's `get_parcel_profile` sizes are known.

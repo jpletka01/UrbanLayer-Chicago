@@ -1,6 +1,6 @@
 # PRD: the UrbanLayer MCP connector (Claude first, ChatGPT tested)
 
-- **Status:** approved for writing 2026-11-29 after two red-team passes (one by Claude, then a correction pass from Codex that Claude checked against the official docs). **Nothing is built.** Decisions: Item 139 in `claude-context/decisions/2026-11_mcp-connector.md`.
+- **Status:** approved for writing 2026-11-29 after two red-team passes (one by Claude, then a correction pass from Codex that Claude checked against the official docs). **Phase 0 is built on a branch, unmerged and untested with real clients (§11).** Decisions: Items 139 and 141-147 in `claude-context/decisions/2026-11_mcp-connector.md`.
 - **Owner's answers (2026-11-29):**
   - UrbanLayer Pro only.
   - Jack is the only user for now; voucher testers are a later decision.
@@ -189,6 +189,27 @@ Three jobs the connector must do well:
   - Anything missing is written by us, kept small and reviewed. **No vendor** (WorkOS, Stytch, Descope) unless the spike gives a strong reason, because it would add a vendor and its sign-in to the flow.
   - Sign-in itself stays on our Google, Apple and Microsoft identity flow (`backend/identity/`).
 
+**The library spike (2026-11-29, Authlib 1.9.10 and `mcp` 2.3.0 read in source) [V]. Result: no library. We write the authorization server ourselves (`backend/connector/oauth.py`, `store.py`, `cimd.py`; Item 141).**
+
+| Need | Authlib 1.9.10 | What we'd still write ourselves |
+|---|---|---|
+| Authorization code + PKCE S256 only | Yes (`CodeChallenge(required=True)`), but a request with no method falls back to `plain` unless `DEFAULT_CODE_CHALLENGE_METHOD` is overridden | The override |
+| Single-use codes | Separate `query_authorization_code` and `delete_authorization_code` hooks: not atomic | The atomic `DELETE … RETURNING` |
+| Refresh rotation | `INCLUDE_NEW_REFRESH_TOKEN` + `revoke_old_credential` | Reuse detection, family revocation, the conditional update: all of §7's rule |
+| RFC 7009 revocation | `RevocationEndpoint` | Family revocation |
+| RFC 8707 `resource` | **None** (no code mentions it) | All of it, on both requests |
+| RFC 9207 `iss` | `IssuerParameter`: adds `iss` to every redirecting response, errors included | Nothing |
+| CIMD client lookup | **None**. It would go in `query_client`, a **synchronous** hook | The whole restricted fetch, which is network I/O and has to happen before a sync hook |
+| FastAPI | **No server integration** (Flask and Django only; `starlette_client` is a client). Every hook is sync, our database is aiosqlite | A request/response adapter, plus running the server in a thread with a second, synchronous SQLite connection |
+
+What tipped it: the security-critical parts (atomic codes, the rotation transaction, `resource` binding, CIMD) are ours either way, and Authlib would add a sync adapter and a second SQLite access style to carry them. The whole server is one grant type, one refresh rule and one revocation endpoint, about 450 lines with tests for every rejection in §11. The `mcp` SDK is used as the resource server only: `MCPServer(token_verifier=…, auth=AuthSettings(…, validate_token_resource=True))`, stateless with JSON responses, mounted at `/mcp` inside the FastAPI app. Two SDK gaps are handled by a thin ASGI wrapper (`backend/connector/server.py`): its 401 `WWW-Authenticate` has no `scope`, so the header is rewritten to the exact value below; and it would see cookies, so the `Cookie` header is removed before the SDK gets the request.
+
+**What the spike found about the clients [V], fetched 2026-11-29:**
+- Claude Code's document (`https://claude.ai/oauth/claude-code-client-metadata`): `token_endpoint_auth_method: none`, redirects `http://localhost/callback` and `http://127.0.0.1/callback`, `Cache-Control: public, max-age=300`.
+- **ChatGPT's stable document (`https://chatgpt.com/oauth/client.json`) declares `token_endpoint_auth_method: private_key_jwt`**, with one redirect, `https://chatgpt.com/connector_platform_oauth_redirect`, and the `jwt-bearer` grant too. A "`none` only" rule would refuse ChatGPT outright. Phase 0 accepts that declaration and treats ChatGPT as a public client (PKCE, no client authentication), logging whether it sends a `client_assertion` (Item 143).
+- **claude.ai's own client_id URL is not published.** Anthropic's docs say the hosted apps use "the Client ID Metadata Document that Anthropic hosts". So the allowlist is configuration (`MCP_CLIENT_IDS`), an unlisted URL is refused with a log line naming it, and Jack adds it after the first attempt (Item 142).
+- The pinned-IP fetch was tested live against both documents: TLS verifies the real hostname through SNI while the socket goes to the checked address.
+
 **Metadata:**
 - `/.well-known/oauth-protected-resource`:
   - `resource` is exactly `https://urbanlayerchicago.com/mcp`.
@@ -327,6 +348,25 @@ These limits matter because **[V] `/api/scorecard`, `/first` and `/api/profile/*
 ### Phase 0: the spike (dark in production, allowlisted to Jack)
 
 Contents: OAuth, CIMD and `find_parcel` only. It runs in production because claude.ai and ChatGPT call from their own servers and need a public HTTPS URL.
+
+**Built (2026-11-29, `feat/mcp-phase0`, Items 141-147), not merged:**
+- `backend/connector/`: `install(app)` does nothing unless `MCP_ENABLED`; `config.py`, `cimd.py` (restricted fetch), `store.py` (hashed codes and tokens), `oauth.py` (metadata, authorize + consent, token, revoke), `pages.py` (server-rendered sign-in, consent, "part of Pro", "not available" pages), `envelope.py` (§6), `find_parcel.py`, `server.py` (the SDK at `/mcp`).
+- Schema v24 (`oauth_codes`, `oauth_tokens`, `oauth_client_cache`, `mcp_calls`), deleted with the account.
+- CSRF exemptions for `/mcp`, `/oauth/token` and `/oauth/revoke`, added only when the flag is on. nginx `location` blocks for `/mcp`, `/oauth/` and `/.well-known/oauth-`.
+- The MCP Socrata token rides a context variable in `socrata_get` for the length of a tool call.
+- Settings: `MCP_ENABLED`, `MCP_ALLOWED_USERS` (account ids), `MCP_PUBLIC_URL`, `MCP_CLIENT_IDS`, `MCP_SOCRATA_APP_TOKEN`, and `MCP_SIZE_PROBE` (Phase 0's `size_probe` tool, off by default, Item 147).
+- Not in Phase 0 (MVP): per-user and global call limits (only the per-IP limits on authorize and token are built), Settings → Connected apps (`store.revoke_user` exists), the `/connect` page, the privacy-page section, and `_meta["mcp/www_authenticate"]` for ChatGPT.
+- `backend/tests/test_mcp_connector.py`: every §11 rejection and auth behavior that applies to Phase 0, plus boot with the flag off (routes 404, `mcp` never imported) and on.
+
+**Real-client results:** none yet. Jack runs the checklist in `phase0-checklist.md` on production and the table below gets his results.
+
+| Client | client_id URL | Redirect URI | Protocol version | Largest result accepted | Outcome |
+|---|---|---|---|---|---|
+| claude.ai web | | | | | |
+| Claude Desktop | | | | | |
+| Claude Code | | | | | |
+| ChatGPT Plus, chat | | | | | |
+| ChatGPT Plus, deep research | | | | | |
 
 **Pass when:**
 - OAuth completes with no manual fixes on claude.ai web, Claude Desktop and Claude Code.

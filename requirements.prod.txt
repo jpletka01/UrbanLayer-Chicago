@@ -25,3 +25,7 @@ jinja2>=3.1.0
 # claude-context/decisions/2026-10_weasyprint-pin.md). Lift the cap after re-comparing the rendered PDF.
 weasyprint>=60.0,<70
 stripe>=8.0.0
+# The MCP connector's resource server (Items 139, 141+). Imported only when MCP_ENABLED is on; capped below the
+# next major (3.0 flips validate_token_resource's default and may change more). An unpinned major took prod down
+# once already (sentry-sdk, Item 138).
+mcp>=2.3,<3

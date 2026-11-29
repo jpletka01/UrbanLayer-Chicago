@@ -1,4 +1,5 @@
 import asyncio
+import contextvars
 import logging
 from typing import Any
 
@@ -15,6 +16,10 @@ _MAX_RETRIES = 3
 _BACKOFF_BASE = 0.5
 
 _shared_client: httpx.AsyncClient | None = None
+
+# Set for the length of an MCP tool call: every Socrata request it makes (City and County) carries the MCP app
+# token instead of the site's (PRD §9). Unset (the site's own requests) = no change.
+MCP_APP_TOKEN: contextvars.ContextVar[str | None] = contextvars.ContextVar("mcp_socrata_app_token", default=None)
 
 
 class SocrataError(RuntimeError):
@@ -87,6 +92,10 @@ async def _socrata_get(
     url = f"{base_url or settings.socrata_base}/{dataset_id}.json"
     headers: dict[str, str] = {}
     token = app_token if app_token is not None else settings.socrata_app_token
+    # An MCP tool call runs under its own app token (PRD §9; set by backend/connector/server.py).
+    override = MCP_APP_TOKEN.get()
+    if override:
+        token = override
     if token:
         headers["X-App-Token"] = token
 
