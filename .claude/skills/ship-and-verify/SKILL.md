@@ -6,8 +6,9 @@ description: Ship a change to UrbanLayer production and prove it is live. Use wh
 # Ship and verify
 
 `main` **is** production: merging to `main` deploys within minutes. So every change goes
-branch → PR → required checks → merge → live verification, and **the user approves each merge**
-(ask; approval for one PR doesn't carry to the next).
+branch → PR → required checks → merge → live verification. **A PR that is green and done is merged
+without asking** (Jack, 2026-11-29), features and migrations included; report the merge and the live check
+afterward. "Done" means the work the PR was for is finished, not just that CI passed.
 
 ## 1. Branch and gate locally
 
