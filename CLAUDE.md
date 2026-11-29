@@ -80,7 +80,7 @@ cd frontend && npm run sweep:live                 # after a deploy: console erro
 ## Workflow Rules
 
 - **⚠️ Pushing to `main` IS deploying.** The production server (`urbanlayer-prod` / `/opt/urbanlayer`) **auto-pulls and rebuilds on every push to `main`** — a push goes live within minutes with no manual `docker compose up`. (Verified 2026-06-11: R7 commit `a9b7e6b` auto-shipped ~12 min after push.)
-- **Deploy requires confirmation → so merging to `main` requires confirmation.** Because merge = deploy, always ask before merging production code, the same way you'd ask before a manual deploy. Commit freely on a branch.
+- **Merge when green and done (Jack, 2026-11-29).** A PR whose required checks pass and whose work is finished is merged without asking, features and schema migrations included; then verify it live and report. Merge = deploy, so "done" means finished and verified locally, not just CI-green. Commit freely on a branch. Separate rules still hold: no Anthropic API spend during build work, and server (SSH) commands go through Jack.
 - **`main` is protected (2026-09-28): every change goes through a PR** with required checks `test` + `lint` (enforced for admins; repo auto-merge is off). Follow the `ship-and-verify` skill; finish user-facing changes with the `live-site-sweep` skill; measure retrieval/prompt/data changes with the `eval-refresh` skill.
 - **Production server:** hardened per `deploy/hardening-runbook.md` (origin only reachable via Cloudflare, root login off, CI deploys as a command-locked `deploy` user). `ssh urbanlayer-prod` logs in as `jack`; server commands need `sudo`.
 - **Commit freely; use clear, conventional commit messages.** Branch for code work that isn't ready to ship.
