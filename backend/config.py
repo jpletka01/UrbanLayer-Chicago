@@ -257,6 +257,24 @@ class Settings(BaseSettings):
     # production (nginx serves /api on the site); local review sets the backend's own URL.
     auth_callback_base: str = ""
 
+    # The MCP connector (PRD claude-context/plans/2026-11-29_mcp-connector, Items 139-141+). Off by default:
+    # with the flag off the `mcp` package is never imported and /mcp, /oauth/* and /.well-known/oauth-* are 404.
+    mcp_enabled: bool = False
+    # Account ids (users.id) allowed to connect, comma-separated. Empty = nobody, even with the flag on.
+    mcp_allowed_users: str = ""
+    # The site's public origin; the issuer and the resource /mcp are derived from it. Empty = frontend_url.
+    mcp_public_url: str = ""
+    # Client ID Metadata Document URLs we fetch, as JSON {"<client_id URL>": "<name shown on consent>"}. Empty =
+    # the published defaults in backend/connector/cimd.py. An unlisted URL is refused and logged (Phase 0 records
+    # what each client sends, then this list is edited on the server).
+    mcp_client_ids: str = ""
+    # MCP traffic's own Socrata app token (PRD §9), so abuse through MCP can't get the site's token flagged.
+    # Empty = MCP falls back to the site's tokens, with a warning at startup.
+    mcp_socrata_app_token: str = ""
+    # Phase 0 only: adds the `size_probe` tool (filler text of a chosen length) so each client's largest accepted
+    # result can be measured (PRD §11). Off by default; turn off again after Phase 0.
+    mcp_size_probe: bool = False
+
     sentry_dsn: str = ""
     # Tags every event so an issue can be traced to the commit that served it and kept apart from
     # local runs. Production sets both in docker-compose.prod.yml (the release is the deployed git
