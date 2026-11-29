@@ -1,6 +1,6 @@
 # Plan: verify ChatGPT's signed client assertion (`private_key_jwt`) (2026-11-29)
 
-Status: plan only, nothing built. Decision Item 148 (proposed). Supersedes Item 143 once built.
+Status: **built 2026-11-29** (Steps and Amendments; `backend/connector/assertion.py`, schema v25), dark behind `MCP_ENABLED`, the requirement off (`MCP_REQUIRE_CLIENT_AUTH`). Decision Item 148, which supersedes Item 143. What's left is Jack's: the Phase 0 ChatGPT connect, then the switch (`phase0-checklist.md` §4).
 
 ## What this is, and what it isn't
 

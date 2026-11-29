@@ -59,7 +59,7 @@ The lines that matter:
 | `mcp client metadata fetched client=… redirects=[…]` | That client's redirect URIs, from its own document |
 | `mcp consent approved client=… redirect_uri=…` | The redirect URI it actually used |
 | `mcp client seen protocol=… user_agent=…` | The protocol version and user agent |
-| `mcp token request carries a client_assertion` | ChatGPT sent a private_key_jwt assertion (not verified, Item 143) |
+| `mcp token assertion=verified\|absent\|refused client=<name> [reason=…]` | One per token request (Item 148). `verified` = ChatGPT's signed assertion checked out; `absent reason=declares_private_key_jwt` = ChatGPT sent none (allowed while `MCP_REQUIRE_CLIENT_AUTH` is off); `refused reason=…` = why it failed (the client got `invalid_client`). Claude's lines are always `absent` |
 | `mcp refresh_reuse …` | A refresh token was reused. Record it: the PRD wants this data |
 | `mcp size_probe chars=N` | A size probe the client called |
 
@@ -127,7 +127,8 @@ ChatGPT gives full custom MCP to Business and Enterprise/Edu only. Plus isn't me
 5. **Record:**
    - Stable vs callback-ID client.
    - The redirect URI (`connector_platform_oauth_redirect` or `connector/oauth/<id>`).
-   - Whether a `client_assertion` was sent.
+   - Whether a `client_assertion` was sent: the `mcp token assertion=` line on the first token request and on a refresh (an hour later, or after reconnecting).
+   - **Turning `MCP_REQUIRE_CLIENT_AUTH` on:** only after a real ChatGPT connect AND one refresh both log `assertion=verified client=ChatGPT`. Then set `MCP_REQUIRE_CLIENT_AUTH=true` in the server's `.env`, restart, and connect once more to see `verified` again. If ChatGPT logs `absent` instead, leave it off and record it: we now advertise `private_key_jwt`, so check whether ChatGPT switches to it before requiring it (plan `private-key-jwt-plan.md`, Order).
    - The protocol version.
    - The largest result accepted.
    - Anything ChatGPT showed about the tool's read-only status.

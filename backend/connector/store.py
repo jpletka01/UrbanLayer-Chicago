@@ -1,4 +1,4 @@
-"""Codes, tokens and the call log in SQLite (schema v24, ``db._migrate_v24``).
+"""Codes, tokens, client keys, assertion ids and the call log in SQLite (schema v24-v25, ``db._migrate_v24/25``).
 
 Secrets never touch the database in the clear: a code or token is 256 bits from ``secrets`` and only its SHA-256
 hash is stored. The single-use and rotation rules are each one conditional statement, so two requests racing on
@@ -70,22 +70,29 @@ class IssuedTokens:
     expires_in: int = ACCESS_TTL_S
 
 
+AUTH_NONE = "none"
+AUTH_PRIVATE_KEY_JWT = "private_key_jwt"
+
+
 async def _insert_pair(conn, *, access: str, refresh: str, family: str, user_id: str, client_id: str, scope: str,
-                       resource: str) -> None:
+                       resource: str, auth_method: str) -> None:
     now = _now()
     for secret, kind, ttl in ((access, "access", ACCESS_TTL_S), (refresh, "refresh", REFRESH_IDLE_TTL_S)):
         await conn.execute(
             "INSERT INTO oauth_tokens (token_hash, kind, family, user_id, client_id, scope, resource, created_at,"
-            " expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (digest(secret), kind, family, user_id, client_id, scope, resource, now, now + ttl),
+            " expires_at, auth_method) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (digest(secret), kind, family, user_id, client_id, scope, resource, now, now + ttl, auth_method),
         )
 
 
-async def issue_new_family(*, user_id: str, client_id: str, scope: str, resource: str) -> IssuedTokens:
+async def issue_new_family(*, user_id: str, client_id: str, scope: str, resource: str,
+                           auth_method: str = AUTH_NONE) -> IssuedTokens:
+    """``auth_method`` is how the client authenticated on this request: "private_key_jwt" (a verified assertion)
+    or "none". The family remembers it (Item 148)."""
     conn = db._get_db()
     access, refresh = new_secret(), new_secret()
     await _insert_pair(conn, access=access, refresh=refresh, family=secrets.token_hex(16), user_id=user_id,
-                       client_id=client_id, scope=scope, resource=resource)
+                       client_id=client_id, scope=scope, resource=resource, auth_method=auth_method)
     await conn.commit()
     return IssuedTokens(access, refresh, scope)
 
@@ -99,12 +106,16 @@ class RefreshRefused(Exception):
         self.reuse = reuse
 
 
-async def rotate_refresh(refresh_token: str, *, client_id: str, resource: str) -> IssuedTokens:
+async def rotate_refresh(refresh_token: str, *, client_id: str, resource: str,
+                         auth_method: str = AUTH_NONE) -> IssuedTokens:
     """Exchange a refresh token for a new pair, strictly once (PRD §7: no grace window).
 
     One conditional update decides it: ``state='rotated'`` only where the row is still active. A token found
     already rotated (or that loses a race to rotate) is reuse: the whole family is revoked and the attempt
-    logged, with whether the successor was ever used."""
+    logged, with whether the successor was ever used.
+
+    No downgrade (Item 148): a family that has used a verified client assertion refuses a refresh without one
+    (``assertion_required``, nothing rotated or revoked); a family without one moves up when one arrives."""
     conn = db._get_db()
     h = digest(refresh_token)
     cur = await conn.execute("SELECT * FROM oauth_tokens WHERE token_hash = ? AND kind = 'refresh'", (h,))
@@ -123,6 +134,10 @@ async def rotate_refresh(refresh_token: str, *, client_id: str, resource: str) -
         raise RefreshRefused("expired")
     if row["resource"] != resource:
         raise RefreshRefused("resource_mismatch")
+    family_method = row.get("auth_method") or AUTH_NONE
+    if family_method == AUTH_PRIVATE_KEY_JWT and auth_method != AUTH_PRIVATE_KEY_JWT:
+        raise RefreshRefused("assertion_required")
+    next_method = AUTH_PRIVATE_KEY_JWT if AUTH_PRIVATE_KEY_JWT in (family_method, auth_method) else AUTH_NONE
 
     access, refresh = new_secret(), new_secret()
     upd = await conn.execute(
@@ -137,7 +152,7 @@ async def rotate_refresh(refresh_token: str, *, client_id: str, resource: str) -
         await _reuse(conn, dict(latest) if latest else row)
         raise RefreshRefused("reused", reuse=True)
     await _insert_pair(conn, access=access, refresh=refresh, family=row["family"], user_id=row["user_id"],
-                       client_id=client_id, scope=row["scope"], resource=row["resource"])
+                       client_id=client_id, scope=row["scope"], resource=row["resource"], auth_method=next_method)
     await conn.commit()
     return IssuedTokens(access, refresh, row["scope"])
 
@@ -218,6 +233,45 @@ async def cache_client(client_id: str, document: str, ttl_s: int) -> None:
         (client_id, document, now, now + ttl_s),
     )
     await conn.commit()
+
+
+async def cached_jwks(client_id: str) -> dict | None:
+    """The last key set fetched for the client, fresh or not: ``{jwks, fetched_at, expires_at}``. The caller
+    decides whether a stale one may still be used (``cimd.JWKS_FALLBACK_S``)."""
+    conn = db._get_db()
+    cur = await conn.execute("SELECT jwks, fetched_at, expires_at FROM oauth_jwks_cache WHERE client_id = ?",
+                             (client_id,))
+    row = await cur.fetchone()
+    return dict(row) if row else None
+
+
+async def cache_jwks(client_id: str, jwks: str, ttl_s: int) -> None:
+    conn = db._get_db()
+    now = _now()
+    await conn.execute(
+        "INSERT INTO oauth_jwks_cache (client_id, jwks, fetched_at, expires_at) VALUES (?, ?, ?, ?) "
+        "ON CONFLICT(client_id) DO UPDATE SET jwks = excluded.jwks, fetched_at = excluded.fetched_at, "
+        "expires_at = excluded.expires_at",
+        (client_id, jwks, now, now + max(ttl_s, 0)),
+    )
+    await conn.commit()
+
+
+# --- Client assertion ids (single use, Item 148) -------------------------------------------------------------
+
+
+async def use_jti(client_id: str, jti: str, expires_at: int) -> bool:
+    """Record an assertion's ``jti`` until it expires. False when the client already used it (a replay). One
+    insert decides it, so two requests racing with the same assertion can't both pass. Stored as a hash."""
+    conn = db._get_db()
+    now = _now()
+    await conn.execute("DELETE FROM oauth_assertion_jti WHERE expires_at < ?", (now,))
+    cur = await conn.execute(
+        "INSERT OR IGNORE INTO oauth_assertion_jti (client_id, jti_hash, expires_at) VALUES (?, ?, ?)",
+        (client_id, digest(jti), expires_at),
+    )
+    await conn.commit()
+    return cur.rowcount == 1
 
 
 # --- Call log ------------------------------------------------------------------------------------------------

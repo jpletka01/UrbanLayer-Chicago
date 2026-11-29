@@ -206,7 +206,7 @@ What tipped it: the security-critical parts (atomic codes, the rotation transact
 
 **What the spike found about the clients [V], fetched 2026-11-29:**
 - Claude Code's document (`https://claude.ai/oauth/claude-code-client-metadata`): `token_endpoint_auth_method: none`, redirects `http://localhost/callback` and `http://127.0.0.1/callback`, `Cache-Control: public, max-age=300`.
-- **ChatGPT's stable document (`https://chatgpt.com/oauth/client.json`) declares `token_endpoint_auth_method: private_key_jwt`**, with one redirect, `https://chatgpt.com/connector_platform_oauth_redirect`, and the `jwt-bearer` grant too. A "`none` only" rule would refuse ChatGPT outright. Phase 0 accepts that declaration and treats ChatGPT as a public client (PKCE, no client authentication), logging whether it sends a `client_assertion` (Item 143).
+- **ChatGPT's stable document (`https://chatgpt.com/oauth/client.json`) declares `token_endpoint_auth_method: private_key_jwt`**, with one redirect, `https://chatgpt.com/connector_platform_oauth_redirect`, and the `jwt-bearer` grant too. A "`none` only" rule would refuse ChatGPT outright. We verify it (Item 148, built 2026-11-29, superseding Item 143's "public client, assertion logged"): `/oauth/token` checks ChatGPT's signed `client_assertion` against the keys at its `jwks_uri` (`https://chatgpt.com/oauth/jwks.json`, one RSA 2048 RS256 key, `max-age=300`; `backend/connector/assertion.py`). PKCE and the exact redirect still apply. A missing assertion is allowed and logged until `MCP_REQUIRE_CLIENT_AUTH` is turned on; a sent one is always verified, and a token family that has used one needs one on every refresh.
 - **claude.ai's own client_id URL is not published.** Anthropic's docs say the hosted apps use "the Client ID Metadata Document that Anthropic hosts". So the allowlist is configuration (`MCP_CLIENT_IDS`), an unlisted URL is refused with a log line naming it, and Jack adds it after the first attempt (Item 142).
 - The pinned-IP fetch was tested live against both documents: TLS verifies the real hostname through SNI while the socket goes to the checked address.
 
@@ -219,7 +219,7 @@ What tipped it: the security-critical parts (atomic codes, the rotation transact
   - `issuer`, `authorization_endpoint`, `token_endpoint`, `revocation_endpoint`.
   - `code_challenge_methods_supported: ["S256"]`.
   - `client_id_metadata_document_supported: true`.
-  - `token_endpoint_auth_methods_supported: ["none"]`, which Claude needs before it will use CIMD.
+  - `token_endpoint_auth_methods_supported: ["none", "private_key_jwt"]`: Claude needs `none` before it will use CIMD; `private_key_jwt` is ChatGPT's (Item 148), with `token_endpoint_auth_signing_alg_values_supported: ["RS256", "ES256"]`. The revocation endpoint advertises the same.
   - `scopes_supported: ["parcels.read", "offline_access"]`.
   - `authorization_response_iss_parameter_supported: true`.
   - **No `registration_endpoint`.**

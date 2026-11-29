@@ -17,7 +17,7 @@ log = logging.getLogger(__name__)
 
 _db: aiosqlite.Connection | None = None
 
-_SCHEMA_VERSION = 24
+_SCHEMA_VERSION = 25
 
 _SCHEMA = """\
 CREATE TABLE IF NOT EXISTS conversations (
@@ -724,6 +724,35 @@ CREATE INDEX IF NOT EXISTS idx_mcp_calls_user ON mcp_calls(user_id, created_at);
 """)
 
 
+async def _migrate_v25(db: aiosqlite.Connection) -> None:
+    """The MCP connector verifies signed client assertions (``private_key_jwt``, decision Item 148; additive).
+
+    - ``oauth_tokens.auth_method``: how the client authenticated when the pair was issued ('none' or
+      'private_key_jwt'). A family that has used an assertion needs one on every later refresh (no downgrade).
+    - ``oauth_assertion_jti``: each assertion's ``jti`` (hashed) until its ``exp``, so it is single use across a
+      restart or deploy.
+    - ``oauth_jwks_cache``: the client's key set from its ``jwks_uri``; ``expires_at`` from Cache-Control, and
+      the row stays as the last good set for 24 h after ``fetched_at``."""
+    cur = await db.execute("PRAGMA table_info(oauth_tokens)")
+    if "auth_method" not in {r[1] for r in await cur.fetchall()}:
+        await db.execute("ALTER TABLE oauth_tokens ADD COLUMN auth_method TEXT NOT NULL DEFAULT 'none'")
+    await db.executescript("""
+CREATE TABLE IF NOT EXISTS oauth_assertion_jti (
+    client_id  TEXT NOT NULL,
+    jti_hash   TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    PRIMARY KEY (client_id, jti_hash)
+);
+CREATE INDEX IF NOT EXISTS idx_oauth_assertion_jti_exp ON oauth_assertion_jti(expires_at);
+CREATE TABLE IF NOT EXISTS oauth_jwks_cache (
+    client_id  TEXT PRIMARY KEY,
+    jwks       TEXT NOT NULL,
+    fetched_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL
+);
+""")
+
+
 async def init_db() -> None:
     """Open the database and create tables if needed."""
     global _db
@@ -765,6 +794,7 @@ async def init_db() -> None:
         await _migrate_v22(_db)
         await _migrate_v23(_db)
         await _migrate_v24(_db)
+        await _migrate_v25(_db)
         await _db.commit()
     else:
         version = row[0]
@@ -838,6 +868,9 @@ async def init_db() -> None:
         if version < 24:
             await _migrate_v24(_db)
             version = 24
+        if version < 25:
+            await _migrate_v25(_db)
+            version = 25
         # Compare against the STARTING version: after the chain runs, the local
         # `version` always equals _SCHEMA_VERSION, so the old `version !=
         # _SCHEMA_VERSION` check never fired and the stamp was never persisted —

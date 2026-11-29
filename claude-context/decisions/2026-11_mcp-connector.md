@@ -83,7 +83,7 @@
 
 ## Item 143: ChatGPT's `private_key_jwt` document is accepted as a public client (2026-11-29)
 
-- **Status:** in force for Phase 0. Jack asked for verification to be planned (Item 148), which supersedes this once built.
+- **Status:** **superseded by Item 148** (built 2026-11-29): ChatGPT's assertion is now verified. Kept for the record.
 
 - **Decision:** a client document declaring `token_endpoint_auth_method: private_key_jwt` is accepted and treated like `none`: PKCE binds the code, no client authentication is checked, and a `client_assertion` on a token request is logged and not verified. Any other declared method is refused.
 - **Why:** ChatGPT's stable document (`https://chatgpt.com/oauth/client.json`, fetched 2026-11-29) declares `private_key_jwt`. A strict rule would refuse ChatGPT before Phase 0 learns anything. Verifying the assertion means fetching ChatGPT's keys under the same restricted policy plus JWT checks: real work for a client the PRD promises nothing for.
@@ -130,10 +130,25 @@
 - **Why:** PRD §11 asks for each client's protocol version and the largest result it accepted. Phase 0's only real tool returns about 2 KB, so without a probe the second can't be measured. Neither aid touches user data: the filler is fixed text, and the log lines carry no address, PIN or account detail.
 - **Revisit:** turn the probe off after Phase 0 (step 6 of `phase0-checklist.md`). Delete it once the MVP's `get_parcel_profile` sizes are known.
 
-## Item 148: verify ChatGPT's signed client assertion (`private_key_jwt`) (2026-11-29, proposed)
+## Item 148: verify ChatGPT's signed client assertion (`private_key_jwt`) (2026-11-29, built)
 
-- **Status:** planned, nothing built. Plan: `claude-context/plans/2026-11-29_mcp-connector/private-key-jwt-plan.md`.
-- **Decision (proposed):** `/oauth/token` verifies a `client_assertion` from a client whose document declares `private_key_jwt`: keys from its `jwks_uri` (same host as the client_id, the restricted fetch, cached ≤ 24 h, one rate-limited refetch on an unknown `kid`), RS256/ES256 only with the key type matching, `iss` = `sub` = client_id, `aud` = our issuer or token endpoint, `exp` ≤ 5 min, `jti` single use in SQLite (schema v25). A family started with an assertion needs one on every refresh. Requiring it waits on `MCP_REQUIRE_CLIENT_AUTH`, off until Phase 0 shows what ChatGPT sends.
-- **Why:** Jack's call (2026-11-29), over Item 143's "accept as public". It proves only ChatGPT can redeem its codes and refresh tokens. About a day: PyJWT[crypto] and the restricted fetch already exist.
-- **Alternatives:** keep Item 143 (PKCE + exact chatgpt.com redirect, no client proof); a library (Authlib's RFC 7523 client auth, rejected with Item 141).
-- **Revisit if:** ChatGPT drops `private_key_jwt`, or a second client declares it.
+- **Status:** built 2026-11-29 (plan `claude-context/plans/2026-11-29_mcp-connector/private-key-jwt-plan.md`, Steps and Amendments). Dark behind `MCP_ENABLED`; `MCP_REQUIRE_CLIENT_AUTH` off. Supersedes Item 143.
+- **Decision:** `/oauth/token` verifies a `client_assertion` (RFC 7523) from a client whose document declares `private_key_jwt` (today only ChatGPT), in `backend/connector/assertion.py`:
+  - Keys only from the document's `jwks_uri`, HTTPS on exactly the client_id's host and port, by `cimd.py`'s restricted fetch (public addresses, pinned IP + SNI, no redirects, 5 s, 32 KB). `jku`/`jwk`/`x5u`/`x5c` headers are never read. Keys: RSA ≥ 2048 bits or EC P-256, `use` sig or absent, public parts only.
+  - Cached in `oauth_jwks_cache` by Cache-Control (ChatGPT: 5 min). An unknown `kid` refetches once; any refetch or retry is at most once a minute per client. The last good set stays usable for 24 h when a refresh fails; with no usable set the assertion is refused (fail closed, `reason=jwks_unavailable:…`).
+  - RS256/ES256 only, the document's `token_endpoint_auth_signing_alg` when declared, the key type matching the algorithm (so `none`, HS*, and a public key used as an HMAC secret are refused before any key is looked at). 8 KB at most.
+  - `iss` = `sub` = client_id; `aud` = our issuer or our token endpoint; `exp` required, ≤ 5 min ahead (30 s leeway); `iat`/`nbf` honored; `jti` single use until `exp` in `oauth_assertion_jti` (SQLite, hashed).
+  - Schema v25: those two tables + `oauth_tokens.auth_method`. A family that has used an assertion needs one on every refresh (refused as `invalid_client`, nothing rotated or revoked); a family without one may move up, never back.
+  - Client authentication is checked before the code is consumed, so a refused request burns nothing.
+  - A sent assertion is always verified. A missing one from a `private_key_jwt` client is allowed and logged until `MCP_REQUIRE_CLIENT_AUTH` is on. A `none` client that sends one is refused.
+  - `/oauth/revoke` verifies an assertion when sent (bad = `invalid_client`), never requires one.
+  - Metadata advertises `private_key_jwt` and `["RS256", "ES256"]` for the token and revocation endpoints; `none` stays first (Claude needs it for CIMD).
+  - One log line per token request: `mcp token assertion=verified|absent|refused client=<allowlist name> [reason=…]`, never the assertion.
+  - When a request leaves out `client_id` (RFC 7523 §3 allows it), the assertion's unverified `iss` picks the client; verification then requires `iss` = that client_id.
+- **Evidence:** ChatGPT's key set fetched 2026-11-29: one RSA 2048 key, `alg: RS256`, `use: sig`, `kid: cimd-20260428030119`, `Cache-Control: public, max-age=300`; recorded as `backend/tests/fixtures/mcp/chatgpt_jwks_2026-11-29.json` and parsed in a test. 59 new tests in `test_mcp_connector.py` (`TestClientAssertion`, `TestClientKeySet`, `TestSchemaV25`) with keys made in the test and no network, including `alg: none`, HS256 with the public key, RS512/PS256, a key in the header, replayed `jti` (also across a restart), wrong `aud`/`iss`/`sub`, the unknown-`kid` refetch limit, fail-closed, the 24 h fallback, and the no-downgrade rule.
+- **Choices made while building:**
+  - The key set has its own table (`oauth_jwks_cache`) rather than a column beside the document in `oauth_client_cache`: the document may be uncached (`no-store`) while its keys are, and the last-good fallback needs its own `fetched_at`.
+  - The token endpoint now reads every client's document (cached), also for `none` clients, to know its method. A failed document read there is `invalid_client`.
+  - The refetch limiter is in memory (one worker in production); a restart allows one early refetch, which is harmless.
+- **Alternatives:** keep Item 143 (PKCE + exact chatgpt.com redirect, no client proof); Authlib's RFC 7523 client auth (rejected with Item 141); `PyJWKClient` (it fetches with its own urllib client, outside the restricted fetch); an in-memory `jti` set (a deploy inside the 5-minute `exp` would reopen a replay window).
+- **Revisit if:** ChatGPT drops `private_key_jwt` or changes algorithm (a refusal with `reason=alg_not_allowed` or `alg_not_declared`); a second client declares it; production runs more than one worker (the refetch limiter); Phase 0 shows ChatGPT keeps sending no assertion even though we advertise it.

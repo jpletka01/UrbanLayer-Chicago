@@ -274,6 +274,11 @@ class Settings(BaseSettings):
     # Phase 0 only: adds the `size_probe` tool (filler text of a chosen length) so each client's largest accepted
     # result can be measured (PRD §11). Off by default; turn off again after Phase 0.
     mcp_size_probe: bool = False
+    # Require a verified client assertion (private_key_jwt, RFC 7523) from a client whose document declares that
+    # method (ChatGPT), on every token request (decision Item 148). Off: a missing assertion still works and is
+    # logged `assertion=absent`. Turn on only after a real ChatGPT connect and one refresh log `assertion=verified`
+    # (phase0-checklist.md). A sent assertion is always verified, whatever this says.
+    mcp_require_client_auth: bool = False
 
     sentry_dsn: str = ""
     # Tags every event so an issue can be traced to the commit that served it and kept apart from
