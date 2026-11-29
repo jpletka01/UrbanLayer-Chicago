@@ -1,9 +1,13 @@
 """Walk Score, Transit Score, and Bike Score from the Walk Score API.
 
 ``None`` only means the feature is off (no API key). Every answer that isn't a score (a failed request,
-"still calculating", quota, a bad key, any other status) raises ``WalkScoreError`` and is not cached, so
-the Profile says the score wasn't checked instead of dropping the tile; a bad key used to be cached as
-"not found" for 48 hours (decision Item 65).
+"still calculating", quota, a bad key, any other status) raises ``WalkScoreError``, so the Profile says the
+score wasn't checked instead of dropping the tile (decision Item 65).
+
+**Nothing here is cached.** Walk Score's Services Terms of Use forbid caching or otherwise storing any Walk
+Score content without its written consent, so every call asks the API (5,000 calls a day on the free key).
+A score used to be kept in memory for 48 hours. The Profile asks once per view: the Overview fetches it and
+the Neighborhood part keeps that answer instead of asking again (``profile_parts``).
 """
 
 import logging
@@ -12,11 +16,8 @@ import httpx
 
 from backend.config import get_settings
 from backend.models import WalkScoreSummary
-from backend.retrieval.cache import TTLCache
 
 log = logging.getLogger(__name__)
-
-_cache = TTLCache(ttl_seconds=172800, maxsize=256, name="walkscore")
 
 
 class WalkScoreError(RuntimeError):
@@ -33,11 +34,6 @@ async def fetch_walkscore(
     *,
     client: httpx.AsyncClient | None = None,
 ) -> WalkScoreSummary | None:
-    key = f"walkscore:{round(lat, 4)}:{round(lon, 4)}"
-    cached = _cache.get(key)
-    if cached is not None:
-        return cached
-
     api_key = get_settings().walkscore_api_key
     if not api_key:
         return None
@@ -84,5 +80,4 @@ async def fetch_walkscore(
         bike_description=bike_obj.get("description"),
         ws_link=data.get("ws_link"),
     )
-    _cache.set(key, result)
     return result

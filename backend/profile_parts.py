@@ -294,9 +294,14 @@ async def _run_late(rec: Record, part: str, deadline_s: float) -> list[str]:
                 lambda: main._limited(building_records(prop, rl.lat, rl.lon), "building_records"),
             )
     elif part in ("incentives", "neighborhood"):
+        # Walk Score may not be cached (its terms): when the Overview already asked it for this lookup, the
+        # Neighborhood part leaves it out and keeps the Overview's answer (``_keep_walkscore`` below).
+        ws = not (part == "neighborhood" and _overview_neighborhood(rec) is not None)
         sources[part] = (
-            (part, rl.lat, rl.lon, rl.address, rec.ca),
-            lambda: main._scorecard_task(part, rl.lat, rl.lon, rl.address, pin=rl.pin, ca=rec.ca, ca_name=rec.ca_name),
+            (part, rl.lat, rl.lon, rl.address, rec.ca, ws),
+            lambda: main._scorecard_task(
+                part, rl.lat, rl.lon, rl.address, pin=rl.pin, ca=rec.ca, ca_name=rec.ca_name, walkscore=ws,
+            ),
         )
     elif part == "activity":
         keys = ["violations", "address_311", "schools", "construction_within"]
@@ -328,9 +333,36 @@ async def _run_late(rec: Record, part: str, deadline_s: float) -> list[str]:
             rec.comparables = value
         elif name == "block_face":
             rec.block_face = value
+        elif name == "neighborhood":
+            rec.results[name] = _keep_walkscore(rec.results.get(name), value)
         else:
             rec.results[name] = value
     return timed_out
+
+
+def _overview_neighborhood(rec: Record):
+    """The Overview's Walk-Score-only neighborhood summary, when the record holds one."""
+    from backend.models import NeighborhoodSummary
+
+    held = rec.results.get("neighborhood")
+    return held if isinstance(held, NeighborhoodSummary) else None
+
+
+def _keep_walkscore(held, fetched):
+    """The full neighborhood summary with the Overview's Walk Score (or its "not checked" label) carried over,
+    since the late part didn't ask Walk Score again. A failed fetch (an exception) is returned as it is."""
+    from backend.models import NeighborhoodSummary
+    from backend.retrieval.neighborhood import NEIGHBORHOOD_GAPS
+
+    if not isinstance(held, NeighborhoodSummary) or not isinstance(fetched, NeighborhoodSummary):
+        return fetched
+    if fetched.walkscore is not None:
+        return fetched
+    ws_label = NEIGHBORHOOD_GAPS.get("walkscore")
+    gaps = [g for g in (fetched.data_gaps or []) if g != ws_label]
+    if ws_label and ws_label in (held.data_gaps or []):
+        gaps.append(ws_label)
+    return fetched.model_copy(update={"walkscore": held.walkscore, "data_gaps": gaps})
 
 
 # ── Assembling a response ──────────────────────────────────────────────────────────────────────────────

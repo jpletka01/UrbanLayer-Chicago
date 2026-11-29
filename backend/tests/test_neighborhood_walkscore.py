@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from backend.models import WalkScoreSummary
-from backend.retrieval.neighborhood.walkscore import WalkScoreError, _cache, fetch_walkscore
+from backend.retrieval.neighborhood.walkscore import WalkScoreError, fetch_walkscore
 
 MOCK_SUCCESS = {
     "status": 1,
@@ -16,11 +16,6 @@ MOCK_SUCCESS = {
     "snapped_lat": 41.9123,
     "snapped_lon": -87.6543,
 }
-
-
-@pytest.fixture(autouse=True)
-def _clear_cache():
-    _cache._store.clear()
 
 
 @pytest.fixture(autouse=True)
@@ -59,25 +54,25 @@ async def test_fetch_success():
     client.get.assert_called_once()
 
 
+# Walk Score's terms forbid caching or storing its content, so every call asks the API (no 48 h cache).
 @pytest.mark.asyncio
-async def test_cached_result():
+async def test_every_call_asks_the_api():
     client = AsyncMock(spec=httpx.AsyncClient)
     client.get.return_value = _mock_response(MOCK_SUCCESS)
 
     r1 = await fetch_walkscore(41.9123, -87.6543, "123 Main St", client=client)
     r2 = await fetch_walkscore(41.9123, -87.6543, "123 Main St", client=client)
 
-    assert r1 is not None
-    assert r2 is not None
+    assert r1 is not None and r2 is not None
     assert r1.walk_score == r2.walk_score
-    assert client.get.call_count == 1
+    assert client.get.call_count == 2
 
 
-# Every answer that isn't a score raises and is never cached (decision Item 65): the Profile then says
-# Walk Score wasn't checked instead of dropping the tile. A bad key used to be cached for 48 hours.
+# Every answer that isn't a score raises (decision Item 65): the Profile then says Walk Score wasn't
+# checked instead of dropping the tile. A bad key used to be cached for 48 hours.
 @pytest.mark.parametrize("status", [2, 30, 31, 40, 41, None])
 @pytest.mark.asyncio
-async def test_a_status_that_is_not_a_score_raises_and_is_not_cached(status):
+async def test_a_status_that_is_not_a_score_raises_every_time(status):
     client = AsyncMock(spec=httpx.AsyncClient)
     client.get.return_value = _mock_response({"status": status})
 
@@ -85,7 +80,6 @@ async def test_a_status_that_is_not_a_score_raises_and_is_not_cached(status):
         with pytest.raises(WalkScoreError, match=f"status {status}"):
             await fetch_walkscore(41.0, -87.0, "123 Main St", client=client)
     assert client.get.call_count == 2
-    assert len(_cache._store) == 0
 
 
 @pytest.mark.asyncio
@@ -96,7 +90,6 @@ async def test_api_down_raises_without_the_api_key_in_the_message():
     with pytest.raises(WalkScoreError) as err:
         await fetch_walkscore(41.9, -87.6, "123 Main St", client=client)
     assert "fake-key-for-tests" not in str(err.value) and err.value.__cause__ is None
-    assert len(_cache._store) == 0
 
 
 @pytest.mark.asyncio
@@ -110,15 +103,11 @@ async def test_no_api_key_configured(mock_settings):
     client.get.assert_not_called()
 
 
-@pytest.mark.asyncio
-async def test_cache_key_rounding():
-    client = AsyncMock(spec=httpx.AsyncClient)
-    client.get.return_value = _mock_response(MOCK_SUCCESS)
+def test_the_module_keeps_no_cache():
+    from backend.retrieval.neighborhood import walkscore
+    from backend.retrieval.cache import TTLCache
 
-    await fetch_walkscore(41.91231, -87.65432, "123 Main St", client=client)
-    await fetch_walkscore(41.91234, -87.65435, "123 Main St", client=client)
-
-    assert client.get.call_count == 1
+    assert not any(isinstance(v, TTLCache) for v in vars(walkscore).values())
 
 
 # --- live integration tests (real Walk Score API, requires WALKSCORE_API_KEY) ---
