@@ -65,7 +65,7 @@
 
 ## Item 141: no OAuth library; our own authorization server, the `mcp` SDK as the resource server only (2026-11-29)
 
-- **Status:** built on `feat/mcp-phase0`, unmerged. Spike findings: PRD §7, "The library spike".
+- **Status:** merged dark (PR #286, `900044b`, 2026-11-29; `MCP_ENABLED` off). Spike findings: PRD §7, "The library spike".
 - **Decision:** the authorization server is ours (`backend/connector/oauth.py`, `store.py`, `cimd.py`). The `mcp` SDK (pinned `>=2.3,<3`) serves `/mcp` with our `TokenVerifier` and `validate_token_resource=True`. Its `auth_server_provider` is not used.
 - **Why:** Authlib 1.9.10 has no RFC 8707, no CIMD, no FastAPI server integration, and only synchronous hooks over our async SQLite. Its PKCE falls back to `plain` when no method is sent, and its single-use code is two separate hooks. Everything security-critical (atomic codes, rotation, `resource`, CIMD) would have been ours anyway, plus a sync adapter and a second SQLite access style.
 - **Alternatives:** Authlib with a thread adapter (rejected, above). A vendor (WorkOS, Stytch, Descope): rejected in Item 139, and the spike gave no reason to reopen it.
@@ -74,12 +74,16 @@
 
 ## Item 142: the client allowlist is configuration, and an unlisted client_id is logged (2026-11-29)
 
+- **Status:** approved by Jack as built (2026-11-29).
+
 - **Decision:** `MCP_CLIENT_IDS` (JSON, URL → consent name), defaulting to Claude Code's and ChatGPT's published URLs. Any other client_id is refused (`invalid_client`, shown as a page) and logged in full.
 - **Why:** claude.ai's hosted-app client_id URL is not published (Anthropic's authentication doc, fetched 2026-11-29). Phase 0's first attempt from claude.ai will be refused, and the log line names the URL to add. A client_id is a public identifier, so logging it is safe.
 - **Also:** loopback redirects on any port are allowed only for Claude Code's client_id (`cimd.LOOPBACK_CLIENTS`), and only where its document lists the same loopback host and path.
 - **Revisit if:** Anthropic publishes the URL (then put it in the defaults), or ChatGPT turns out to use `chatgpt.com/oauth/{callback_id}/client.json` (a pattern rule, PRD §7).
 
 ## Item 143: ChatGPT's `private_key_jwt` document is accepted as a public client (2026-11-29)
+
+- **Status:** in force for Phase 0. Jack asked for verification to be planned (Item 148), which supersedes this once built.
 
 - **Decision:** a client document declaring `token_endpoint_auth_method: private_key_jwt` is accepted and treated like `none`: PKCE binds the code, no client authentication is checked, and a `client_assertion` on a token request is logged and not verified. Any other declared method is refused.
 - **Why:** ChatGPT's stable document (`https://chatgpt.com/oauth/client.json`, fetched 2026-11-29) declares `private_key_jwt`. A strict rule would refuse ChatGPT before Phase 0 learns anything. Verifying the assertion means fetching ChatGPT's keys under the same restricted policy plus JWT checks: real work for a client the PRD promises nothing for.
@@ -117,9 +121,19 @@
 
 ## Item 147: two Phase 0 measuring aids, the protocol log line and an opt-in size probe (2026-11-29)
 
+- **Status:** approved by Jack as built (2026-11-29).
+
 - **Decision:**
   - `/mcp` logs one line per distinct (`MCP-Protocol-Version`, `User-Agent`) pair per process (at most 200).
   - Consent logs the redirect URI used.
   - `MCP_SIZE_PROBE=true` adds a `size_probe(chars)` tool that returns that much filler text (capped at 400,000). It is off by default.
 - **Why:** PRD §11 asks for each client's protocol version and the largest result it accepted. Phase 0's only real tool returns about 2 KB, so without a probe the second can't be measured. Neither aid touches user data: the filler is fixed text, and the log lines carry no address, PIN or account detail.
 - **Revisit:** turn the probe off after Phase 0 (step 6 of `phase0-checklist.md`). Delete it once the MVP's `get_parcel_profile` sizes are known.
+
+## Item 148: verify ChatGPT's signed client assertion (`private_key_jwt`) (2026-11-29, proposed)
+
+- **Status:** planned, nothing built. Plan: `claude-context/plans/2026-11-29_mcp-connector/private-key-jwt-plan.md`.
+- **Decision (proposed):** `/oauth/token` verifies a `client_assertion` from a client whose document declares `private_key_jwt`: keys from its `jwks_uri` (same host as the client_id, the restricted fetch, cached ≤ 24 h, one rate-limited refetch on an unknown `kid`), RS256/ES256 only with the key type matching, `iss` = `sub` = client_id, `aud` = our issuer or token endpoint, `exp` ≤ 5 min, `jti` single use in SQLite (schema v25). A family started with an assertion needs one on every refresh. Requiring it waits on `MCP_REQUIRE_CLIENT_AUTH`, off until Phase 0 shows what ChatGPT sends.
+- **Why:** Jack's call (2026-11-29), over Item 143's "accept as public". It proves only ChatGPT can redeem its codes and refresh tokens. About a day: PyJWT[crypto] and the restricted fetch already exist.
+- **Alternatives:** keep Item 143 (PKCE + exact chatgpt.com redirect, no client proof); a library (Authlib's RFC 7523 client auth, rejected with Item 141).
+- **Revisit if:** ChatGPT drops `private_key_jwt`, or a second client declares it.
