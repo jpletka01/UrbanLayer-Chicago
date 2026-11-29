@@ -141,8 +141,8 @@ by the decision) and it maps one-to-one to the PDF export, which is today's repo
 - **Chat limits from cost.** About 3.6¢ a question on development traffic (Sonnet 4.6 at list prices;
   re-measure about a month after real users arrive). Signed-out visitors get 3 questions in total, then
   sign in. Free accounts and Pro get monthly allowances (50 and 200, Item 119), with an overall
-  spend cap. Past the limit, users can connect their own Claude or ChatGPT (an MCP connector) with an
-  opt-in handoff of the current conversation.
+  spend cap. Connecting your own Claude or ChatGPT (an MCP connector) is a **Pro** feature (Item 139,
+  2026-11-29), not a way past the free limit; spec in `plans/2026-11-29_mcp-connector/prd.md`.
 - **Sign-in only through Google, Apple or Microsoft,** never email, so limits can't be reset with
   throwaway addresses.
 
@@ -184,8 +184,8 @@ by the decision) and it maps one-to-one to the PDF export, which is today's repo
   at 10 questions.
 - **Neighborhood questions:** words in chat with at most two previews (one map, one chart); the full
   data lives on the Neighborhood tab.
-- **At the limit:** a frosted sign-in card (a bottom sheet on phones), which also offers connecting the
-  user's own Claude or ChatGPT.
+- **At the limit:** a frosted sign-in card (a bottom sheet on phones). Connecting your own AI is Pro
+  only (Item 139), so the card doesn't offer it to free users.
 
 ## Maps — Approved: the Cities: Skylines style is required (Item 80)
 
@@ -275,7 +275,7 @@ open violations, 311, crime, floodplain, brownfield, Opportunity Zone, ADU area,
 and ward.
 
 Also needed for Pro and chat: Stripe subscriptions ($19 / $199), monthly chat allowances and the
-3-question signed-out cap; later, the MCP connector for users' own AI.
+3-question signed-out cap; later, the Pro MCP connector for users' own AI (Item 139).
 
 ## Fixes that can't wait for the redesign
 

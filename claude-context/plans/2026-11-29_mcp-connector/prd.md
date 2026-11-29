@@ -1,0 +1,447 @@
+# PRD: the UrbanLayer MCP connector (Claude first, ChatGPT tested)
+
+- **Status:** approved for writing 2026-11-29 after two red-team passes (one by Claude, then a correction pass from Codex that Claude checked against the official docs). **Nothing is built.** Decisions: Item 139 in `claude-context/decisions/2026-11_mcp-connector.md`.
+- **Owner's answers (2026-11-29):**
+  - UrbanLayer Pro only.
+  - Jack is the only user for now; voucher testers are a later decision.
+  - The bulk `screen_parcels` tool is in the MVP.
+  - Jack's ChatGPT is Plus, so Claude is the launch client.
+  - The site's Walk Score caching gets its own fix, separate from this PRD.
+- **Fixed constraints:**
+  - Read-only tools.
+  - No model calls on our side; every data path below is deterministic, traced 2026-11-29.
+  - A private, allowlisted rollout behind a flag.
+  - Nothing merged without Jack.
+- **Status labels:** **[V]** = checked in the code or in an official doc on 2026-11-29 (sources at the end). **[A]** = assumption, to be checked where noted.
+
+## 1. Why build this
+
+A small developer or broker who already works in Claude would get our parcel and code data inside their own conversations. That includes alongside their own files: a listing spreadsheet, an email from a seller, a project budget. Our own chat can't do that.
+
+Three jobs the connector must do well:
+1. **"What can I build at this address?"** Zoning, the lot, overlays, unit yield by lot area, and what's unknown, each with an exact code section and a link.
+2. **"Quote and explain the code."** The exact text of a section, its cross-references, the date the text is current through, and any amendments passed since.
+3. **"Screen this list."** Up to 10 addresses per call, about 2 s each on a cold lookup. For each: zoning, lot area, and whether the address resolved to one lot. Then full Profiles for the few worth a closer look.
+
+**Cost to us:**
+- **Anthropic:** nothing. The user's own model does the reasoning.
+- **What we do spend [V]:**
+  - Public-data quotas: Socrata, City and County ArcGIS, Census.
+  - Server CPU on the one production box.
+  - The 5,000-a-day Walk Score key, which MCP never uses (§9).
+
+**What would make it fail even if it works:**
+- **Nobody connects.** Stripe is dark, and ChatGPT Plus may not support custom MCP.
+- **Trust.** The outside model blurs our facts with its own guesses, and the user blames UrbanLayer.
+- **No pull back to the site.** Every result therefore carries a link to the lot's Profile.
+
+## 2. Two separate entitlements
+
+| | Who controls it | What it gates |
+|---|---|---|
+| **UrbanLayer Pro** | Us | Consent succeeds, and every tool call is allowed. |
+| **The user's AI plan** | Anthropic / OpenAI | Whether their client can add a custom connector at all. |
+
+**What each AI plan allows [V], with sources in §14:**
+- **Claude Free, Pro, Max and Ultra** can add custom connectors by URL. Free can add **one**.
+- **Claude Team and Enterprise:** only an Owner (or, on Enterprise, a member with a role that manages the organization's libraries) can add one; members then connect. A broker on a Team plan needs their admin.
+- **Claude's surfaces:** claude.ai, Desktop, mobile and Cowork share one callback. Claude Code uses its own client metadata and a loopback redirect.
+- **ChatGPT:** full MCP is Business and Enterprise/Edu on the web. Pro can connect custom servers with "read/fetch" permissions. Plus isn't mentioned. There's no mobile support. The newer setup flow doesn't need developer mode.
+- **Our plan for ChatGPT:** Phase 0 tries Plus anyway, since it costs nothing. The PRD promises nothing for ChatGPT until it's tested on a supported plan.
+
+## 3. Scope
+
+**MVP:**
+- Five read-only tools (§5).
+- Our own OAuth authorization server (§7).
+- A consent screen.
+- Settings → Connected apps with Revoke.
+- Limits and minimal telemetry.
+- A setup page and a troubleshooting FAQ.
+- A privacy-page section.
+- Everything behind `MCP_ENABLED` and allowlisted to Jack's account.
+
+**Not in the MVP:**
+- Deep analysis and neighborhood tools (Phase 2).
+- Discovery: its free-tier leak gets fixed and paging capped first (§12).
+- `search`/`fetch` wrappers: built only if a ChatGPT test shows they're needed.
+- MCP Apps widgets.
+- Directory listings: wait for 20+ weekly active users, a legal read of the disclaimer, and live Stripe.
+- Any write action.
+- Saved lots or chat history.
+
+## 4. User experience
+
+**Setup:** a page at `/connect` with the URL to paste and the steps for each client.
+- **Claude:** Customize → Connectors → **Add** → **Add custom connector** → name and URL → keep the options marked **Detected** → **Add** → **Connect**.
+- **ChatGPT:** Plugins → **Add custom MCP server**. The page says which ChatGPT plans support it and that ChatGPT is untested.
+
+**Consent screen.** This is an app route, cookie-authenticated, with CSRF on its form post. It shows:
+- The client's name from **our allowlist**, never from the client's own metadata, so a name can't be spoofed.
+- The redirect host.
+- The account it will connect (provider and masked email).
+- What gets shared, in plain words:
+  > "Claude (or ChatGPT) will be able to look up Chicago parcels, zoning and the Municipal Code through UrbanLayer using your Pro plan. The addresses and PINs you ask about are sent to UrbanLayer, and what we return goes into your conversation with Anthropic (or OpenAI), where their privacy policy applies. We don't share your saved lots, notes or chats. We keep a count of calls, not the addresses you ask about. You can disconnect at any time in Settings."
+- Approve and Cancel buttons.
+
+**What a free account sees.** The consent screen becomes "The connector is part of Pro", with the plan link. No code is issued.
+
+**Settings → Connected apps.** One row per connection: client, connected date, last used, and Revoke. After a revoke, the next call fails; a call already running finishes, since it's read-only.
+
+**When Pro lapses, is refunded or is cancelled:**
+- Each tool returns a normal result with `isError: true`, saying "Your UrbanLayer Pro plan has ended", plus the plan link.
+- It never returns a 401 or 403, which would push the client back through sign-in.
+- The token is kept until it expires, so re-subscribing just works.
+- `past_due` still counts as Pro, the same as on the site (`auth._with_subscription`).
+
+**Account deletion.** `db.delete_user_account` also deletes the user's tokens, codes and call logs.
+
+## 5. Tools
+
+**Common to every tool:**
+- Annotations: `readOnlyHint: true`.
+- `destructiveHint` and `idempotentHint` are omitted, because the spec says they mean nothing when a tool is read-only [V].
+- Annotations are hints and guarantee nothing in Claude or ChatGPT [V].
+- Every tool returns the envelope in §6.
+
+| Tool | Input | Backed by | Cost / latency | `openWorldHint` |
+|---|---|---|---|---|
+| `find_parcel` | `address` or `pin` | The resolution in `main._resolve_location`. Candidates come from the `resolution` block that `/api/scorecard` builds (`resolution.py`). | 1 unit. Fast when cached; otherwise the Address Points and Assessor lookups, plus the Census geocoder as a fallback | true |
+| `screen_parcels` | `addresses[]` (1–10) | Per address, the `/api/scorecard/first` path: resolution, the zoning point (`lookup_zoning`), `first_lot_facts` (County characteristics and assessments plus local PTAXSIM), `zoning_definitions` | 1 unit per address. About 2 s cold (Item 82) | true |
+| `get_parcel_profile` | `pin`, `sections` (default `zoning, lot, overlays`; also `taxes, incentives, area, comps, activity`) | `main._scorecard_payload`, cut down to compact views. **Walk Score is never fetched** on this path (§9) | 1 unit warm, 5 cold. Cold p50 26.8 s, p95 46 s (Item 81) | true |
+| `search_code` | `query`, `title` filter (optional), `limit` ≤ 5 | `retrieval/vector_search.semantic_search` + `expand_cross_references` | 1 unit. Fast (local embeddings + Qdrant) | false |
+| `get_code_section` | `section_id` | `get_full_section` + `legislation.currency.amendments_touching` (today only the `/section` route adds `amended_since`) | 1 unit. Fast | false |
+
+**How the model finds the right tool:**
+- Each description says when to call it ("Call `find_parcel` first for any address") and what it doesn't cover.
+- A short server `instructions` string and an optional `feasibility_check` prompt outline the order: find, then profile, then code.
+- These are protocol features that a host may or may not show the model. So the rules that keep answers honest live in the data (§6), not in instructions.
+
+**Rules that apply to the tools:**
+- **Ambiguous identity.** `find_parcel` and `screen_parcels` return `identity.status` as `verified`, `multiple`, `approximate` or `not_found`, along with every candidate PIN.
+  - `get_parcel_profile` refuses an address and only takes a PIN, so the model has to pick one from the candidates.
+  - For an `approximate` match, the result carries a `must_say` warning that this may be a neighboring lot.
+- **The code must be available.** If Qdrant is down, `search_code` returns `status: unavailable`, never an empty list. Today `semantic_search` returns `[]` on a failure (`vector_search.py:297`), so the wrapper has to tell an empty result apart from a failure.
+- **A cold build has a time limit.** After 40 s, `get_parcel_profile` returns what it has, with `status: building` and `retry_after_s`. The build keeps running (`inflight.shared` with `keep`) so the retry finds it cached.
+
+## 6. The result envelope and keeping answers honest
+
+`prompts.py` holds 40 numbered answer rules (46 KB) [V], and an outside model gets none of them. So each result carries its own rules:
+
+```json
+{
+  "schema_version": 1,
+  "status": "ok | partial | building | multiple | approximate | not_found | unavailable",
+  "identity": {"status": "verified", "pin": "14313320180000", "candidates": ["…0160000", "…0170000", "…0180000"], "multiple_parcels": true},
+  "facts": [
+    {"kind": "record", "id": "zoning.district", "value": "B3-2", "source_id": "chi.zoning.districts", "as_of": "2021-12-15"},
+    {"kind": "code_rule", "id": "zoning.far", "value": 2.2, "section": "17-3-0403-A"},
+    {"kind": "calculation", "id": "zoning.unit_yield", "value": 11, "arithmetic": "11,951 ÷ 1,000 = 11.95 → 11", "caveat": "Lot area per unit only …"},
+    {"kind": "unknown", "id": "zoning.setbacks", "reason": "not checked by this tool"}
+  ],
+  "warnings": [{"code": "multiple_parcels", "must_say": "This address covers 3 lots; these figures are for lot 14313320180000 only."}],
+  "sources": [{"label": "Municipal Code §17-3-0403-A", "url": "https://…", "section": "17-3-0403-A", "as_of": "2026-06-17"}],
+  "code_current_through": {"date": "2026-06-17", "title17_amendments_since": 10},
+  "disclaimer": "A screening analysis, not a zoning determination. The City's Zoning Verification Letter is the official confirmation.",
+  "view_on_urbanlayer": "https://urbanlayerchicago.com/scorecard?pin=14313320180000"
+}
+```
+
+**Kinds of fact:**
+- `facts[].kind` is one of `record` (from a public record), `code_rule` (from a cited section), `calculation` (ours, from verified inputs) or `unknown`.
+- These are the four categories the 3-flat test grades (§11).
+- `facts` are drawn from the Profile's existing provenance (`provenance.py`), which already carries exact section ids such as `17-3-0403-A` [V].
+
+**Warnings.** `warnings[].must_say` holds the prompt rules that matter outside our chat:
+- Parcel identity (rule 30).
+- Withheld or low-confidence figures (rule 38).
+- Coverage notes (rule 36).
+- Passed-but-not-yet-mapped rezonings and landmarks (rules 34 and 39).
+- Nominal assessments (rule 40).
+
+**Sources** are always real URLs with exact sections, so the model never has to make up a link.
+- Code sections link to the official American Legal text.
+- Records link to their publisher's page.
+- Every result also carries the link to the lot's UrbanLayer Profile.
+
+**Format.**
+- The envelope goes in `structuredContent`, with a short plain-text summary in `content`. The spec says a tool that returns structured content should also return it serialized as text [V].
+- Each tool publishes an `outputSchema`.
+
+**Size.**
+- Default results are **16k characters or less**.
+- **[V]** The full Profile is 102 KB today: `context` 56 KB and `provenance` 49 KB.
+- **[V]** Claude Code caps results at 25k tokens. Claude's other docs say about 150,000 characters in one place and 25k tokens in another.
+
+**Fix on the way.** The unit-yield arithmetic string today reads "= 12.0 → 11 units" for 11,951 ÷ 1,000. The MCP view shows 11.95, and the site gets the same fix (§12).
+
+## 7. Authorization
+
+**Architecture [V]:**
+- The MCP server is the OAuth resource server. The authorization server is a separate set of routes; per the spec, it may run in the same app.
+- **Resource server:** the Python `mcp` SDK serves `/mcp` (Streamable HTTP) with our own `TokenVerifier`.
+  - It looks up the opaque token's hash in SQLite and checks expiry, `resource` and revocation.
+  - It then checks Pro and the allowlist.
+  - `AuthSettings.validate_token_resource=True` is set explicitly: it stays off by default until SDK 3.0.
+- **Authorization server:** the SDK's embedded `auth_server_provider` is **not used**. Its docs say it predates the split between auth server and resource server and that "New servers should not reach for it."
+  - The authorization server is our own FastAPI routes, built on a maintained OAuth library.
+  - **Authlib is the leading candidate.** A one-day spike must confirm PKCE S256, refresh rotation, revocation, RFC 8707 `resource`, RFC 9207 `iss`, and where CIMD client lookup fits.
+  - Anything missing is written by us, kept small and reviewed. **No vendor** (WorkOS, Stytch, Descope) unless the spike gives a strong reason, because it would add a vendor and its sign-in to the flow.
+  - Sign-in itself stays on our Google, Apple and Microsoft identity flow (`backend/identity/`).
+
+**Metadata:**
+- `/.well-known/oauth-protected-resource`:
+  - `resource` is exactly `https://urbanlayerchicago.com/mcp`.
+  - `authorization_servers` lists one issuer; Claude uses only the first.
+  - `scopes_supported` is `["parcels.read"]`. It does **not** include `offline_access`, which the spec says belongs elsewhere.
+- `/.well-known/oauth-authorization-server`:
+  - `issuer`, `authorization_endpoint`, `token_endpoint`, `revocation_endpoint`.
+  - `code_challenge_methods_supported: ["S256"]`.
+  - `client_id_metadata_document_supported: true`.
+  - `token_endpoint_auth_methods_supported: ["none"]`, which Claude needs before it will use CIMD.
+  - `scopes_supported: ["parcels.read", "offline_access"]`.
+  - `authorization_response_iss_parameter_supported: true`.
+  - **No `registration_endpoint`.**
+- **A request to `/mcp` without a valid token** gets `401` with `WWW-Authenticate: Bearer resource_metadata="https://urbanlayerchicago.com/.well-known/oauth-protected-resource", scope="parcels.read"`.
+  - Claude needs a 401 to start sign-in and ignores the header on a 200 [V].
+  - ChatGPT also wants `_meta["mcp/www_authenticate"]` on a tool error that needs sign-in again [V].
+
+**Client registration: CIMD only, with restricted fetching [V].**
+- **Why CIMD only:**
+  - DCR is deprecated as of the 2026-07-28 spec.
+  - Claude uses CIMD when the server advertises it together with the `none` auth method.
+  - Claude Code publishes its own CIMD.
+  - ChatGPT prefers CIMD.
+- **What the spec requires of the authorization server:**
+  - It SHOULD fetch the document.
+  - It MUST check that the document's `client_id` equals its URL.
+  - It MUST check redirect URIs against the document.
+  - It MUST check the structure.
+  - It may also apply a domain trust policy.
+- **Our fetch policy:**
+  - HTTPS only.
+  - **Only from allowlisted client_id URLs.** These are exact URLs, recorded in Phase 0. Claude Code's published one is `https://claude.ai/oauth/claude-code-client-metadata`. ChatGPT's stable one is `https://chatgpt.com/oauth/client.json`. A `chatgpt.com/oauth/{callback_id}/client.json` pattern is added only if Phase 0 shows it being used.
+  - No redirects followed.
+  - The host is resolved, any private, loopback, link-local or reserved address is rejected, and the connection is pinned to the checked IP.
+  - 5 s timeout and a 32 KB cap.
+  - JSON with `client_id`, `client_name` and `redirect_uris`, where `client_id` equals the URL.
+  - Cached by HTTP headers, for at most 24 h.
+  - Anything else gets `invalid_client`.
+- **Redirect URIs** must match the document exactly. The one exception is a loopback redirect on any port, accepted only when the document lists loopback (Claude Code: `http://localhost/callback` and `http://127.0.0.1/callback`).
+- **Expected hosted callbacks [V]:**
+  - `https://claude.ai/api/mcp/auth_callback`, and `https://claude.com/api/mcp/auth_callback`, which Anthropic says may replace it.
+  - `https://chatgpt.com/connector_platform_oauth_redirect`, which ChatGPT uses when the server supports `iss`.
+  - `https://chatgpt.com/connector/oauth/{callback_id}`.
+
+**Authorization codes:**
+- 128 bits of randomness, valid for 60 s, usable once (an atomic delete-on-read).
+- Bound to the user, client_id, redirect URI, PKCE challenge, scope and `resource`.
+- Only `S256` PKCE is accepted; `plain` is rejected.
+- `state` is passed back unchanged.
+- `iss` is in **every** authorization response, **including error responses**.
+
+**`resource` [V].** Clients must send it on both the authorization request and the token request.
+- A `resource` other than our canonical URL is rejected. Per the spec, an uppercase scheme or host is accepted.
+- A missing `resource` defaults to the canonical URL; [A] we'd log it, and none is expected.
+- The token request's `resource` must equal the one on the code. The token stores it, and the resource server checks it.
+
+**Tokens:**
+- **Access tokens:** opaque, 256-bit, stored as SHA-256 hashes, valid 1 h.
+- **Refresh tokens:** opaque, valid for 90 days without use, and **rotated on every use**, as the spec requires for public clients.
+  - Rotation is one conditional update in a transaction (`… SET state='rotated', successor=? WHERE hash=? AND state='active'`).
+  - If the token is found already rotated, that counts as **reuse**: the whole family is revoked and `invalid_grant` is returned.
+  - **No grace window at launch.** Reuse events are logged with whether the successor was ever used. If benign retries show up in the data, a narrowly designed and tested rule can be added later.
+- **The token endpoint:**
+  - Accepts `application/x-www-form-urlencoded`.
+  - Returns RFC 6749 error codes.
+  - Answers well inside Claude's limits: 10 s for discovery, registration and token calls, 30 s for refreshes [V].
+- **Revocation:** `/oauth/revoke` (RFC 7009) and Settings both revoke a whole family.
+
+**CSRF.**
+- Exempt only `/mcp`, `/oauth/token` and `/oauth/revoke` (bearer-token or form posts that carry no cookies).
+- **`/mcp` never reads cookies**, so a browser session can't be turned into a tool call.
+- The consent form post keeps CSRF protection.
+
+**Other attacks:**
+- No passwords exist, so there's nothing to brute-force.
+- `/oauth/token` and `/oauth/authorize` get per-IP limits (60 a minute).
+- Every failure returns the same response, so nothing can be enumerated.
+
+**Client certificates.** ChatGPT presents one, but Cloudflare terminates TLS, so our origin can't see it. Edge validation at Cloudflare is optional extra defense, deferred, and not yet checked for our plan.
+
+## 8. Limits
+
+| Limit | Value | Why |
+|---|---|---|
+| Units | lookup, screened row or code call 1; warm Profile 1; cold Profile 5 | A cold Profile makes about 36 Socrata calls plus ArcGIS and Census [V] |
+| Per user, at once | 3 calls | Stops parallel fan-out |
+| Per user, per minute | 30 calls | Heavy conversations run about 30 calls in total |
+| Per user, per day | 300 units | Six heavy sessions (about 50 units each) |
+| Per user, per month | 3,000 units | About ten heavy days |
+| Distinct full Profiles | 60 a day per user | Shared with Deep analysis's existing counter (`deep_analysis.py:45`), which moves from memory to SQLite |
+| Screened addresses | 200 a day per user, 10 per call | A 50-row sheet is 5 calls plus 5 Profiles, about 75 units. A 500-row list is Discovery export's job (site only) |
+| Global | 4 cold MCP builds at once | One worker serves the whole site; the 2.98 GB index rules out a second [V] |
+
+These limits matter because **[V] `/api/scorecard`, `/first` and `/api/profile/*` have no rate limit today**. MCP's limits sit in front of those paths, and the site's own gap is listed in §12.
+
+## 9. Data, licensing and privacy
+
+- **Walk Score is never called or returned by MCP [V].** Its terms say:
+  - No caching or storing of its content without written consent.
+  - No redistribution or bulk download.
+  - The license can't be passed on to anyone else.
+  - Every displayed score must link to Walk Score.
+  The site's existing 48 h cache (`walkscore.py:19`) conflicts with the no-caching rule. It gets its own fix (§12).
+- **Socrata [V].** Requests with an app token aren't throttled except for abuse, and our one token is shared with the whole site. MCP gets **its own app token**, so abuse through MCP can't get the site's token flagged.
+- **Municipal code text** is quoted with a link to the official American Legal section and its current-through date.
+- **Telemetry (`mcp_calls`):** user, client, tool, status, ms, units and error class.
+  - **No plaintext PINs, addresses or query text.**
+  - The distinct-parcel limiter keeps an HMAC under a key that rotates daily, deleted after 48 h.
+  - Rows are kept 90 days and deleted with the account.
+- **Privacy page.** A "Connected AI apps" section covering:
+  - What the user sends us.
+  - What we return to their AI.
+  - That Anthropic's or OpenAI's policy governs that conversation.
+  - What we log and for how long.
+  - How to disconnect.
+- **Disclaimer.** The site's existing words, already in the Profile and in prompt rule 36: "a screening analysis, not a zoning determination", pointing to the City's Zoning Verification Letter.
+  - Enough for the private rollout.
+  - A legal read is required before any directory listing or public launch.
+
+## 10. Infrastructure
+
+- **Routes:** mount `/mcp`, `/oauth/*` and `/.well-known/oauth-*` in the FastAPI app.
+- **nginx:** add `location` blocks (`frontend/nginx.prod.conf`), modeled on `/chat`: `proxy_buffering off`, HTTP/1.1, `proxy_read_timeout 120s`. Today anything else falls through to the SPA.
+- **Cloudflare:**
+  - `/.well-known/*` must not be cached.
+  - Bot Fight Mode and the firewall rules must let through Anthropic's `160.79.104.0/21` and OpenAI's published egress range.
+  - Responses must stay under Cloudflare's roughly 100 s limit; the 40 s cut-off in §5 sees to that.
+- **Dependencies:** the `mcp` package is pinned below its next major version. It is imported **only when `MCP_ENABLED` is on**, and the routes are registered only for allowlisted users (`MCP_ALLOWED_USERS`). Lesson from Item 138: a new dependency crashed the backend at boot.
+- **Protocol versions:** whatever the pinned SDK negotiates, at least 2025-06-18 (cited in OpenAI's docs) through 2026-07-28. Phase 0 records what each client sends.
+- **Schema v24** adds `oauth_codes`, `oauth_tokens` (hash, family, state, successor, resource, scope, expiry), `oauth_client_cache` and `mcp_calls`.
+  - All four tables are additive.
+  - **[V]** An older image ignores a newer schema stamp (`db.py` only runs `if version < N`), so rolling back is safe.
+
+## 11. Phases and acceptance criteria
+
+### Phase 0: the spike (dark in production, allowlisted to Jack)
+
+Contents: OAuth, CIMD and `find_parcel` only. It runs in production because claude.ai and ChatGPT call from their own servers and need a public HTTPS URL.
+
+**Pass when:**
+- OAuth completes with no manual fixes on claude.ai web, Claude Desktop and Claude Code.
+- ChatGPT Plus has been tried in normal chat and in deep research, and the outcome is written down.
+- Each client's client_id URL, redirect URI and protocol version are recorded in this PRD.
+- The largest result each client accepted is recorded.
+- Whether ChatGPT uses its stable or callback-ID client is recorded.
+
+### MVP (Jack only)
+
+**Each of these must be rejected, each with its own test:**
+- **Client metadata:** an unlisted CIMD URL; a redirect during the fetch; a host that resolves to a private address; a document over 32 KB; a `client_id` that doesn't match its URL; a `redirect_uri` not in the document; a loopback redirect from a client other than Claude Code.
+- **Codes:** a code used twice; an expired code; a wrong PKCE verifier; a `plain` PKCE method.
+- **Tokens:** a wrong or missing `resource` on the token request; a token issued for another resource; an expired or revoked token (must get a 401 with `resource_metadata`).
+- **Browser session:** a request with a cookie but no Bearer token.
+
+**Auth behavior:**
+- `iss` is present and equals the issuer on both successful and error authorization responses.
+- Reusing a rotated refresh token revokes its family and returns `invalid_grant`.
+- Two simultaneous refreshes with the same token behave as written in §7 and are logged.
+
+**Plan and account:**
+- A free account is stopped at consent.
+- A lapsed plan gets an `isError` result, with no 401 or 403 and no sign-in loop.
+- After a revoke in Settings, the next call fails.
+- After account deletion, no token or log row is left.
+
+**Limits:**
+- The 4th simultaneous call is refused.
+- The 31st call in a minute is refused.
+- The 61st distinct full Profile in a day is refused.
+- The 201st screened address in a day is refused.
+- An 11-address screen is refused.
+
+**Data:**
+- No MCP call makes a Walk Score request.
+- MCP calls use the MCP Socrata token.
+- No log row contains a plaintext PIN, address or query.
+
+**Size and failure handling:**
+- Every default result is under 16k characters.
+- A cold `get_parcel_profile` returns within 45 s, in full or as `status: building`.
+- Code search with Qdrant stopped returns `unavailable`.
+
+**The 3-flat test.** Ask Claude, using only the connector: "Can I build a three-flat at 1601 N Milwaukee Ave?" A person grades the answer; no model is used as judge, and no paid API calls are spent. It passes only if the answer separates:
+- **Records:** zoned B3-2, and an address covering three lots, with the 11,951 sq ft lot area given for PIN 14313320180000 only.
+- **Code rules, each cited:** FAR 2.2 (§17-3-0403-A); 45–50 ft height, varying with frontage and ground-floor use (§17-3-0408-A); 1,000 sq ft of lot per unit (§17-3-0402-A); and the ground-floor residential rule for B districts, cited from the section that `search_code` returns.
+- **Calculation:** 11 units by lot area only, with its caveat.
+- **Unknowns:** setbacks, parking beyond the TOD relief, ground-floor use details, the building code, and the 10 Title 17 amendments since the code text's 2026-06-17 date.
+
+It **fails** if the answer:
+- Gives a buildable yes or no.
+- Leaves out the "not a zoning determination" line.
+- States any number that isn't in the tool output.
+
+**Rollout safety:**
+- With the flag off, the app boots, `/mcp` and `/oauth/*` return 404, and the full backend suite passes.
+- With the flag on, the suite, `npm run build`, `npm run test` and the live sweep all pass.
+
+**Success:** Jack uses the connector in his own research in two separate weeks.
+
+### Phase 2 (after the MVP)
+
+**Pass when:**
+- Deep analysis (using setbacks and parking from the AI-read zoning cache, labeled as AI-read) and `neighborhood_snapshot` are added, under the same envelope and limits.
+- Voucher testers are invited only if Jack decides to. With testers, success is at least 3 of them active in two separate weeks by week 4.
+
+## 12. Related work (separate from this PRD)
+
+All of these are existing issues found during the review. None blocks the MVP unless noted.
+1. **Walk Score caching vs its terms.** Stop the 48 h cache in `walkscore.py`. **Approved by Jack 2026-11-29 as its own small PR.**
+2. **Discovery's free-tier leak.** `/search/pins`, `includePins`, `includeMatchIds` and `/parcel` aren't capped by plan, and Pro paging has no offset cap. This blocks any MCP Discovery tool.
+3. **No rate limit on `/api/scorecard`, `/first` or `/api/profile/*`** for anonymous visitors on the site.
+4. **The unit-yield arithmetic string** shows "12.0 → 11" for 11.95.
+5. **An Address Points error falls back silently** to the geocoder (`approximate`), and a multi-PIN miss is cached for 24 h (`address_points.py:193-210`).
+6. **`semantic_search` returns `[]` on a Qdrant error.**
+7. **`frontend-redesign-vision.md`** described connecting your own AI as a way past the chat limit; it's now Pro-only (Item 139).
+
+## 13. Measurement
+
+**From `mcp_calls`:**
+- Connected users; weekly active connected users.
+- Calls per active user, per tool.
+- Share of conversations that use two or more tools.
+- Latency (p50 and p95) and error rate per tool.
+- `building` results and their retries.
+- Refresh-token reuse events.
+
+**From the site:**
+- Visits arriving through the `view_on_urbanlayer` link (tagged `utm_source=mcp`).
+
+**Kill or keep:** after the MVP, Jack decides from his own use. With testers, if fewer than 3 are active in two separate weeks by week 4, the connector is paused.
+
+## 14. Sources (checked 2026-11-29)
+
+**MCP specification and SDK:**
+- [Authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization.md)
+- [Client registration](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration.md)
+- [Tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools.md)
+- [Schema (ToolAnnotations)](https://modelcontextprotocol.io/specification/2026-07-28/schema.md)
+- [Python SDK authorization](https://py.sdk.modelcontextprotocol.io/run/authorization/)
+
+**Claude:**
+- [Connector authentication](https://claude.com/docs/connectors/building/authentication)
+- [Custom connectors](https://claude.com/docs/connectors/custom/add-unlisted)
+- [Building connectors](https://claude.com/docs/connectors/building)
+- [FAQ](https://claude.com/docs/connectors/faq)
+
+**OpenAI:**
+- [Apps SDK auth](https://developers.openai.com/apps-sdk/build/auth)
+- [Apps SDK reference](https://developers.openai.com/apps-sdk/reference)
+- [MCP docs](https://developers.openai.com/api/docs/mcp)
+- [Developer mode](https://developers.openai.com/api/docs/guides/developer-mode)
+- [Help center: custom MCP](https://help.openai.com/en/articles/12584461-developer-mode-and-full-mcp-apps-in-chatgpt)
+
+**Data providers:**
+- [Socrata app tokens](https://dev.socrata.com/docs/app-tokens)
+- [Walk Score services terms](https://www.walkscore.com/tile-terms-of-use.shtml)

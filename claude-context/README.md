@@ -28,6 +28,7 @@ reusable lesson, not the full narrative.
 - `guides/deployment.md` — server ops, `.env` template, deploy commands, monitoring, DB backups.
 - `guides/ptaxsim-prod-seeding.md` — seeding the ptaxsim tax DB on prod (the "0 tax data since launch" runbook).
 - `guides/auth-and-conversations.md` — Google OAuth + JWT, conversation persistence, sharing.
+- `plans/2026-11-29_mcp-connector/prd.md` — **the MCP connector PRD (2026-11-29, not built)**: Pro users connect their own Claude (ChatGPT untested): five read-only tools, the result envelope, CIMD-only OAuth, limits, phases and acceptance criteria. Decisions: Item 139 in `decisions/2026-11_mcp-connector.md`.
 - `guides/latency-reduction.md` — Property Profile latency per task (measured 2026-11-07, Item 81; `eval/profile_latency.py`) + the 2026-06 chat pipeline perf work.
 
 ### Design system — **live site: "Bento Pro"; the rewrite: SnowUI + Items 73–80**
