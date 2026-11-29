@@ -10,6 +10,9 @@ Rules worth knowing before editing:
 - ``/oauth/token`` and ``/oauth/revoke`` are CSRF-exempt (form posts from a client's server, no cookies read);
   the consent decision keeps the site's double-submit CSRF check.
 - Token-endpoint failures say as little as possible: one message for every bad grant.
+- A client whose document declares ``private_key_jwt`` (ChatGPT) is checked by its signed assertion
+  (``assertion.py``, Item 148): a sent assertion is always verified, a missing one is refused only with
+  ``MCP_REQUIRE_CLIENT_AUTH``. Each token request logs ``assertion=verified|absent|refused``.
 """
 
 from __future__ import annotations
@@ -28,7 +31,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 
 from backend import auth, db
-from backend.connector import cimd, config, pages, store
+from backend.connector import assertion, cimd, config, pages, store
 from backend.rate_limit import _ip_bucket, client_ip
 
 log = logging.getLogger(__name__)
@@ -171,8 +174,10 @@ def authorization_server_metadata() -> dict:
         "response_types_supported": ["code"],
         "grant_types_supported": ["authorization_code", "refresh_token"],
         "code_challenge_methods_supported": ["S256"],
-        "token_endpoint_auth_methods_supported": ["none"],
-        "revocation_endpoint_auth_methods_supported": ["none"],
+        "token_endpoint_auth_methods_supported": ["none", "private_key_jwt"],
+        "token_endpoint_auth_signing_alg_values_supported": list(assertion.ALGORITHMS),
+        "revocation_endpoint_auth_methods_supported": ["none", "private_key_jwt"],
+        "revocation_endpoint_auth_signing_alg_values_supported": list(assertion.ALGORITHMS),
         "client_id_metadata_document_supported": True,
         "scopes_supported": list(config.SCOPES_SUPPORTED),
         "authorization_response_iss_parameter_supported": True,
@@ -327,6 +332,61 @@ async def _form(request: Request) -> dict | None:
     return out
 
 
+class _ClientAuthFailed(Exception):
+    pass
+
+
+async def _authenticate(form: dict, *, endpoint: str, required: bool) -> tuple[str | None, str]:
+    """Check the request's client authentication. (client_id, auth method used: "private_key_jwt" or "none").
+
+    - An assertion (or its type) is sent: verify it against the client's document and keys; any failure raises
+      _ClientAuthFailed (the caller answers ``invalid_client``).
+    - None is sent by a client that declares ``private_key_jwt``: refused when ``required`` (the token endpoint
+      with ``MCP_REQUIRE_CLIENT_AUTH`` on), otherwise allowed as a public client.
+    One log line either way, ``assertion=verified|absent|refused``, with the client's name and never the
+    assertion."""
+    client_id = form.get("client_id")
+    sent = form.get("client_assertion")
+    sent_type = form.get("client_assertion_type")
+    if not client_id and sent:
+        client_id = assertion.unverified_issuer(sent)  # RFC 7523 §3: client_id may be left out
+    names = cimd.allowlist()
+    name = names.get(client_id or "", "unlisted")
+
+    def _log(outcome: str, reason: str | None = None) -> None:
+        log.info("mcp %s assertion=%s client=%s%s", endpoint, outcome, name, f" reason={reason}" if reason else "")
+
+    if sent or sent_type:
+        if not client_id or client_id not in names:
+            _log("refused", "client_not_allowlisted")
+            raise _ClientAuthFailed
+        try:
+            client = await cimd.get_client(client_id)
+            await assertion.verify(client, sent, sent_type)
+        except cimd.ClientRejected as exc:
+            _log("refused", f"client_{exc.reason}")
+            raise _ClientAuthFailed from exc
+        except assertion.AssertionRefused as exc:
+            _log("refused", exc.reason)
+            raise _ClientAuthFailed from exc
+        _log("verified")
+        return client_id, store.AUTH_PRIVATE_KEY_JWT
+    if client_id and client_id in names:
+        try:
+            client = await cimd.get_client(client_id)
+        except cimd.ClientRejected as exc:
+            _log("refused", f"client_{exc.reason}")
+            raise _ClientAuthFailed from exc
+        if client.auth_method == store.AUTH_PRIVATE_KEY_JWT:
+            if required:
+                _log("refused", "absent_required")
+                raise _ClientAuthFailed
+            _log("absent", "declares_private_key_jwt")
+            return client_id, store.AUTH_NONE
+    _log("absent")
+    return client_id, store.AUTH_NONE
+
+
 @router.post("/oauth/token")
 async def token(request: Request) -> Response:
     if _ip_limited(request, "token"):
@@ -335,11 +395,11 @@ async def token(request: Request) -> Response:
     if form is None:
         return _token_error("invalid_request", "Use application/x-www-form-urlencoded")
     grant = form.get("grant_type")
-    client_id = form.get("client_id")
-    if form.get("client_assertion"):
-        # Not verified: we authenticate no client (Item 143). Phase 0 records whether a client sends one.
-        log.info("mcp token request carries a client_assertion (type %r), not verified",
-                 form.get("client_assertion_type"))
+    try:
+        client_id, auth_method = await _authenticate(
+            form, endpoint="token", required=auth.get_settings().mcp_require_client_auth)
+    except _ClientAuthFailed:
+        return _token_error("invalid_client", status=401)
     if not client_id or client_id not in cimd.allowlist():
         return _token_error("invalid_client", status=401)
     resource = form.get("resource")
@@ -361,16 +421,19 @@ async def token(request: Request) -> Response:
                 row["resource"]):
             return _token_error("invalid_target")
         issued = await store.issue_new_family(user_id=row["user_id"], client_id=client_id, scope=row["scope"],
-                                              resource=row["resource"])
-        log.info("mcp token issued client=%s", client_id)
+                                              resource=row["resource"], auth_method=auth_method)
+        log.info("mcp token issued client=%s auth=%s", client_id, auth_method)
     elif grant == "refresh_token":
         refresh = form.get("refresh_token")
         if not refresh:
             return _token_error("invalid_request")
         try:
-            issued = await store.rotate_refresh(refresh, client_id=client_id, resource=config.resource_url())
+            issued = await store.rotate_refresh(refresh, client_id=client_id, resource=config.resource_url(),
+                                                auth_method=auth_method)
         except store.RefreshRefused as exc:
             log.info("mcp refresh refused client=%s reason=%s", client_id, exc.reason)
+            if exc.reason == "assertion_required":
+                return _token_error("invalid_client", status=401)
             return _token_error("invalid_grant", _BAD_GRANT)
     else:
         return _token_error("unsupported_grant_type")
@@ -393,8 +456,16 @@ async def revoke(request: Request) -> Response:
     form = await _form(request)
     if form is None or not form.get("token"):
         return _token_error("invalid_request")
-    revoked = await store.revoke_token(form["token"], client_id=form.get("client_id"))
+    client_id = form.get("client_id")
+    if form.get("client_assertion") or form.get("client_assertion_type"):
+        # RFC 7009 §2.1: a confidential client authenticates here. Verified when sent, never required
+        # (revoking is harmless and must keep working).
+        try:
+            client_id, _ = await _authenticate(form, endpoint="revoke", required=False)
+        except _ClientAuthFailed:
+            return _token_error("invalid_client", status=401)
+    revoked = await store.revoke_token(form["token"], client_id=client_id)
     if revoked:
-        log.info("mcp token family revoked by client=%s", form.get("client_id"))
+        log.info("mcp token family revoked by client=%s", client_id)
     # The same answer whether or not the token existed (RFC 7009 §2.2).
     return _no_store(Response(status_code=200))

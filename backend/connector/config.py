@@ -32,6 +32,10 @@ def issuer() -> str:
     return public_origin()
 
 
+def token_endpoint() -> str:
+    return f"{public_origin()}/oauth/token"
+
+
 def resource_url() -> str:
     """The canonical resource: exactly ``https://urbanlayerchicago.com/mcp`` in production."""
     return f"{public_origin()}/mcp"

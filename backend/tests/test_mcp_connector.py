@@ -1,13 +1,15 @@
 """The MCP connector, Phase 0 (PRD §7, §11; decision Items 139, 141+): the authorization server, the restricted
 Client ID Metadata Document fetch, the token store, the /mcp resource server and find_parcel.
 
-Every network call is mocked: client documents come from the cache table or an httpx MockTransport, and parcel
-resolution is patched. No model, no Walk Score, no Socrata.
+Every network call is mocked: client documents and key sets come from the cache tables or an httpx MockTransport,
+signing keys are made in the test (ChatGPT's real key set is a recorded fixture), and parcel resolution is
+patched. No model, no Walk Score, no Socrata.
 """
 
 from __future__ import annotations
 
 import asyncio
+import functools
 import json
 import os
 import re
@@ -27,7 +29,7 @@ from fastapi.testclient import TestClient
 
 from backend import db
 from backend.config import get_settings
-from backend.connector import cimd, config, oauth, store
+from backend.connector import assertion, cimd, config, oauth, store
 from backend.connector.envelope import MAX_CHARS
 
 ORIGIN = "https://urbanlayer.test"
@@ -181,7 +183,9 @@ class TestMetadata:
         assert body["revocation_endpoint"] == f"{ORIGIN}/oauth/revoke"
         assert body["code_challenge_methods_supported"] == ["S256"]
         assert body["client_id_metadata_document_supported"] is True
-        assert body["token_endpoint_auth_methods_supported"] == ["none"]
+        assert body["token_endpoint_auth_methods_supported"] == ["none", "private_key_jwt"]
+        assert body["token_endpoint_auth_signing_alg_values_supported"] == ["RS256", "ES256"]
+        assert body["revocation_endpoint_auth_methods_supported"] == ["none", "private_key_jwt"]
         assert body["scopes_supported"] == ["parcels.read", "offline_access"]
         assert body["authorization_response_iss_parameter_supported"] is True
         assert "registration_endpoint" not in body
@@ -282,7 +286,7 @@ class TestClientMetadata:
         with pytest.raises(cimd.ClientRejected):
             cimd.parse_document(CC, bad)
 
-    def test_chatgpt_private_key_jwt_document_accepted_as_public(self):
+    def test_chatgpt_private_key_jwt_document_accepted(self):
         doc = {"client_id": cimd.CHATGPT, "client_name": "ChatGPT", "token_endpoint_auth_method": "private_key_jwt",
                "redirect_uris": ["https://chatgpt.com/connector_platform_oauth_redirect"],
                "grant_types": ["authorization_code", "refresh_token"]}
@@ -774,6 +778,511 @@ class TestFindParcel:
         t = tokens(client)
         r = call_tool(client, t["access_token"], "find_parcel", {"address": "1601 N Milwaukee Ave"})
         assert len(json.dumps(r.json()["result"])) < MAX_CHARS
+
+
+# --- Signed client assertions (private_key_jwt, Item 148) ---------------------------------------------------
+
+
+GPT = cimd.CHATGPT
+GPT_REDIRECT = "https://chatgpt.com/connector_platform_oauth_redirect"
+GPT_JWKS_URI = "https://chatgpt.com/oauth/jwks.json"
+GPT_DOC = {"client_id": GPT, "client_name": "ChatGPT", "redirect_uris": [GPT_REDIRECT],
+           "grant_types": ["authorization_code", "refresh_token"], "token_endpoint_auth_method": "private_key_jwt",
+           "token_endpoint_auth_methods_supported": ["none", "private_key_jwt"],
+           "token_endpoint_auth_signing_alg": "RS256", "jwks_uri": GPT_JWKS_URI}
+KID = "test-key-1"
+JWT_BEARER = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
+FIXTURE_JWKS = REPO / "backend/tests/fixtures/mcp/chatgpt_jwks_2026-11-29.json"
+
+
+@functools.cache
+def _rsa(n: int = 0, bits: int = 2048):
+    """Test keys, made here (cached per index so the suite pays for each once)."""
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    return rsa.generate_private_key(public_exponent=65537, key_size=bits)
+
+
+@functools.cache
+def _ec(n: int = 0):
+    from cryptography.hazmat.primitives.asymmetric import ec
+    return ec.generate_private_key(ec.SECP256R1())
+
+
+def _jwk(private_key, kid: str | None = KID, alg: str | None = "RS256", **extra) -> dict:
+    from jwt.algorithms import ECAlgorithm, RSAAlgorithm
+    algo = ECAlgorithm if hasattr(private_key, "curve") else RSAAlgorithm
+    d = json.loads(algo.to_jwk(private_key.public_key()))
+    d.update({"use": "sig"})
+    if kid is not None:
+        d["kid"] = kid
+    if alg is not None:
+        d["alg"] = alg
+    d.update(extra)
+    return d
+
+
+def _jwks(*keys: dict) -> str:
+    return json.dumps({"keys": list(keys)})
+
+
+def _claims(**over) -> dict:
+    now = int(time.time())
+    c = {"iss": GPT, "sub": GPT, "aud": f"{ORIGIN}/oauth/token", "iat": now, "exp": now + 60,
+         "jti": secrets.token_urlsafe(16)}
+    c.update(over)
+    return {k: v for k, v in c.items() if v is not None}
+
+
+def make_assertion(key=None, *, alg: str = "RS256", kid: str | None = KID, headers: dict | None = None,
+                   **claims) -> str:
+    import jwt as pyjwt
+    h = {"kid": kid} if kid is not None else {}
+    h.update(headers or {})
+    return pyjwt.encode(_claims(**claims), key if key is not None else _rsa(), algorithm=alg, headers=h)
+
+
+def _b64(b: bytes) -> str:
+    import base64
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+
+def _forged_hs256_with_public_key() -> str:
+    """The classic confusion attack: HS256 'signed' with the RSA public key's PEM as the HMAC secret."""
+    import hashlib
+    import hmac as _hmac
+
+    from cryptography.hazmat.primitives import serialization
+    pem = _rsa().public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+    signing_input = f"{_b64(json.dumps({'alg': 'HS256', 'typ': 'JWT', 'kid': KID}).encode())}." \
+                    f"{_b64(json.dumps(_claims()).encode())}"
+    return f"{signing_input}.{_b64(_hmac.new(pem, signing_input.encode(), hashlib.sha256).digest())}"
+
+
+def _alg_none() -> str:
+    signing_input = f"{_b64(json.dumps({'alg': 'none', 'typ': 'JWT', 'kid': KID}).encode())}." \
+                    f"{_b64(json.dumps(_claims()).encode())}"
+    return f"{signing_input}."
+
+
+@pytest_asyncio.fixture
+async def gpt(mcp_settings, store_db, monkeypatch):
+    """ChatGPT on the allowlist, its document cached and a key set we hold the private key for."""
+    monkeypatch.setattr(mcp_settings, "mcp_client_ids", json.dumps({CC: "Claude Code", WEB: "Claude", GPT: "ChatGPT"}))
+    await store.cache_client(GPT, json.dumps(GPT_DOC), 3600)
+    await store.cache_jwks(GPT, _jwks(_jwk(_rsa())), 300)
+    cimd.clear_jwks_limits()
+    yield cimd.parse_client(GPT, json.dumps(GPT_DOC), "ChatGPT")
+    cimd.clear_jwks_limits()
+
+
+def gpt_form(assertion: str | None = None, *, assertion_type: str | None = JWT_BEARER, **over) -> dict:
+    form = {"client_id": GPT}
+    if assertion is not None:
+        form.update(client_assertion=assertion, client_assertion_type=assertion_type)
+    form.update(over)
+    return {k: v for k, v in form.items() if v is not None}
+
+
+def gpt_tokens(c: TestClient, *, with_assertion: bool = True) -> dict:
+    code, verifier, _ = get_code(c, client_id=GPT, redirect_uri=GPT_REDIRECT)
+    extra = gpt_form(make_assertion() if with_assertion else None)
+    r = exchange(c, code, verifier, redirect_uri=GPT_REDIRECT, **extra)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def gpt_refresh(c: TestClient, refresh_token: str, assertion: str | None = None):
+    return c.post("/oauth/token", data={"grant_type": "refresh_token", "refresh_token": refresh_token,
+                                        **gpt_form(assertion)})
+
+
+class TestClientAssertion:
+    def test_good_assertion_on_code_and_refresh(self, client, gpt, caplog):
+        caplog.set_level("INFO", logger="backend.connector.oauth")
+        a = make_assertion()
+        code, verifier, _ = get_code(client, client_id=GPT, redirect_uri=GPT_REDIRECT)
+        r = exchange(client, code, verifier, redirect_uri=GPT_REDIRECT, **gpt_form(a))
+        assert r.status_code == 200, r.text
+        r = gpt_refresh(client, r.json()["refresh_token"], make_assertion())
+        assert r.status_code == 200, r.text
+        assert caplog.text.count("mcp token assertion=verified client=ChatGPT") == 2
+        assert a not in caplog.text and a.split(".")[2] not in caplog.text  # never the assertion itself
+
+    def test_issuer_as_audience_and_list_audience(self, client, gpt):
+        for aud in (ORIGIN, ["https://other.example", f"{ORIGIN}/oauth/token"]):
+            code, verifier, _ = get_code(client, client_id=GPT, redirect_uri=GPT_REDIRECT)
+            r = exchange(client, code, verifier, redirect_uri=GPT_REDIRECT, **gpt_form(make_assertion(aud=aud)))
+            assert r.status_code == 200, r.text
+
+    def test_client_id_may_be_left_out(self, client, gpt):
+        code, verifier, _ = get_code(client, client_id=GPT, redirect_uri=GPT_REDIRECT)
+        r = exchange(client, code, verifier, redirect_uri=GPT_REDIRECT,
+                     **gpt_form(make_assertion(), client_id=None), client_id=None)
+        assert r.status_code == 200, r.text
+
+    @pytest.mark.parametrize("name,build,reason", [
+        ("wrong type", lambda: (make_assertion(), "urn:ietf:params:oauth:client-assertion-type:saml2-bearer"),
+         "wrong_assertion_type"),
+        ("alg none", lambda: (_alg_none(), JWT_BEARER), "alg_not_allowed"),
+        ("HS256 with the public key", lambda: (_forged_hs256_with_public_key(), JWT_BEARER), "alg_not_allowed"),
+        ("unlisted alg", lambda: (make_assertion(alg="RS512"), JWT_BEARER), "alg_not_allowed"),
+        ("PS256", lambda: (make_assertion(alg="PS256"), JWT_BEARER), "alg_not_allowed"),
+        ("ES256 not the declared alg", lambda: (make_assertion(_ec(), alg="ES256"), JWT_BEARER), "alg_not_declared"),
+        ("bad signature", lambda: (make_assertion(_rsa(1)), JWT_BEARER), "bad_signature"),
+        ("tampered payload", lambda: (_tamper(make_assertion()), JWT_BEARER), "bad_signature"),
+        ("iss not the client", lambda: (make_assertion(iss="https://evil.example/c.json"), JWT_BEARER), "wrong_iss"),
+        ("sub not the client", lambda: (make_assertion(sub="someone-else"), JWT_BEARER), "wrong_sub"),
+        ("wrong aud", lambda: (make_assertion(aud="https://other.example/oauth/token"), JWT_BEARER), "wrong_aud"),
+        ("our resource is not an aud", lambda: (make_assertion(aud=RESOURCE), JWT_BEARER), "wrong_aud"),
+        ("expired", lambda: (make_assertion(exp=int(time.time()) - 120), JWT_BEARER), "expired"),
+        ("exp too far ahead", lambda: (make_assertion(exp=int(time.time()) + 3600), JWT_BEARER), "exp_too_far"),
+        ("not yet valid", lambda: (make_assertion(nbf=int(time.time()) + 600), JWT_BEARER), "not_yet_valid"),
+        ("no jti", lambda: (make_assertion(jti=None), JWT_BEARER), "missing_jti"),
+        ("no exp", lambda: (make_assertion(exp=None), JWT_BEARER), "missing_exp"),
+        ("no aud", lambda: (make_assertion(aud=None), JWT_BEARER), "missing_aud"),
+        ("over 8 KB", lambda: (make_assertion(pad="x" * 9000), JWT_BEARER), "too_large"),
+        ("not a JWT", lambda: ("not-a-jwt", JWT_BEARER), "malformed"),
+    ])
+    async def test_refused(self, gpt, name, build, reason):
+        a, t = build()
+        with pytest.raises(assertion.AssertionRefused) as e:
+            await assertion.verify(gpt, a, t)
+        assert e.value.reason == reason, name
+
+    async def test_key_in_the_token_is_never_used(self, gpt, public_dns):
+        """jku / jwk / x5u / x5c point at an attacker's key: ignored, the key comes only from the key set."""
+        attacker = _rsa(2)
+        headers = {"jwk": _jwk(attacker), "jku": "https://evil.example/jwks.json",
+                   "x5u": "https://evil.example/cert.pem", "x5c": ["MIIB"]}
+        with pytest.raises(assertion.AssertionRefused) as e:
+            await assertion.verify(gpt, make_assertion(attacker, headers=headers), JWT_BEARER)
+        assert e.value.reason == "bad_signature"
+        hosts = []
+
+        def handler(request):
+            hosts.append(request.headers["host"])
+            return _doc_response(_jwks(_jwk(_rsa())).encode())
+        a = make_assertion(attacker, kid="evil", headers=headers)
+        with pytest.raises(assertion.AssertionRefused) as e:
+            await assertion.verify(gpt, a, JWT_BEARER, transport=_transport(handler))
+        assert e.value.reason == "unknown_kid"
+        assert hosts == ["chatgpt.com"]  # the refetch went to the document's jwks_uri, never to jku
+
+    async def test_replayed_jti_refused(self, gpt):
+        a = make_assertion()
+        await assertion.verify(gpt, a, JWT_BEARER)
+        with pytest.raises(assertion.AssertionRefused) as e:
+            await assertion.verify(gpt, a, JWT_BEARER)
+        assert e.value.reason == "jti_replayed"
+        # The same jti in a freshly signed assertion is a replay too.
+        jti = "fixed-jti"
+        await assertion.verify(gpt, make_assertion(jti=jti), JWT_BEARER)
+        with pytest.raises(assertion.AssertionRefused):
+            await assertion.verify(gpt, make_assertion(jti=jti), JWT_BEARER)
+
+    def test_replay_over_http_refused_and_code_survives(self, client, gpt):
+        a = make_assertion()
+        code, verifier, _ = get_code(client, client_id=GPT, redirect_uri=GPT_REDIRECT)
+        assert exchange(client, code, verifier, redirect_uri=GPT_REDIRECT, **gpt_form(a)).status_code == 200
+        code, verifier, _ = get_code(client, client_id=GPT, redirect_uri=GPT_REDIRECT)
+        r = exchange(client, code, verifier, redirect_uri=GPT_REDIRECT, **gpt_form(a))
+        assert r.status_code == 401 and r.json()["error"] == "invalid_client"
+        # Client authentication is checked before the code is consumed: a refused request burns nothing.
+        r = exchange(client, code, verifier, redirect_uri=GPT_REDIRECT, **gpt_form(make_assertion()))
+        assert r.status_code == 200, r.text
+
+    async def test_jti_survives_a_restart(self, gpt, tmp_path):
+        a = make_assertion()
+        await assertion.verify(gpt, a, JWT_BEARER)
+        await db.close_db()
+        settings = MagicMock()
+        settings.db_path = str(tmp_path / "test.db")
+        settings.upload_dir = tmp_path / "uploads"
+        settings.report_store_dir = tmp_path / "reports"
+        with patch("backend.db.get_settings", return_value=settings):
+            await db.init_db()
+        with pytest.raises(assertion.AssertionRefused) as e:
+            await assertion.verify(gpt, a, JWT_BEARER)
+        assert e.value.reason == "jti_replayed"
+
+    async def test_es256_key(self, gpt, store_db):
+        doc = {**GPT_DOC, "token_endpoint_auth_signing_alg": "ES256"}
+        client = cimd.parse_client(GPT, json.dumps(doc), "ChatGPT")
+        await store.cache_jwks(GPT, _jwks(_jwk(_rsa()), _jwk(_ec(), kid="ec-1", alg="ES256")), 300)
+        await assertion.verify(client, make_assertion(_ec(), alg="ES256", kid="ec-1"), JWT_BEARER)
+        # The key type must match the algorithm: an ES256 header naming the RSA key's kid finds no key.
+        with pytest.raises(assertion.AssertionRefused) as e:
+            await assertion.verify(client, make_assertion(_ec(), alg="ES256", kid=KID), JWT_BEARER)
+        assert e.value.reason == "unknown_kid"
+
+    async def test_key_alg_must_match_header(self, gpt):
+        # The set's only key says it is for RS512, so an RS256 assertion can't use it.
+        await store.cache_jwks(GPT, _jwks(_jwk(_rsa(), alg="RS512")), 300)
+        with pytest.raises(assertion.AssertionRefused) as e:
+            await assertion.verify(gpt, make_assertion(), JWT_BEARER)
+        assert e.value.reason == "unknown_kid"
+
+    async def test_unknown_kid_refetches_once_then_limited(self, gpt, public_dns):
+        fetches = []
+        rotated = _jwks(_jwk(_rsa(), kid=KID), _jwk(_rsa(1), kid="rotated"))
+
+        def handler(request):
+            fetches.append(str(request.url))
+            return _doc_response(rotated.encode(), headers={"content-type": "application/json",
+                                                            "cache-control": "public, max-age=300"})
+        t = _transport(handler)
+        # A rotation: the new kid is fetched once and verifies.
+        await assertion.verify(gpt, make_assertion(_rsa(1), kid="rotated"), JWT_BEARER, transport=t)
+        assert len(fetches) == 1 and fetches[0].endswith("/oauth/jwks.json")
+        # Made-up kids within the minute: no more fetches, refused.
+        for i in range(5):
+            with pytest.raises(assertion.AssertionRefused) as e:
+                await assertion.verify(gpt, make_assertion(_rsa(2), kid=f"made-up-{i}"), JWT_BEARER, transport=t)
+            assert e.value.reason == "unknown_kid"
+        assert len(fetches) == 1
+        # A minute later one more refetch is allowed.
+        cimd._last_refetch[GPT] -= cimd.JWKS_REFETCH_INTERVAL_S + 1
+        with pytest.raises(assertion.AssertionRefused):
+            await assertion.verify(gpt, make_assertion(_rsa(2), kid="made-up-x"), JWT_BEARER, transport=t)
+        assert len(fetches) == 2
+
+    async def test_expired_cache_refetched(self, gpt, public_dns):
+        await _age_jwks(seconds=400)
+        fetches = []
+
+        def handler(request):
+            fetches.append(1)
+            return _doc_response(_jwks(_jwk(_rsa())).encode())
+        await assertion.verify(gpt, make_assertion(), JWT_BEARER, transport=_transport(handler))
+        assert fetches == [1]
+
+    async def test_fail_closed_without_keys(self, gpt, public_dns, caplog):
+        await db._get_db().execute("DELETE FROM oauth_jwks_cache")
+        await db._get_db().commit()
+        down = _transport(lambda r: httpx.Response(503))
+        with pytest.raises(assertion.AssertionRefused) as e:
+            await assertion.verify(gpt, make_assertion(), JWT_BEARER, transport=down)
+        assert e.value.reason.startswith("jwks_unavailable")
+        # And a second try within the minute doesn't even fetch.
+        with pytest.raises(assertion.AssertionRefused) as e:
+            await assertion.verify(gpt, make_assertion(), JWT_BEARER, transport=down)
+        assert e.value.reason == "jwks_unavailable:jwks_retry_wait"
+
+    async def test_last_good_keys_for_24h(self, gpt, public_dns, caplog):
+        down = _transport(lambda r: httpx.Response(503))
+        await _age_jwks(seconds=2 * 3600)  # stale, but fetched 2 h ago: still a fallback
+        await assertion.verify(gpt, make_assertion(), JWT_BEARER, transport=down)
+        assert "using the last good set" in caplog.text
+        cimd.clear_jwks_limits()
+        await _age_jwks(seconds=25 * 3600)  # older than a day: refused
+        with pytest.raises(assertion.AssertionRefused) as e:
+            await assertion.verify(gpt, make_assertion(), JWT_BEARER, transport=down)
+        assert e.value.reason.startswith("jwks_unavailable")
+
+    def test_fail_closed_over_http(self, client, gpt, monkeypatch, caplog):
+        caplog.set_level("INFO", logger="backend.connector.oauth")
+
+        async def _down(*a, **k):
+            raise cimd.ClientRejected("status_503")
+        asyncio.run(_clear_jwks())
+        monkeypatch.setattr(cimd, "_fetch", _down)
+        code, verifier, _ = get_code(client, client_id=GPT, redirect_uri=GPT_REDIRECT)
+        r = exchange(client, code, verifier, redirect_uri=GPT_REDIRECT, **gpt_form(make_assertion()))
+        assert r.status_code == 401 and r.json()["error"] == "invalid_client"
+        assert "mcp token assertion=refused client=ChatGPT reason=jwks_unavailable:status_503" in caplog.text
+
+    def test_family_with_assertion_needs_one_on_refresh(self, client, gpt):
+        t = gpt_tokens(client)
+        r = gpt_refresh(client, t["refresh_token"])  # no assertion
+        assert r.status_code == 401 and r.json()["error"] == "invalid_client"
+        # Refused without rotating or revoking: the right client still refreshes with that token.
+        r = gpt_refresh(client, t["refresh_token"], make_assertion())
+        assert r.status_code == 200, r.text
+        r = gpt_refresh(client, r.json()["refresh_token"])
+        assert r.status_code == 401
+
+    def test_family_without_assertion_moves_up_never_back(self, client, gpt):
+        t = gpt_tokens(client, with_assertion=False)
+        r = gpt_refresh(client, t["refresh_token"], make_assertion())
+        assert r.status_code == 200, r.text
+        assert gpt_refresh(client, r.json()["refresh_token"]).status_code == 401
+
+    def test_absent_assertion_allowed_and_logged_when_not_required(self, client, gpt, caplog):
+        caplog.set_level("INFO", logger="backend.connector.oauth")
+        t = gpt_tokens(client, with_assertion=False)
+        assert gpt_refresh(client, t["refresh_token"]).status_code == 200
+        assert "mcp token assertion=absent client=ChatGPT reason=declares_private_key_jwt" in caplog.text
+
+    def test_required_refuses_absent_and_code_needs_its_assertion(self, client, gpt, mcp_settings, monkeypatch,
+                                                                  caplog):
+        caplog.set_level("INFO", logger="backend.connector.oauth")
+        monkeypatch.setattr(mcp_settings, "mcp_require_client_auth", True)
+        code, verifier, _ = get_code(client, client_id=GPT, redirect_uri=GPT_REDIRECT)
+        r = exchange(client, code, verifier, redirect_uri=GPT_REDIRECT, client_id=GPT)
+        assert r.status_code == 401 and r.json()["error"] == "invalid_client"
+        assert "assertion=refused client=ChatGPT reason=absent_required" in caplog.text
+        r = exchange(client, code, verifier, redirect_uri=GPT_REDIRECT, **gpt_form(make_assertion()))
+        assert r.status_code == 200, r.text
+        # Public clients (Claude) are untouched by the switch.
+        assert tokens(client)["access_token"]
+
+    def test_public_client_sending_an_assertion_refused(self, client, gpt):
+        code, verifier, _ = get_code(client)
+        r = exchange(client, code, verifier, client_assertion=make_assertion(iss=WEB, sub=WEB),
+                     client_assertion_type=JWT_BEARER)
+        assert r.status_code == 401 and r.json()["error"] == "invalid_client"
+
+    def test_public_client_logged_absent(self, client, gpt, caplog):
+        caplog.set_level("INFO", logger="backend.connector.oauth")
+        tokens(client)
+        assert "mcp token assertion=absent client=Claude" in caplog.text
+
+    def test_revoke_verifies_a_sent_assertion_never_requires_one(self, client, gpt, mcp_settings, monkeypatch):
+        monkeypatch.setattr(mcp_settings, "mcp_require_client_auth", True)
+        t = gpt_tokens(client)
+        r = client.post("/oauth/revoke", data={"token": t["refresh_token"],
+                                               **gpt_form(make_assertion(aud="https://other.example"))})
+        assert r.status_code == 401 and r.json()["error"] == "invalid_client"
+        assert rpc(client, "tools/list", token=t["access_token"]).status_code == 200  # not revoked
+        r = client.post("/oauth/revoke", data={"token": t["refresh_token"], **gpt_form(make_assertion())})
+        assert r.status_code == 200
+        assert rpc(client, "tools/list", token=t["access_token"]).status_code == 401
+        t = gpt_tokens(client)
+        assert client.post("/oauth/revoke", data={"token": t["refresh_token"], "client_id": GPT}).status_code == 200
+        assert rpc(client, "tools/list", token=t["access_token"]).status_code == 401
+
+
+async def _age_jwks(*, seconds: int) -> None:
+    now = int(time.time())
+    await db._get_db().execute("UPDATE oauth_jwks_cache SET fetched_at = ?, expires_at = ?",
+                               (now - seconds, now - seconds + 300))
+    await db._get_db().commit()
+
+
+async def _clear_jwks() -> None:
+    await db._get_db().execute("DELETE FROM oauth_jwks_cache")
+    await db._get_db().commit()
+
+
+def _tamper(token: str) -> str:
+    import base64
+    h, p, sig = token.split(".")
+    claims = json.loads(base64.urlsafe_b64decode(p + "=" * (-len(p) % 4)))
+    claims["exp"] = claims["exp"] + 1
+    return f"{h}.{_b64(json.dumps(claims).encode())}.{sig}"
+
+
+class TestClientKeySet:
+    def test_recorded_chatgpt_key_set_parses(self):
+        keys = cimd.parse_jwks(FIXTURE_JWKS.read_text())
+        assert len(keys) == 1
+        k = keys[0]
+        assert k.kid == "cimd-20260428030119" and k.kty == "RSA" and k.alg == "RS256" and k.key.key_size == 2048
+
+    def test_recorded_chatgpt_document_shape(self):
+        client = cimd.parse_client(GPT, json.dumps(GPT_DOC), "ChatGPT")
+        assert client.auth_method == "private_key_jwt" and client.signing_alg == "RS256"
+        assert cimd.jwks_uri_allowed(client)
+
+    @pytest.mark.parametrize("entry", [
+        {"use": "enc"}, {"kty": "oct", "k": "c2VjcmV0"}, {"crv": "P-384"},
+    ])
+    def test_unusable_keys_skipped(self, entry):
+        base = _jwk(_ec(), kid="ec", alg=None) if "crv" in entry else _jwk(_rsa())
+        with pytest.raises(cimd.ClientRejected) as e:
+            cimd.parse_jwks(_jwks({**base, **entry}))
+        assert e.value.reason == "jwks_no_usable_key"
+
+    def test_small_rsa_key_refused(self):
+        with pytest.raises(cimd.ClientRejected) as e:
+            cimd.parse_jwks(_jwks(_jwk(_rsa(9, 1024))))
+        assert e.value.reason == "jwks_no_usable_key"
+        # A usable key beside it still parses, alone.
+        keys = cimd.parse_jwks(_jwks(_jwk(_rsa(9, 1024), kid="small"), _jwk(_rsa())))
+        assert [k.kid for k in keys] == [KID]
+
+    def test_private_key_material_skipped(self):
+        from jwt.algorithms import RSAAlgorithm
+        private = json.loads(RSAAlgorithm.to_jwk(_rsa()))
+        with pytest.raises(cimd.ClientRejected):
+            cimd.parse_jwks(_jwks({**private, "kid": KID}))
+
+    @pytest.mark.parametrize("uri", ["https://evil.example/jwks.json", "http://chatgpt.com/oauth/jwks.json",
+                                     "https://chatgpt.com:8443/oauth/jwks.json", "https://sub.chatgpt.com/jwks.json",
+                                     None])
+    async def test_jwks_uri_off_the_client_host_refused(self, gpt, uri):
+        await _clear_jwks()
+        doc = {**GPT_DOC, "jwks_uri": uri} if uri else {k: v for k, v in GPT_DOC.items() if k != "jwks_uri"}
+        client = cimd.parse_client(GPT, json.dumps(doc), "ChatGPT")
+        with pytest.raises(cimd.ClientRejected) as e:
+            await cimd.get_jwks(client, kid=KID, transport=_transport(lambda r: pytest.fail("fetched")))
+        assert e.value.reason == "jwks_uri_not_allowed"
+
+    async def test_redirect_refused(self, gpt, public_dns):
+        await _clear_jwks()
+        t = _transport(lambda r: httpx.Response(302, headers={"location": "https://evil.example/jwks.json"}))
+        with pytest.raises(cimd.ClientRejected) as e:
+            await cimd.get_jwks(gpt, kid=KID, transport=t)
+        assert e.value.reason == "redirect"
+
+    async def test_oversized_refused(self, gpt, public_dns):
+        await _clear_jwks()
+        big = json.dumps({"keys": [_jwk(_rsa())], "pad": "x" * (40 * 1024)}).encode()
+        with pytest.raises(cimd.ClientRejected) as e:
+            await cimd.get_jwks(gpt, kid=KID, transport=_transport(lambda r: httpx.Response(200, content=big)))
+        assert e.value.reason == "too_large"
+
+    async def test_private_address_refused(self, gpt, monkeypatch):
+        await _clear_jwks()
+
+        async def fake_getaddrinfo(host, port, type=0):
+            return [(2, 1, 6, "", ("10.0.0.5", port))]
+        monkeypatch.setattr(asyncio.get_running_loop(), "getaddrinfo", fake_getaddrinfo)
+        with pytest.raises(cimd.ClientRejected) as e:
+            await cimd.get_jwks(gpt, kid=KID, transport=_transport(lambda r: _doc_response({"keys": []})))
+        assert e.value.reason == "non_public_address"
+
+    async def test_fetch_pinned_and_cached_by_cache_control(self, gpt, public_dns):
+        await _clear_jwks()
+        seen = {}
+
+        def handler(request):
+            seen.update(url=str(request.url), host=request.headers["host"], sni=request.extensions.get("sni_hostname"))
+            return _doc_response(FIXTURE_JWKS.read_bytes(), headers={"content-type": "application/json",
+                                                                     "cache-control": "public, max-age=300"})
+        keys = await cimd.get_jwks(gpt, kid="cimd-20260428030119", transport=_transport(handler))
+        assert keys[0].kid == "cimd-20260428030119"
+        assert seen["url"] == "https://160.79.104.10/oauth/jwks.json" and seen["host"] == "chatgpt.com"
+        assert seen["sni"] == "chatgpt.com"
+        row = await store.cached_jwks(GPT)
+        assert row["expires_at"] - row["fetched_at"] == 300
+
+
+class TestSchemaV25:
+    async def test_tables_and_column(self, store_db):
+        conn = db._get_db()
+        cur = await conn.execute("SELECT version FROM schema_version")
+        assert (await cur.fetchone())[0] == 25
+        cur = await conn.execute("PRAGMA table_info(oauth_tokens)")
+        assert "auth_method" in {r[1] for r in await cur.fetchall()}
+        for table in ("oauth_assertion_jti", "oauth_jwks_cache"):
+            cur = await conn.execute("SELECT name FROM sqlite_master WHERE name = ?", (table,))
+            assert await cur.fetchone(), table
+
+    async def test_v24_rows_upgrade_as_public_and_migration_is_idempotent(self, tmp_path):
+        import aiosqlite
+        conn = await aiosqlite.connect(str(tmp_path / "v24.db"))
+        try:
+            await db._migrate_v24(conn)
+            await conn.execute(
+                "INSERT INTO oauth_tokens (token_hash, kind, family, user_id, client_id, scope, resource, created_at,"
+                " expires_at) VALUES ('h', 'refresh', 'f', 'u', 'c', 's', 'r', 0, 1)")
+            await db._migrate_v25(conn)
+            await db._migrate_v25(conn)
+            cur = await conn.execute("SELECT auth_method FROM oauth_tokens")
+            assert (await cur.fetchone())[0] == "none"
+        finally:
+            await conn.close()
 
 
 # --- Account deletion ----------------------------------------------------------------------------------------
