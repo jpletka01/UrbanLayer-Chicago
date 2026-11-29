@@ -21,15 +21,19 @@ const SECTIONS = [
   { id: "verifiable", title: "Verifiable Answers" },
   { id: "code-currency", title: "Law Since the Code Text" },
   { id: "source-confidence", title: "Source Confidence" },
+  { id: "rent-market", title: "Rent & Market Data" },
+  { id: "room-to-build", title: "Room to Build" },
   { id: "report", title: "Feasibility Report (PDF)" },
   { id: "zoning-cache", title: "Zoning Cache" },
   { id: "payments", title: "Payments & Monetization" },
+  { id: "deep-analysis", title: "Deep Analysis" },
   { id: "discovery", title: "Property Discovery" },
   { id: "conversation", title: "Conversation Management" },
   { id: "auth", title: "Authentication & Security" },
   { id: "rate-limiting", title: "Rate Limiting" },
   { id: "security-hardening", title: "Security & Hardening" },
   { id: "map", title: "Map & Geo Visualization" },
+  { id: "one-map", title: "The One Map" },
   { id: "sidebar-cards", title: "Sidebar & Data Cards" },
   { id: "analytics", title: "Analytics" },
   { id: "usage-analytics", title: "Usage Analytics" },
@@ -40,9 +44,11 @@ const SECTIONS = [
   { id: "eval", title: "Eval & Benchmarks" },
   { id: "infrastructure", title: "Infrastructure & Deployment" },
   { id: "frontend", title: "Frontend Architecture" },
+  { id: "rewrite", title: "The Front-End Rewrite" },
   { id: "design-system", title: "Design System" },
   { id: "testing", title: "Testing" },
   { id: "build-log", title: "Build Log: October 2026" },
+  { id: "build-log-november", title: "Build Log: November 2026" },
   { id: "challenges", title: "Engineering Challenges" },
   { id: "decisions", title: "Design Decisions" },
   { id: "scale", title: "At Scale" },
@@ -883,8 +889,9 @@ NEIGHBORHOOD-WIDE (community area name):
           <SinceReplaced date="July 7 and November 14, 2026">
             The Scorecard was renamed the Property Profile on July 7, 2026 (the route stays <Mono>/scorecard</Mono>). On
             November 14, 2026 the page described here (<Mono>ScorecardPage.tsx</Mono>, its hero and report offer) was
-            replaced by the new UI's Profile: Overview, Build, Money, Neighborhood and History tabs over one map, loaded in
-            parts so the first screen paints before the slow sources answer (decision Items 89 and 125).
+            replaced by the new UI's Profile: Overview, Build, Money, Neighborhood and History tabs over one map (a sixth, Deep
+            analysis, since November 16), loaded in parts so the first screen paints before the slow sources answer (decision
+            Items 89, 124 and 125; see The Front-End Rewrite).
           </SinceReplaced>
           <P>
             The Property Profile is the product's hook: type an address, get the parcel's complete structured assessment:
@@ -1304,6 +1311,31 @@ Consumers → Property Profile (renders pin + confidence badge)
             store without root, not running the build that spends the key, running the free Profile kit instead of the paid chat one).
             A new registry source alarms when a Title 17 amendment waits more than 45 days for review — and it is deliberately separate
             from the code-text age alarm, which is acknowledged until December because the publisher's lag keeps it permanently red.
+            On November 18 that acknowledgement was retired: the code text now warns at 180 days and alarms at 240, ages set from
+            the publisher&apos;s measured lag rather than a wish, so the alarm means something again (Item 131).
+          </P>
+
+          <Sub>Proposed changes still in committee</Sub>
+          <P>
+            Passed law is half the picture; a builder also wants to know what Council is still considering. In late October the
+            Profile learned to name pending Title 17 text amendments that would touch this lot, and the rule that mattered was
+            the same one as for passed law: <Accent>relevance is a person&apos;s reading, never a title</Accent>. Of 48 pending
+            Title 17 matters recorded from the Clerk, 20 ordinance PDFs were read in full (most are scans with no text layer, so
+            they were read by eye, with the pages read recorded per matter). Thirteen carry an impact, and each is a committed
+            entry that maps the matter to the code sections it changes, the Profile facts it touches and a deterministic
+            condition (a zone pattern, an overlay, an address range). A lot is flagged only when the Profile actually shows a
+            fact the amendment touches, so a fallback figure can&apos;t trigger it (Item 32).
+          </P>
+          <P>
+            The next step, reading what a pending Type 1 rezoning proposes (the floor area, height, units and parking in the
+            applicant&apos;s own filing), was built and then held back by its own test. The gate: at least 95% precision on a
+            held-out set the reader had never seen, and zero wrong values. It failed twice. The first held-out run scored
+            93.1%: one filing&apos;s narrative described a different property, and the scan&apos;s &ldquo;2.17&rdquo; read as
+            &ldquo;217&rdquo;. A fresh set of 15 passed filings scored 96.8% with two wrong values (&ldquo;1 7 spaces&rdquo;
+            read as one space, and a table&apos;s height taken over the prose). Guards added after a failure only withhold, and a
+            score taken after seeing the answers is labelled post hoc by the runner itself. Both pull requests stay unmerged;
+            the next attempt waits for ten new filings, sealed before the reader sees them, and a person checking the labels,
+            and the rules were not relaxed to get there (Item 70). A gate that fails is the gate working.
           </P>
 
           {/* ── Source Confidence ── */}
@@ -1387,6 +1419,86 @@ Consumers → Property Profile (renders pin + confidence badge)
             "ACS (tract) 2020–2024"); a source that gives no date reads "checked" with the day we asked, never a made-up date, and a
             lint fails any year range typed into a string. One bug was visible in the output: "only 1 sales", on the Profile and in the
             report, until both got plural forms.
+          </P>
+
+          {/* ── Rent & Market Data ── */}
+          <SectionHeading id="rent-market">Rent &amp; Market Data</SectionHeading>
+          <P>
+            The question after &ldquo;what can I build&rdquo; is &ldquo;what would it rent or sell for&rdquo;, and it&apos;s
+            the easiest place to print a confident wrong number. Between October 28 and November 4, 2026 the Profile gained
+            rents and sale prices one source at a time, under the confidence standard above, and the main rule was the same
+            throughout: <Accent>separate series are never blended into one number</Accent>.
+          </P>
+          <Table
+            headers={["Series", "Where it comes from", "What it refuses to do"]}
+            rows={[
+              ["Community-area rent", "Each tract's Census rent-bracket counts summed over the area, the median interpolated inside its bracket", "Combine medians (a median of medians means nothing); give a rent by bedroom count"],
+              ["This tract's rent, and by bedrooms", "The Census's own published medians for the tract, else for its PUMA, chosen by the same rule that decides display", "Use Census Reporter's \"latest\" for a PUMA, which silently answers from the 1-year release"],
+              ["The Assessor's model", "Modeled gross income per apartment per month, from the 2024 city reassessment", "Call it a market rent; give a rent per bedroom from a unit mix that carries only counts"],
+              ["Voucher rent standard", "HUD's Small Area Fair Market Rent for the lot's ZIP code", "Call it CHA's payment standard, which CHA sets from it"],
+              ["Rent and sale trends", "Two non-overlapping Census periods on their own tract vintages, and Assessor arm's-length sales by year", "Call a change real when it is inside the two margins; call a median of sales a price index"],
+            ]}
+          />
+          <P>
+            Rebuilt over the whole city, the summed-bracket method gives $1,441 against the Census&apos;s published $1,440. By
+            bedroom count it can&apos;t be done honestly at the area level: the only table that crosses bedrooms with rent stops at
+            &ldquo;$1,500 or more&rdquo;, so the 3-bedroom median sits in the open top bracket in 53 of 77 areas. The derived margin
+            follows the Census Handbook&apos;s formula, which a simulation from the published bracket margins showed to be the
+            cautious one (about twice as wide), and it goes through the same fade and withhold thresholds as any other margin.
+            Census access had its own surprises: <Mono>api.census.gov</Mono> began refusing keyless requests during the work, and
+            Census Reporter serves only its newest release, so the area figures are built offline into committed files and
+            production never needs a Census key (Items 33&ndash;34).
+          </P>
+          <P>
+            The Assessor&apos;s income model looked like 100% coverage of some areas&apos; renters until its rows were read: 300 hotel,
+            motel and care-home rows carried 66,325 &ldquo;units&rdquo; (rooms and beds) and no income at all. Counting only the
+            Assessor&apos;s own multifamily types fixed most of it; a share still above 100% (the Loop, 124%) is withheld as
+            &ldquo;not comparable&rdquo;, since the model&apos;s universe is then not the renters&apos; (Item 35). HUD&apos;s voucher
+            table answers scripts with an empty 202, so the owner copied it by hand from a browser, and the builder refuses a paste
+            that is short, misaligned (rents that fall as bedrooms rise) or under 300 ZIP codes (Item 69). The trend comparison found
+            West Town&apos;s rent up 31.3% between 2015&ndash;19 and 2020&ndash;24 (8.4% after Chicago inflation, a real change) and
+            40 of 77 areas with no clear change at all (Item 62). The Money tab now shows the rent for this building&apos;s own unit
+            size, in black like any figure for this lot.
+          </P>
+
+          {/* ── Room to Build ── */}
+          <SectionHeading id="room-to-build">Room to Build</SectionHeading>
+          <P>
+            &ldquo;How much more could stand here&rdquo; is the zoning&apos;s allowed floor area minus what is built. Both halves
+            are harder than they look, and the work started with a census instead of a feature: for which lots can the product say
+            it at all (Item 36)?
+          </P>
+          <P>
+            The unit is the lot outline, not the tax record: 23% of the city&apos;s index rows are condo units sharing one building,
+            and counting rows would let one condo tower outvote a hundred houses (882,322 rows, 605,074 outlines). Each outline gets
+            exactly one of twelve states in a fixed order (no zoning, planned development, condo unit, exempt, unknown land, vacant,
+            apparently overbuilt, and so on), and only <Mono>computable</Mono> may carry a figure, and only from a standard-confidence
+            building area. About 71% of outlines could be colored; the Profile&apos;s whole fallback chain added only about four points,
+            and almost nothing for houses. The largest single reason a commercial lot stayed blank was a building total shared by
+            several lots, the same &ldquo;FAR 10.07&rdquo; error the Profile already guarded against. The census also found 66,692
+            index rows (7%) outside Chicago, tagged to nearby areas; they were pruned from the production index.
+          </P>
+          <Table
+            headers={["Piece", "What it does", "Status"]}
+            rows={[
+              ["Capacity map (Items 39–41)", "Built vs allowed on the Profile's block, four bins on one ramp, every other state named in the key with its count; never the words \"underbuilt\" or \"soft site\"", "Retired with the old Profile (Item 125)"],
+              ["The 606 rule (Item 42)", "A two-unit building in RS-3 inside the 606 district may use 1,500 sq ft of lot per unit: a second path beside the base rule, never a cap on it. The plan's formula would have cut a 7,500 sq ft lot from 3 units to 2", "Live; one field read by the Profile, chat and the report"],
+              ["What if this were rezoned? (Item 43)", "The zoning table's arithmetic for the next districts up, on this lot's area; never \"you can build\" (a test reads the card's text)", "Retired with the old Profile"],
+              ["The block-face test (Items 44, 67)", "RS-3's \"60% of the block face\" rule, from the code's own definition", "Live"],
+              ["Typical lot here (Item 66)", "Median lot size for this exact district in this community area, shown only at 50 or more lots", "Live"],
+              ["Room to build in Discovery (Item 104)", "Known for 87.3% of lots, up from none stored; a lot with no value is drawn dotted, never as low", "Live"],
+              ["Built vs allowed, \"underused\" (Item 107)", "A lot called underused only when the record and the 2022 LiDAR volume both read under 25% of allowed", "Parked: zero false calls is the gate"],
+            ]}
+          />
+          <P>
+            The last row is the honest one. The owner labeled lots blind in Street View, and the first rule made 30
+            &ldquo;underused&rdquo; calls of which 12 were right: six were apartment or commercial buildings the records put at
+            4&ndash;23% of allowed that stand at 33&ndash;116%. A second rule, requiring the LiDAR volume to agree and nothing built
+            or demolished since the 2022 flight, made 5 calls and got all 5 right, but on 64 labels. Nothing says
+            &ldquo;underused&rdquo; until the remaining 127 labels are scored against a gate of zero false calls, and the work was
+            parked rather than shipped on a small sample. Corrections from users (Suggest a correction, under Property Discovery)
+            are the other half of the fix: about 80,000 lots carry an estimated floor area, and the people looking at a lot often
+            know how many stories it has.
           </P>
 
           {/* ── Feasibility Report (PDF) ── */}
@@ -1525,6 +1637,61 @@ Consumers → Property Profile (renders pin + confidence badge)
             reads to auto-download the report right after payment.
           </P>
 
+          <Sub>Pro, from Stripe&apos;s own state</Sub>
+          <P>
+            The November billing work (Item 123) replaced both price points with one plan, Pro at $19 a month or $199 a year, and
+            the free plan was written so it is never punished: no blurred or locked walls, the paid depth in one quiet place. The
+            code is described under Engineering Challenges (the plan is computed when read, never written into the role; every
+            webhook is signed, recorded once and answered by asking Stripe for the current state). It is merged dark:
+            purchases switch on only when the secret key, the webhook secret and both price ids are set, and the server refuses to
+            start with a live key anywhere but production. Settings&apos; Plan section reads <Mono>/api/subscription</Mono> after a
+            checkout and never trusts the <Mono>?checkout=done</Mono> in the address.
+          </P>
+
+          {/* ── Deep Analysis ── */}
+          <SectionHeading id="deep-analysis">Deep Analysis</SectionHeading>
+          <P>
+            The sixth tab of the Property Profile answers a builder&apos;s own question: <em>what is the most I can pay for this
+            land</em> for a project I choose, sold as units, rented out or, for 2&ndash;6 units, sold as one building. It is the
+            report&apos;s numbers worked as a land bid, with no model calls: break-even per unit, taxes once built, cash in, a
+            &plusmn;10% stress grid, and three rings (floor area, units, height) that turn red over a limit. Pro opens it on every
+            lot; a free account gets one lot of its choosing (Items 124, 133).
+          </P>
+          <P>
+            It was built, then parked by the owner as an open question: a land-bid calculator is arithmetic any spreadsheet can do,
+            and the inputs that decide the answer were ours to guess. The default sale price was the area&apos;s median condo of any
+            size or age, so the 3-flat starting project bid $49,000 on a Lincoln Park lot. It came back only after the one input
+            that mattered was measured: what a new home sells for, per gross square foot, by community area. Build cost stays the
+            builder&apos;s own number.
+          </P>
+          <Table
+            headers={["Version", "What \"new\" meant", "Sales", "Areas with their own", "Leave-one-area-out miss"]}
+            rows={[
+              ["Item 124 (Nov 16)", "Sold within 2 years of the year built", "71", "13", "16% (8 areas)"],
+              ["Item 133 (Nov 18)", "A unit's first arm's-length sale, at most 5 years after the year built", "533", "22", "15.4% (15 areas)"],
+              ["Whole building, 2–6 units", "A building's first sale within 2 years of being built", "110", "29", "29.7% (11 areas): shown as Low confidence"],
+            ]}
+          />
+          <P>
+            Two findings shaped the method. A condo unit&apos;s own size is filled for about 9% of units, so the size basis is the
+            building&apos;s area times the unit&apos;s ownership share, which runs 1.08 times the unit on newer buildings: gross area
+            with common space, which is what the zoning&apos;s floor area counts. And new sales were too few to price an area
+            directly (one in all of 2025, likely the Assessor recording the year built late), so the figure is the area&apos;s condo
+            level times a citywide new-build premium, 1.256 in the second version. Most of the city has no new condo sale of its
+            own, so for most areas the figure carries a premium measured mostly on the North Side, and the source line says so.
+            No government source publishes Chicago new-condo prices per square foot; the nearest, the Census&apos;s new
+            single-family price for the Midwest, excludes the lot and only bounds the structure from below. The whole-building price
+            misses by about a third when tested the same way, so its slider says &ldquo;can be off by about a third here; use your
+            broker&apos;s number&rdquo;.
+          </P>
+          <P>
+            The tab itself went through three owner reviews on localhost. The final shape is one Project panel with a dropdown (the
+            two ready-made projects from the lot&apos;s zoning and up to six of the builder&apos;s own; editing a ready-made one saves
+            a copy), Your numbers beside it with fixed slider ranges (the first version&apos;s maximum was twice the dragged value, so
+            the sliders ran away), and the buildable footprint with its front edge from Chicago&apos;s address grid, which found the
+            front for 95 of 95 test outlines where the first method found 51.
+          </P>
+
           {/* ── Property Discovery ── */}
           <SectionHeading id="discovery">Property Discovery</SectionHeading>
           <P>
@@ -1581,7 +1748,75 @@ Consumers → Property Profile (renders pin + confidence badge)
             finalize that recomputes percentiles/manifests over the SQLite index in chunks. Full 77-CA runtime is
             ~2.98 GB RSS — 39% of the 8 GB box, ~2.37 KB/parcel. (The earlier "1.8M parcels won't fit" worry was a unit
             error: that figure is Cook County <em>with</em> suburbs; Chicago's 77 CAs are ~949k.) A monthly refresh
-            timer keeps it current.
+            timer keeps it current. The October census of built-vs-allowed (Room to Build, above) found 66,692 of those rows
+            sat outside the city, tagged to a nearby area; they were pruned, and the production index holds 882,328.
+          </P>
+
+          <Sub>Making a search fast</Sub>
+          <P>
+            In late October every search ran the evaluator over every parcel in Python, sorted the survivors with a comparison
+            function, then scanned the index again once per filter for its diagnostics, and the page made two such calls per edit.
+            A profile showed the comparator was 85&ndash;95% of a broad query. Two stable key sorts replaced it, proven identical
+            to the old comparator on randomized data that keeps the old code as the test&apos;s oracle; the missing-value counts
+            moved inside the single filter pass; and results are cached by the data version, the snapshot and the canonical query,
+            so a tag on the request can never split or merge entries. An unfiltered search went from 8.1 s (both calls) to about
+            0.5 s, and a repeat or an undo answers in 1&ndash;11 ms. The cache&apos;s memory budget was measured, not assumed: each
+            citywide result costs 17&ndash;20 MB, so the budget was cut to 4 million PINs, about 130 MB at worst on a box whose index
+            alone is 3 GB (Discovery redesign, Phase 1). The same arc turned edits into drafts that run only on &ldquo;Update
+            results&rdquo;, and asked for the list and the map&apos;s points in one request.
+          </P>
+
+          <Sub>Land that is not a building site</Sub>
+          <P>
+            The owner noticed the new map drew roads but no rail, and that lots under the elevated L read as room to build. Three
+            sources each knew part of it: the CTA&apos;s line drawings (which the City calls approximate), the federal rail network
+            (updated October 2026), and the regional planning agency&apos;s 2023 land-use codes for rail right-of-way. A blind check
+            by the owner in Street View decided between them: the land-use code was right 33 of 34 times, the CTA line alone 3 of 8,
+            the federal line alone 2 of 5. So <Accent>a line drawn on a map never marks a lot by itself</Accent>; the land-use code
+            or the Assessor&apos;s railroad class does (Item 128).
+          </P>
+          <P>
+            The owner&apos;s next look found rail drawn through lots still marked buildable (a rail yard in Fuller Park, station
+            lots on Fullerton), and asked for a systematic way to find the rest. A read-only audit measured every lot against the
+            base map&apos;s own parks and water, the land-use codes and every drawn rail line:
+          </P>
+          <Table
+            headers={["Lots", "Before", "After"]}
+            rows={[
+              ["Drawn \"not known\"", "37,606", "25,763"],
+              ["… at least half inside a Park District park", "3,419", "1"],
+              ["… at least half under the City's water", "410", "0"],
+              ["Park lots showing room to build", "36", "0"],
+              ["Cemetery lots showing room to build", "4", "0"],
+            ]}
+          />
+          <P>
+            Rail, water, parks, cemeteries and road land are now hidden by default with a visible count, never given room to
+            build, and named on the Profile (&ldquo;Rail right-of-way: not a building site&rdquo;). Parks and water are not drawn
+            as lots at all, so the river reads as water. A tax-exempt school or church whose room can&apos;t be computed is named
+            &ldquo;Exempt institution&rdquo; instead of a dotted blank. The 25,763 still unknown are a different gap, homes and
+            shops with no building area on record, left for its own measured fill.
+          </P>
+
+          <Sub>Suggest a correction</Sub>
+          <P>
+            About 80,000 lots carry an estimated floor area (the City&apos;s 2015 footprint times its recorded stories), and checked
+            against the Assessor&apos;s condo areas the estimate runs a median 22% low. The owner wanted the Wikipedia idea: anyone
+            who sees a wrong figure says so, a person reviews it, and accepted ones are applied (Item 129). The form is one pencil
+            icon beside the lot card&apos;s close button, opening a dialog on a laptop and a full-screen sheet on a phone: what is
+            wrong as chips (stories, floor area, no building now, a condo or not, other), a story count typed rather than stepped
+            (twenty stories is two keys), &ldquo;too high&rdquo; or &ldquo;too low&rdquo; for floor area since nobody outside knows
+            a building&apos;s square feet, and an optional note.
+          </P>
+          <P>
+            Signed-out visitors can report too, tracked by the signed cookie the question allowance already sets and a keyed hash
+            of their network (never the raw IP, cleared at review), with tighter limits and a lower place in the queue. Nothing is
+            ever applied on a report&apos;s word, even when several agree: an admin queue shows what the card showed, what the
+            reporter says and their past record, and an accept writes to a committed file that the next index build applies. The
+            precedence rule is the safeguard: <Accent>a reviewed report replaces only our own estimate</Accent>; any Assessor,
+            commercial or public-land record always wins, and a report that contradicts one is kept as a case to send to the
+            Assessor. A corrected lot shows a small reviewed-report icon beside its figure. Once 50 story corrections are accepted,
+            they become labeled data for recalibrating the estimate itself.
           </P>
 
           {/* ── 9. Conversation Management ── */}
@@ -1623,6 +1858,16 @@ Consumers → Property Profile (renders pin + confidence badge)
             without an answer. A daily and a monthly spend cap sum every model call. The old cap of 10 questions per
             conversation is gone; history sent to the model is already bounded.
           </P>
+          <P>
+            Ten days after launch the owner watched a signed-out visitor get &ldquo;1 question left&rdquo; and keep asking. The
+            production database showed seven turns in three minutes: two answered, five off-topic questions about the mayor that
+            the router met with a clarifying question. A clarification gave its question back, which was right for a real
+            &ldquo;which address?&rdquo;, but the router also uses clarification for off-topic questions, so the free ones never
+            ran out, and each still cost one or two model calls. The cap itself had held (no signed-out counter has ever passed 3).
+            Now a clarification is free only while a small allowance lasts (three, on the same period as the questions), and it
+            never gives back the network&apos;s daily count, so clearing cookies can&apos;t mint free clarifications either. Three
+            of the new tests fail on the old code (Item 135).
+          </P>
 
           <Sub>Conversation Sharing</Sub>
           <P>
@@ -1635,12 +1880,15 @@ Consumers → Property Profile (renders pin + confidence badge)
 
           <Sub>SQLite Persistence</Sub>
           <P>
-            WAL mode via <Mono>aiosqlite</Mono>, singleton connection, schema v14. Tables: <Mono>conversations</Mono>,
+            WAL mode via <Mono>aiosqlite</Mono>, singleton connection, schema v23 (migrated in place on start-up). Tables: <Mono>conversations</Mono>,
             <Mono>messages</Mono> (with JSON blob columns for context/plan/mapData), <Mono>uploads</Mono>,
             <Mono>llm_calls</Mono>, <Mono>request_logs</Mono>, <Mono>schema_version</Mono>,
             <Mono>users</Mono>, <Mono>refresh_tokens</Mono>, <Mono>share_tokens</Mono>, <Mono>report_purchases</Mono> (v9),
             and <Mono>events</Mono> (v10, usage analytics); v11 made purchases PIN-bound, v12 added account-deletion
-            tombstones, v13 newsletter subscribers, and v14 early-adopter access codes with a time-boxed premium grant. JSON blob columns
+            tombstones, v13 newsletter subscribers, and v14 early-adopter access codes with a time-boxed premium grant. Since then:
+            v15 the facts an answer rested on and each report render, v16 the daily &ldquo;since then&rdquo; cache, v17 saved lots and
+            searches, v18 the question counters, v19 sign-in identities apart from users, v20 subscriptions and the Stripe events
+            already applied, v21 Deep analysis projects, v22 and v23 lot corrections and what a review applied. JSON blob columns
             because context/plan/mapData are written once and read whole — no query benefit from normalization
             for a single-user app.
           </P>
@@ -1649,6 +1897,13 @@ Consumers → Property Profile (renders pin + confidence badge)
           <SectionHeading id="auth">Authentication & Security</SectionHeading>
 
           <Sub>Google OAuth2 Flow</Sub>
+          <SinceReplaced date="November 13, 2026">
+            Sign-in is now Google, Apple or Microsoft through OpenID Connect, with state, a nonce, PKCE where the provider allows
+            it and the ID token checked against the provider&apos;s keys. An account is reached only by a provider&apos;s own id for
+            the person, never by email; a second method is added deliberately from Settings (decision Item 121, and the
+            Engineering Challenges entry on email linking). The tiers below became plans: question allowances per visitor and per
+            month (Item 120, under Conversation Management) and Pro from Stripe (Item 123).
+          </SinceReplaced>
           <P>
             One-click sign-in via Google OAuth2 redirect. The backend handles the full authorization code flow:
             <Mono>/api/auth/google</Mono> redirects to Google's consent screen, <Mono>/api/auth/google/callback</Mono> exchanges
@@ -1697,6 +1952,12 @@ Consumers → Property Profile (renders pin + confidence badge)
 
           {/* ── 11. Rate Limiting ── */}
           <SectionHeading id="rate-limiting">Rate Limiting</SectionHeading>
+          <SinceReplaced date="November 12, 2026">
+            Chat questions are no longer limited in memory: one durable counter per visitor in SQLite, so a deploy can&apos;t reset
+            it, with 3 questions in total signed out, 50 a month on a free account and 200 on Pro, and daily and monthly spend caps
+            that see every model call (decision Items 120 and 135). The in-memory window below stays only as an hourly burst
+            guard, where a reset on deploy is harmless; the daily limits in its table are history.
+          </SinceReplaced>
           <P>
             In-memory sliding-window rate limiter with per-user and per-tier limits. No Redis dependency — the
             single-process architecture means in-memory state is correct and simpler. Rate limit state resets
@@ -1839,8 +2100,9 @@ Consumers → Property Profile (renders pin + confidence badge)
           <SectionHeading id="map">Map & Geo Visualization</SectionHeading>
           <SinceReplaced date="November 14, 2026">
             Mapbox GL JS and deck.gl were replaced by MapLibre GL over our own vector tiles (base, zoning, lots, buildings),
-            drawn in a city-builder style with no satellite imagery and no map token; both libraries were deleted with the
-            old UI (decision Items 80, 90–91 and 125). The sections below describe the maps they drew.
+            drawn in a city-builder style with no satellite imagery by default and no map token; both libraries were deleted
+            with the old UI (decision Items 80, 90–91 and 125). The sections below describe the maps they drew; The One Map,
+            after them, describes today&apos;s.
           </SinceReplaced>
 
           <Sub>Mapbox + deck.gl Over Leaflet</Sub>
@@ -1916,6 +2178,57 @@ Consumers → Property Profile (renders pin + confidence badge)
             Discovery uses the same physical clearance rule for its compact counted key, but not the same controls: its key
             describes query results rather than toggling government polygon sources. Both keys derive counts from the same
             filtered render model that supplies deck.gl, so a displayed count cannot drift from the marks on the map.
+          </P>
+
+          {/* ── The One Map ── */}
+          <SectionHeading id="one-map">The One Map</SectionHeading>
+          <P>
+            Every map on the site is now one component, <Mono>NextMap</Mono>, on MapLibre GL over tiles we cut ourselves from
+            government data, in the look the owner required for the rewrite: the quiet map of the Cities: Skylines city-builder,
+            with dim land, meaningful fills, streets as clean gaps and names only when zoomed in (Items 80, 90&ndash;91). How the
+            tiles were made and checked is under Engineering Challenges; this is what the map does.
+          </P>
+          <Table
+            headers={["Tile set", "From", "Notes"]}
+            rows={[
+              ["Base", "The City's street centerlines, parks, water and boundary; the CTA, Metra and federal rail lines", "Streets at their real width in meters; glyphs committed to the repo, so no font server"],
+              ["Zoning", "The City's 15,043 districts, asked in the datum they're stored in", "Never simplified; a texture on the two gray families (planned development, transportation) so color is never the only cue"],
+              ["Lots", "Discovery's 604,220 outlines, the County's full-precision outline where it still matches", "Carry only shape, PIN and display bands; which lots a search matched is set per PIN in the browser"],
+              ["Buildings", "The County's 2022 LiDAR footprints, 779,930 in the city", "Height in feet for 3D; tinted by the zoning under each building"],
+              ["Block grid", "Discovery's index", "Below zoom 14, a grid of blocks so the city-wide view stays light"],
+            ]}
+          />
+          <P>
+            The map is mounted once per page and never remounted. A tab hands it a view (the camera and which groups are on), so the
+            Overview opens close in on the lot and Build opens wider with zoning on; a theme switch repaints every layer in place,
+            so sources, feature state and the camera survive it. The lot is black with a white edge (white in dark mode) and gets
+            its own house pin when zoomed out; sales, transit and construction permits are canvas-drawn pins above everything; the
+            key builds itself from what is on screen, with &ldquo;2 of 3 in view · Show&rdquo; for points off the edge; Street View
+            is a link out to Google that stands on the lot&apos;s own address street and faces it, because a click in a Chicago
+            lot&apos;s middle is usually nearer the alley (Items 94&ndash;98, 108). Tile URLs carry their file&apos;s version, so a
+            rebuilt tile set reaches browsers at once instead of after a day&apos;s cache (Item 117).
+          </P>
+          <P>
+            <Accent>3D.</Accent> A 2D/3D button on every map (Build opens in 3D; on a phone only the expanded map) raises the
+            buildings from measured LiDAR heights rather than recorded stories, which covered only 52% of buildings and were off by
+            a median 31 ft above six stories. The lot&apos;s own building turns the lot&apos;s color, and on Build an illustrative
+            zoning mass rises from the lot: the district&apos;s floor-area ratio times the lot area, spread evenly at 12 ft a floor
+            and cut at the height limit, labelled with what it includes and what it does not check (setbacks, coverage, parking,
+            bonuses), and never called the largest building allowed. A 6-second rotation held 60 fps on a phone-sized viewport with
+            the CPU slowed four times, though on a laptop&apos;s GPU; a real phone is still unmeasured (Item 106).
+          </P>
+          <P>
+            <Accent>Rail and transit.</Accent> Each L line is drawn in the CTA&apos;s own color and each Metra line in Metra&apos;s,
+            side by side where they share track (the Loop, the north trunk), with the subway included; freight and Amtrak are a
+            thin gray line with cross-ticks; stations are icons with names from zoom 15. The City draws the L
+            &ldquo;approximately&rdquo;, so where its line runs within 45 ft of the rail right-of-way but outside it, it is moved
+            12 ft inside and smoothed, which cut the built homes the line seemed to cross from 21 to 5 (Item 128).
+          </P>
+          <P>
+            <Accent>Satellite, opt-in.</Accent> The rewrite began with no satellite view anywhere, because imagery competes with
+            the lot and the data (Item 78). After living with the map, the owner reversed that for an opt-in only: a Layers button
+            with Standard or Satellite, where Satellite is Cook County&apos;s own 2025 six-inch photos drawn under the lot outlines,
+            streets and labels. The default style still has no raster source, and a test pins it.
           </P>
 
           {/* ── 13. Sidebar & Data Cards ── */}
@@ -2072,6 +2385,13 @@ Consumers → Property Profile (renders pin + confidence badge)
           </P>
 
           <Sub>Admin Dashboard</Sub>
+          <SinceReplaced date="November 18, 2026">
+            The one long admin page was 5,281 px of twenty equal-weight sections. It is now one section at a time at its own
+            address, in two groups (watch: Overview, Usage and cost, Visitors, Answer quality, Requests; act: Data health,
+            Corrections, Code updates, Early access), the list beside the page the way the chat list is. Overview leads with four
+            figures and a Needs attention list capped at five words a line (&ldquo;Code text 154 days old&rdquo;), and outstanding
+            work shows as a notification badge on its section, approved as the site&apos;s one badge style (decision Item 130).
+          </SinceReplaced>
           <P>
             Full <Mono>/admin</Mono> page with period selector (Today / 7d / 30d / All Time). Six sections:
             stat cards (requests, tokens, cost, errors), time-series area chart, cost-by-model and calls-by-phase
@@ -2089,6 +2409,27 @@ Consumers → Property Profile (renders pin + confidence badge)
             payload comes from a module that imports none of the serving stack and never raises, so an admin looking at a broken
             checker meets an empty table, not an error page. <Accent>Code currency</Accent> shows the code text's age, the Clerk check
             state and errors, and every amendment since with its review status; it never prints a count when the check is stale.
+          </P>
+
+          <Sub>Errors a person, or an agent, can act on</Sub>
+          <P>
+            Until November 2026 a Sentry issue couldn&apos;t say which commit served it, local errors mixed with production ones,
+            and frontend stack traces pointed into minified chunks. Now every event carries the deployed git SHA as its release and{" "}
+            <Mono>production</Mono> as its environment (a local run never reads as production), and source maps are built hidden
+            inside the image build, uploaded, and deleted before the nginx stage, so the served bundle carries none. The upload
+            token is a BuildKit secret, never a build argument, which would stay in the image history; a missing or revoked token
+            builds exactly as before (a fake one was tried: the build exits 0 and leaves no map behind). Maps are uploaded from the
+            server&apos;s own build rather than CI&apos;s, because CI builds without the DSN and its chunks wouldn&apos;t match the
+            served ones (Item 134).
+          </P>
+          <P>
+            On top of it sits a triage routine run by Claude Code: it sorts open production issues into data-health alarms,
+            third-party noise, already fixed, a real bug, or a question for the owner; fixes up to three with a failing test
+            first; and opens one pull request per run. It never merges, never changes an issue in Sentry, and keeps request data
+            out of the public PR. Its first run found a real one: a tab left open across a deploy still runs the old build,
+            whose page chunks the new image no longer has, so the lazy import failed and the whole app unmounted to a blank page.
+            The page now reloads once to fetch the new build, and a second failure in a row throws as before, so a chunk that is
+            really missing can&apos;t loop.
           </P>
 
           {/* ── Data Health ── */}
@@ -2470,6 +2811,35 @@ Consumers → Property Profile (renders pin + confidence badge)
             to keep judge costs reasonable.
           </P>
 
+          <Sub>Chat Answer Audit (71 questions, no judge)</Sub>
+          <P>
+            Before changing any chat prompt or retrieval code, chat was measured on a wider set: 71 gold-labeled questions with 15
+            follow-ups, each with a gold conclusion, the sources it needs and doesn&apos;t, and the topics an answer may cover. The
+            scorer is deterministic (regexes and set differences), so a rerun after a fix is comparable, and the model judge was
+            left out on purpose: Sonnet grading Sonnet is uncalibrated. The budget was $1, spent as full answers on the 19 questions
+            that test the suspected failures and router-only plans (about $0.004 each) on the rest (Item 118).
+          </P>
+          <Table
+            headers={["Measure", "Result"]}
+            rows={[
+              ["Correct conclusions", "12 of 19 answers; 4 confident-wrong answers about allowed uses"],
+              ["Over-fetching", "38 of 65 plans asked for sources the question didn't need; 17 of 17 parcel use questions"],
+              ["Padding", "12 of 16 substantive answers covered topics nobody asked about"],
+              ["Follow-ups", "Citation numbers drifted in 4 of 8; a needless clarifying question in 2 of 8"],
+              ["Router search queries", "Named the wrong district in 5 of the 8 that named one"],
+              ["Cost", "$0.037 a turn on average; a cold parcel turn $0.07–0.09"],
+            ]}
+          />
+          <P>
+            Reading the code for the gold labels changed the audit&apos;s own headline case. The owner and the first draft assumed
+            a restaurant is not allowed in an RM-6 building; the use table, the definitions and §17-9-0114 say it is, as a
+            residential support service inside a building of more than 50 units, on the first two floors, up to 5,000 sq ft. The
+            test lot has 176 units, so the gold answer became &ldquo;yes, within those limits&rdquo;. A more specific search query
+            was tried before being recommended and failed (naming &ldquo;RM-6&rdquo; still returned the business and manufacturing
+            use tables), so the ranked fix is a lookup by section. The fixes are parked until a model budget is set; none was
+            started, and the audit changed no production code.
+          </P>
+
           {/* ── 18. Infrastructure & Deployment ── */}
           <SectionHeading id="infrastructure">Infrastructure & Deployment</SectionHeading>
 
@@ -2514,8 +2884,8 @@ Consumers → Property Profile (renders pin + confidence badge)
 
           <Sub>CI/CD Pipeline</Sub>
           <P>
-            GitHub Actions has four gates. A <Accent>test</Accent> job runs the backend suite (about 2,270 unit tests; 66
-            real-API integration tests are excluded), the eval-scorer tests, the frontend vitest suite (620 tests) and the full
+            GitHub Actions has four gates. A <Accent>test</Accent> job runs the backend suite (about 3,340 unit tests; 62
+            real-API integration tests are excluded), the eval-scorer tests, the frontend vitest suite (809 tests) and the full
             TypeScript build. A <Accent>lint</Accent> job runs ruff and ESLint. A <Accent>CodeQL</Accent> scan runs on pull
             requests, pushes and weekly. A <Accent>changes</Accent> job decides whether a push needs a deploy at all: a push
             touching only docs runs the tests but skips the container restart (proven live when a docs-only push reported{" "}
@@ -2527,7 +2897,11 @@ Consumers → Property Profile (renders pin + confidence badge)
           <P>
             Because merge is deploy, merges are serialized: merging three PRs back-to-back once started three concurrent deploys
             that collided at container recreation ("name already in use") and took the site to a Cloudflare 521 until a failed run
-            was re-run alone. The rule since: merge one, wait for its deploy to finish, then merge the next.
+            was re-run alone. The rule since: merge one, wait for its deploy to finish, then merge the next. A rule a person
+            has to remember is not enough: on October 28 two merges a minute apart overlapped again and took production down, so
+            the deploy job now sits in a concurrency group where a later deploy waits and none is cancelled mid-recreate
+            (cancelling would leave the same half-finished state). And because every merge is a deploy, ready work is batched:
+            the November rewrite shipped stacks of approved pull requests as one merge and one deploy (Item 38).
           </P>
 
           <Sub>Gates That Weren't Gating — A Testing Story</Sub>
@@ -2556,7 +2930,7 @@ Consumers → Property Profile (renders pin + confidence badge)
           <Table
             headers={["System", "Purpose"]}
             rows={[
-              ["Sentry (EU region)", "Exception tracking with source maps, traces synthesis/retrieval errors; also the delivery path for data-health alarms and the daily checker's Cron monitor"],
+              ["Sentry (EU region)", "Exception tracking tagged by the deployed commit and environment, with hidden frontend source maps; also the delivery path for data-health alarms and the daily checker's Cron monitor; worked by a triage routine that ends in a pull request"],
               ["UptimeRobot", "5-minute health checks against /health endpoint, email alerts on downtime"],
               ["Daily backup cron", "3am UTC, SQLite database + uploads, 7 rolling backups, logged; writes a status file the checker alarms on past 36 hours; purchased-report originals mirrored append-only; the owner's Mac pulls copies every 4 hours over a read-only key"],
               ["Data-health checker", "Daily timer: reads every registered source's newest date, structure and sentinel parcels; Sentry email on transitions and a daily heartbeat while red"],
@@ -2666,11 +3040,113 @@ Consumers → Property Profile (renders pin + confidence badge)
             padding adjusts from <Mono>px-6</Mono> to <Mono>px-3</Mono>.
           </P>
 
+          {/* ── The Front-End Rewrite ── */}
+          <SectionHeading id="rewrite">The Front-End Rewrite</SectionHeading>
+          <P>
+            On October 31, 2026 the owner looked at the Property Profile and called it terrible: a wall of text with no hierarchy,
+            the result of many correct additions (the page-budget story under Engineering Challenges). Patching it card by card had
+            stopped working, so from November 7 to 19 the whole front end was rebuilt, page by page, beside the live site, in
+            fourteen phases, each ending in an owner review on localhost with a list of what to look for, and each phase&apos;s
+            decisions logged as numbered Items (73&ndash;133). It ended with the old UI deleted the day the new one took over.
+          </P>
+
+          <Sub>How it was built</Sub>
+          <P>
+            The new UI lived inside the existing app behind a preview boundary: one provider and one data-only readiness registry
+            decided which new routes existed, and the same registry drove the side panel, analytics names and preview access, so
+            &ldquo;is this route ready?&rdquo; had one answer. A visible Preview badge left in one click; preview pages were{" "}
+            <Mono>noindex</Mono>; analytics and Sentry were tagged with the UI version. Old and new could not leak into each other:
+            shared components kept their old look and changed only through variables scoped to the new UI&apos;s root, and a test
+            rendered both together and failed if a new token reached an old page (Items 75&ndash;76). The order of work put a thin,
+            tested prototype first, then a latency measurement, then the response split it called for, then the map, then the rest
+            of the pages, then the commercial pieces, then the swap.
+          </P>
+          <Table
+            headers={["Phase", "Delivered", "Items"]}
+            rows={[
+              ["0–1 (Nov 7)", "The visual base and the rules; a thin prototype of the Profile, the Ask drawer and one Discovery flow behind ?ui=next", "73–80"],
+              ["2 (Nov 7)", "Where a cold Profile's time goes, measured; caches; a first screen in about 1–3 s", "81–83"],
+              ["3 (Nov 8)", "A builder test, prepared and deferred: no builders were lined up", "87–88, 111"],
+              ["4 (Nov 8)", "The Profile in parts", "89"],
+              ["5 (Nov 8–9)", "The one map, over our own tiles", "90–98"],
+              ["6 (Nov 9–10)", "The Money, Neighborhood and History tabs; Discovery on the one map", "99–104"],
+              ["7 (Nov 10–18)", "LiDAR heights and 3D; empty land; surface parking and land in use; built vs allowed (parked)", "105–112"],
+              ["8 (Nov 12)", "The full chat page, the landing and the signed-in home", "113–117"],
+              ["9 (Nov 12–16)", "Saved, question allowances, three sign-in providers, Settings, billing, Deep analysis", "119–124"],
+              ["10 (Nov 14)", "The swap: the new UI the only UI, the old one deleted", "125"],
+              ["11 (Nov 15–16)", "The folder renamed to src/app; About's dated notes; Privacy's sign-in lines; Deep analysis live", "126–127"],
+              ["12 (Nov 18)", "Every open thread closed or parked", "131"],
+              ["13 (Nov 18–19)", "The new-construction price, and selling a small building whole", "133"],
+            ]}
+          />
+
+          <Sub>The look: SnowUI, Coastal, black for this lot</Sub>
+          <P>
+            Eleven Figma community kits were opened and compared against the wireframes&apos; five patterns (a side panel, a
+            full-width tab bar, tiles with small charts, centered frosted cards, phone bottom sheets). The SnowUI dashboard kit won
+            as the visual base: quiet neutral surfaces separated by fill rather than borders, tiles with one key figure, one
+            highlighted bar among gray ones. It is drawings, not code, so every component was built in the repo&apos;s own React and
+            Tailwind; three other kits each filled one job (phone sheets, the side panel&apos;s collapse, its light and dark check).
+            Charts use the &ldquo;Coastal&rdquo; palette, validated for contrast in both themes. <Accent>This lot</Accent> is black
+            in every chart and map (white in dark mode); &ldquo;you can click this&rdquo; is carried by the shape of controls,
+            since SnowUI has no link color; status is always a word in a pill, never color alone. Where SnowUI&apos;s own values
+            failed AA contrast (its 40% secondary text is 2.5:1 on white) the tokens are darker, and a test reads the stylesheet
+            and checks every text pairing in both themes (Items 73&ndash;74, 76). An earlier warm palette of six earth tones was
+            tried for the rewrite and rejected: it read as fall-themed.
+          </P>
+
+          <Sub>The pages</Sub>
+          <WideTable
+            headers={["Page", "What it is"]}
+            rows={[
+              ["Property Profile", "Six tabs over one map: Overview (one tile per tab, each with that tab's key figure and at most one warning), Build, Money (taxes, the Assessor's value by year, nearby sales with their search as chips, rent for this unit size, incentives), Neighborhood (walk, transit and bike scores, construction within half a mile, violent and property crime per 1,000 residents, top 311 requests, the tract beside its area but never race or ethnicity, assigned schools), History (one timeline of sales, transfers, permits, violations and appeals by year, and building facts from every source side by side when they differ) and Deep analysis. A sticky bar at the bottom of every tab looks up another address"],
+              ["Ask drawer", "Chat about this lot, opened from the top bar and grounded on the assembled Profile; a term's Info popover can pre-fill a question, never send it"],
+              ["Discovery", "The one map over the whole city colored by the chosen measure, six groups of plain-language filters, list cards with a colored slice of the block, search by address or PIN, the map's place kept in the URL"],
+              ["Chat", "Named thinking steps, answers as plain text with citations as colored chips that show the cited passage on hover, and the evidence (sources and a map matched to the question) in a side panel"],
+              ["Home and landing", "The landing for a visitor; for a signed-in user, a home with recent and saved lots"],
+              ["Saved", "Lots with a private note and saved Discovery searches in the account, each saying what changed since it was saved"],
+              ["Settings", "One section at a time: account, plan and questions, sign-in methods, preferences, your things, delete account"],
+              ["Pricing", "Three equal plans under a centered heading; Coming soon while payments are dark"],
+              ["Admin", "One section at a time, figures first, outstanding work as badges"],
+            ]}
+          />
+          <P>
+            Four page rules held across all of it, from the owner&apos;s reviews: Lucide icons only and no emoji; every number with
+            its unit; links that leave the site open a new tab; and near-certain noise hidden by default behind an opt-in with a
+            visible count. Blocks lay out by their own width through container queries, because a media query can&apos;t see the
+            right-hand drawer squeezing them. Every route is checked for accessibility (axe) in light and dark, in Spanish at 360 px,
+            and for horizontal overflow on five phones.
+          </P>
+
+          <Sub>The Profile in parts, and two ordering bugs</Sub>
+          <P>
+            The Profile arrives in parts (the first-screen story is under Engineering Challenges): every response is the whole
+            Profile so far, and the page keeps the one with the highest version. Building the Money tab exposed that the version
+            didn&apos;t mean what it said. A part snapshotted the record, then awaited the slow finishing steps, and only then took
+            its version number, so a part that snapshotted before the incentives arrived could finish later and win. In two of
+            three trials a lot inside a tax-credit tract read &ldquo;No&rdquo;. The snapshot and the version stamp are now one
+            synchronous step, and a test that runs every part at once, with later calls finishing sooner, fails on the old code
+            (Item 100). The same review found that after a server restart each part rebuilt the lost lookup on its own, starting
+            again at version 1 against a page holding version 3, so the page threw every rebuilt answer away. A lost lookup is now
+            rebuilt once, shared, with versions starting above the one the page holds, carried in its token (Item 101).
+          </P>
+
+          <Sub>Two languages</Sub>
+          <P>
+            Spanish is Mexican Spanish in the formal <em>usted</em> register everywhere, the owner&apos;s call in October: Mexican
+            vocabulary rather than Spain&apos;s (<em>agregar</em>, not <em>añadir</em>; <em>terreno</em>, not <em>suelo</em>), the
+            289 strings that had stayed English translated, and the report&apos;s catalog too. A test asserts that every
+            English and Spanish catalog has the same keys and the same placeholders, the drift class behind an earlier &ldquo;3 of
+            5&rdquo; bug. The chat model is told the dialect and the register, at no cost to the English path. A native speaker&apos;s
+            read-through is still to come. Admin, About and Privacy are English only by design.
+          </P>
+
           {/* ── Design System ── */}
           <SectionHeading id="design-system">Design System</SectionHeading>
           <SinceReplaced date="November 14, 2026">
             Bento Pro (the orange and violet look below) was replaced by the SnowUI frame and Coastal chart colors: black for
-            the lot in question, no satellite map, the token mechanics kept (decision Items 74–77 and 125).
+            the lot in question, no satellite map by default, the token mechanics kept (decision Items 74–77 and 125; see The
+            Front-End Rewrite).
           </SinceReplaced>
           <P>
             As the surface area grew (Property Profile, Report, Discovery, chat, landing), arbitrary <Mono>text-[Npx]</Mono>{" "}
@@ -2713,12 +3189,15 @@ Consumers → Property Profile (renders pin + confidence badge)
           {/* ── 20. Testing ── */}
           <SectionHeading id="testing">Testing</SectionHeading>
           <P>
-            ~2,340 backend tests (about 2,270 unit + 66 real-API integration), plus 106 tests of the eval scorers themselves.
+            ~3,400 backend tests (about 3,340 unit + 62 real-API integration), plus 239 tests of the eval scorers themselves.
             The everyday baseline is <Mono>pytest -m "not integration"</Mono> — the integration tests hit live external APIs
             and fail on network/GIS flakiness, not code, and an autouse guard fails any unit test that touches the network.
-            The frontend adds a <Mono>vitest</Mono> suite (620 tests across 56 files — Discovery compiler/selectors, landing,
-            nav-string budgets, i18n parity, confidence captions, the "since then" notes, the hero's crop geometry), a Playwright overflow audit across five phone profiles,
-            and a <Mono>npm run build</Mono> (<Mono>tsc -b</Mono> plus Vite) that is the real deploy gate. The zoning-parity
+            The frontend adds a <Mono>vitest</Mono> suite (809 tests across 88 files: the pure model behind each Profile tab and
+            Deep analysis, the map style run through MapLibre&apos;s own style validator in both themes, the no-satellite default,
+            Discovery&apos;s compiler, the correction form, i18n parity, token contrast in both themes, and a parser that fails on
+            two sibling JSX elements with the same key), a Playwright suite over every route (axe in light and dark, Spanish at
+            360 px, a keyboard walk, a stubbed shared link), an overflow audit across five phone profiles that can also run against
+            production, and a <Mono>npm run build</Mono> (<Mono>tsc -b</Mono> plus Vite) that is the real deploy gate. The zoning-parity
             test diffs every hand-typed zoning standard against the ordinance tables parsed from the Municipal Code; the
             ordinance-pinned tests behind the Verifiable Answers section (transit benefits, coverage notes, provenance code
             sections) fail CI if a claim drifts from the code text.
@@ -2740,6 +3219,10 @@ Consumers → Property Profile (renders pin + confidence badge)
               ["Discovery", "discovery (compile/evaluate/registry) + vitest", "CQS compile, predicate evaluation, index build, FE compiler/selectors"],
               ["Legislation & code currency", "address_titles (352 recorded titles), rezonings, designations, applied_law, legislation_currency, ordinance_reader, clerk_client", "Title parsing with the unreadable ones pinned, \"never a count without a fresh check\", overlap rules, law applied ahead of codification pinned to transcribed ordinances, the 30-ordinance reader backtest"],
               ["Data health & confidence", "data_health_* (registry, probes, evaluate, store, alerting, contracts, sentinels, panel), confidence_state, provenance, partial_failures, since_then, report originals", "Status rules, alert transitions, F8 replay, boundary tests on every confidence threshold, a failure that raises and caches nothing, hash-checked report originals, a v14 database migrating in place"],
+              ["Profile parts & timing", "profile_parts, timing, crime_cache, flood_artifact","The parts together equal the full response figure for figure; every part at once never stamps older data with a newer version; a lost lookup rebuilt once; the FEMA copy agrees with live FEMA"],
+              ["Map tiles", "map_tiles, building_tiles", "The hand-written tile encoder against the format's worked example; a short source read refuses to build; merged tall outlines split"],
+              ["Accounts & money", "quotas, identity, billing, payments, entitlements, deep_analysis, corrections","Eighty requests at once against a limit of fifty admit fifty; clarifications capped; no account linked by email; webhooks applied once and re-read from Stripe; a reviewed report never overrides a government record; no raw IP stored"],
+              ["Discovery land rules", "discovery_lot_facts, discovery_rail_land, discovery_user_corrections, discovery_assessor_address","Rail, water, park, cemetery and road precedence; empty land; the Assessor's address shown only where it lands on the lot"],
             ]}
           />
           <P>
@@ -2796,6 +3279,51 @@ Consumers → Property Profile (renders pin + confidence badge)
             production key); no purchase has gone through Stripe, so the original-and-updated-copy flow has run only against a seeded
             row; the monthly refresh guide has not been followed by a real refresh; vacant lots have no address point, so a rezoning on
             one is not flagged; and the comps gate and the tract-rate gate are product decisions waiting for the owner.
+          </P>
+
+          {/* ── Build Log: November ── */}
+          <SectionHeading id="build-log-november">Build Log: November 2026</SectionHeading>
+          <P>
+            From October 25 to November 25, 2026 the work ran as workstreams (the parcel maps, rent, built vs allowed, the block
+            rules) and then as the fourteen-phase front-end rewrite. The rules stayed the same: a decisions entry per change, the
+            owner&apos;s go before anything reached <Mono>main</Mono>, no production model tokens for build work (chat was tested
+            only when chat itself changed, and the one paid audit had a $1 budget), and every deploy checked against the live
+            site. One rule was added: ready work is batched into one merge and one deploy. As in October, this table is what was
+            unexpected; the bigger stories are under Engineering Challenges.
+          </P>
+          <WideTable
+            headers={["Expected", "Found", "What it changed"]}
+            rows={[
+              ["A Clerk filing's stage can be read from its words", "\"3-Council Introduction\" read as a Council vote, on the real 1601 N Milwaukee response", "The stage comes from the Clerk's numbered state; anything else shows the Clerk's words with no tracker"],
+              ["\"Something went wrong\" in chat was a bug", "Every failing turn was the model API refusing a spent credit balance", "Each step names itself when it fails, chat says when it is unavailable, and a billing or key failure pages through Sentry"],
+              ["The monthly index rebuild finished", "It ran past systemd's 6-hour limit, and the reload sat in a step that never ran", "12 hours, a fixed container name so two builders can't run, and a reload only after a successful run"],
+              ["The read-only backup key accepts rsync -r", "macOS's rsync sends --dirs, which the server's restricted rsync refuses; the tests' fake server accepted everything", "Each report PDF the newest database lists is fetched as one file, then hash-checked"],
+              ["WeasyPrint 70 is a safe upgrade", "Identical text and page count, but the Contents page's dotted leaders misdrawn (2% of its pixels)", "Capped below 70, with a note that every other unpinned dependency can move the same way (it did: see below)"],
+              ["A card mounts once", "The what-if card stacked 7–13 times on every Profile: two siblings shared one key, and each scroll re-render added one", "Distinct keys, and a test that parses every .tsx and fails on two sibling elements with the same key"],
+              ["A flaky Discovery test was flaky", "A real race: a search could go out before the default sort", "Fixed in the code, not the test"],
+              ["The County's LiDAR service answers our server", "It blocks the production server, as FEMA does", "The source copy is fetched on the Mac, installed on the server, and the tiles built offline there"],
+              ["A blank square of the map was a missing tile", "Every tile answered 200; a fill pattern was added after the first tiles were cut, which then drew without it", "Patterns and pins are added before any tile is requested"],
+              ["A zoom curve inside a per-kind match is a valid style", "MapLibre rejected the whole style, and the map went blank", "One zoom curve with the kinds inside each stop; the tests now run MapLibre's own style validator"],
+              ["A rebuilt tile file reaches browsers", "Browsers kept a day-old cached tile, so a fix seemed not to work", "Tile URLs carry the file's version"],
+              ["\"Within one story\" is a fair accuracy test", "Guessing 2 stories for every building in Chicago also scores 99.2%", "Exact stories is the measure, since one story off on a two-flat is a 50% floor-area error"],
+              ["Census data can be fetched on demand", "The Census API began refusing keyless requests; Census Reporter serves only the newest release, and its PUMA answers come from the 1-year release", "Rent tables are built offline into committed files; a PUMA answer from any other release is an error"],
+              ["A data-health alarm means stale data", "The street-centerline rule had crossed its alarm age before it was registered: it could never be green", "Frozen at its publish date, so it alarms only if the City ever changes it"],
+              ["A tested dependency batch can be rebased", "The batch predated MapLibre: rebasing it would have put Mapbox and deck.gl back and dropped the crypto extra Apple and Microsoft sign-in need", "Reapplied by hand onto main"],
+              ["An audit script logs its own model calls", "54 router calls went unlogged: the script ran without an open database", "Their cost estimated from the logged ones and stated as a range; the script opens the database first"],
+              ["A crooked lot outline on localhost was a regression", "The review machine had lost its full-precision outline file, linked from a deleted worktree; production was fine", "Rebuilt locally; nothing changed in the code"],
+              ["GitHub marks a stacked PR merged", "It can't when the PR's base was another branch, and a base change doesn't start CI (close and reopen does)", "Stacks are retargeted to main as one PR before the merge"],
+              ["A revert fixes a deploy that broke", "The revert failed the same way: the cause was a dependency the rebuild picked up, not the change", "Read the container's log before reverting; production dependencies capped (see Engineering Challenges)"],
+            ]}
+          />
+          <P>
+            What is still open, as of November 28: the builder test never ran (no builders were lined up, and the owner waived it
+            before the swap), so nothing in the new UI has been tested with a first-time user; 3D has not been timed on a real
+            phone; built vs allowed is parked with 127 owner labels unscored; the chat audit&apos;s fixes wait for a model budget;
+            payments are dark until production Stripe keys exist, so no subscription has been charged; Apple and Microsoft sign-in
+            wait on their production settings; a native Spanish read-through hasn&apos;t happened; the measurement of user
+            corrections waits for 50 accepted ones; surface parking from OpenStreetMap waits on a licence review; and the cleanup
+            of what only the old UI used (1,453 unread translation keys, about 2,500 lines of frontend code and a stricter unused-code
+            check in CI) is being re-landed after the outage below.
           </P>
 
           {/* ── 21. Design Decisions ── */}
@@ -3124,6 +3652,51 @@ Consumers → Property Profile (renders pin + confidence badge)
             the real server; both were fixed within the hour, checked in an nginx container first.
           </P>
 
+          <Sub>Heights from LiDAR that were worse than the records they would replace</Sub>
+          <P>
+            Discovery had 8,192 lots whose City footprints carry no story count, so no floor area and no room to build. The
+            County&apos;s 2022 LiDAR footprints looked like the answer: 779,930 buildings in Chicago, each with a measured height.
+            Matching them to the City&apos;s footprints and fitting stories from height on half the buildings, then testing on the
+            other half, gave 79.9% exact. Two checks stopped it. First, &ldquo;within one story&rdquo; scored 99.2%, but so does
+            guessing two stories for every building in the city, so only exact counts mean anything. Second, against an
+            independent source (the Assessor&apos;s building area) the floor area from LiDAR stories was within 25% on 48.8% of lots,
+            worse than the City&apos;s stories already in use (53.2%), and worst on apartments and shops, where rooftop equipment
+            and towers on podiums raise the highest point. The lots that needed filling skewed to exactly those, and to sheds
+            under the LiDAR&apos;s 7 ft minimum. So the fill was a no-go and the lots stay unknown; the heights went to the one use
+            they suit, 3D, in feet and never as stories (Item 105). A better measure needs the raw point cloud, about 140 GB, whose
+            download host answers scripts with a bot check we don&apos;t get around.
+          </P>
+
+          <Sub>The Willis Tower as one block, and a one-story shop sixteen stories tall</Sub>
+          <P>
+            The County records one height per outline, the highest point inside it, so 3D draws each building as one prism: the
+            Willis Tower is a single 120,366 sq ft block raised to its antennas&apos; 1,727 ft. That is said on the map rather than
+            hidden. Worse was the owner&apos;s first look, a one-story building beside a tower on Diversey drawn eleven stories
+            high: one County outline had merged a 16-story tower with three low City footprints, and all four rose to 173 ft.
+            Measured citywide, 17,918 outlines merge 49,336 footprints, mostly row houses of one height (harmless), but 852 tall
+            outlines hold a low or unstoried footprint. They are now split along the City&apos;s footprints, each piece keeping a
+            height only where something measures it, and a piece with no measure drawn low and see-through. The owner&apos;s second
+            look found the lot he&apos;d clicked still tall: a one-story shop covered by the tower&apos;s own 2015 City footprint,
+            which no split along footprints could see. So tall pieces are also cut along lots the Assessor classes as one-story,
+            drawn at 22 ft, a rule checked before use (only 127 of 317,508 measured buildings on such lots reach 60 ft). Two
+            buildings under one 112 ft outline on Diversey and Clark stay wrong, because no record gives either its own height,
+            and the decision log says so (Item 106).
+          </P>
+
+          <Sub>A minor version that took the site down for an hour</Sub>
+          <P>
+            On November 25 a deploy of the post-rewrite cleanup failed its health check, and the site served Cloudflare&apos;s 521
+            for about an hour. The obvious move, reverting the cleanup, failed the same way, which was the useful part: the cause
+            wasn&apos;t the change. The container&apos;s log named it. The rebuild had picked up the new major version, sentry-sdk
+            3.0, which rejects an option our start-up passes, so the backend raised at import and restarted in a loop, and the
+            frontend never started behind it. Nothing had caught it because Sentry starts only when a DSN is set, which is
+            production alone; local runs, CI and the image check never execute that line. The fix caps sentry-sdk below 3, checked
+            by building the image and importing the app with a DSN set (Item 138). It was a failure the record had predicted: when
+            WeasyPrint 70 was capped in October, the note said every other unpinned production dependency could move the same way
+            on any cache bust. The remaining fix is a lock file, so a rebuild installs what was tested; and the cleanup itself is
+            being re-landed on its own, since it was never the problem.
+          </P>
+
           <SectionHeading id="decisions">Design Decisions</SectionHeading>
           <WideTable
             headers={["Decision", "Alternatives Considered", "Why This Choice", "Tradeoff"]}
@@ -3179,12 +3752,28 @@ Consumers → Property Profile (renders pin + confidence badge)
               ["Apply passed law ahead of codification, labelled", "Waiting for the publisher's next export", "Council's changes reach users in days, not ten weeks, and the page says it is ahead of the text", "Each rule is transcribed from a scanned ordinance and pinned by a test until a refresh carries it"],
               ["Show a model-read district only when the live map agrees on the from-district", "Trusting the model's JSON", "A deterministic check is the only thing that catches a misread", "Shown for fewer ordinances; the feature ships off until its first approved run"],
               ["Keep the first render of a purchased report as its original", "Re-rendering on every download; back-filling old purchases", "What was sold stays what was sold; an altered file is never served as the original", "About 2 MB per purchase on the same disk as the database"],
+              ["MapLibre over our own tiles", "Mapbox with a custom style; a hosted OpenStreetMap base", "A stock style can only hide layers; tiles cut from the City's own records give the required look, no token, and a close-in view of about 15 KB instead of 440 KB", "We build and host every tile set; a source that blocks the server is copied from the Mac"],
+              ["Zoning never simplified", "Shared-edge simplification; clipping zoning to blocks", "The City's layer is not a valid coverage, so simplified output can't be trusted, and simplifying can move a lot's district", "Heavier tiles, so zoning starts at zoom 13"],
+              ["The Profile in parts, every response the whole Profile so far", "Each part computing its own figures; streaming one response", "Figures read several parts at once; one record and the full path's own assembly mean no number changes as parts land", "Every response re-assembles the whole Profile"],
+              ["A committed copy of FEMA's Chicago flood zones", "Retrying FEMA; a proxy outside Germany", "FEMA refuses the server by location; the copy agreed with live FEMA at 400 of 400 points and answers in microseconds", "A map revision shows only at the next rebuild; data health warns at 200 days"],
+              ["Measured LiDAR heights in 3D, never as stories", "Recorded stories × 14 ft; filling missing stories from LiDAR", "Stories cover 52% of buildings and miss tall ones by about 31 ft; LiDAR stories were worse than the records against the Assessor", "One prism per outline, to its highest point"],
+              ["A one-way swap, the old UI deleted in the same move", "A stabilization window with ?ui=old", "Two UIs mean every fix twice and a reason never to finish; a parity audit listed what to build, redirect or drop first", "No fallback if a new page broke; two nginx bugs had to be fixed live the same hour"],
+              ["Question counts in SQLite, taken by one atomic upsert", "In-memory limits; a transaction per question", "A deploy can't reset them, and a transaction breaks when two requests share the app's one connection", "A table to prune, and a counter per visitor"],
+              ["An account reached only by its sign-in identity", "Linking accounts whose emails match", "A provider's email is not proof of ownership; matching on it is a known takeover path", "A person with two providers links them by hand"],
+              ["The plan computed from Stripe's state, never written into the role", "Updating the role from each webhook in arrival order", "Stripe doesn't promise order; a late \"active\" could grant Pro forever, and an admin who subscribed would be demoted when it ended", "One extra read of the subscription per webhook"],
+              ["A line on a map never marks a lot by itself", "Marking rail land wherever the CTA or federal line crosses it", "In the owner's blind check the land-use code was right 33 of 34 times, each line alone under half", "About 4% of the elevated L is drawn 25–100 ft off its right-of-way"],
+              ["A user report replaces only our own estimate", "Applying reports when several agree; a moderator role", "Every change is a person looking at the lot; a government record always wins", "Reviewer time; a fix shows only after the next index build"],
+              ["A measured new-construction price, then an open Pro question", "Shipping Deep analysis on the area's median of any age", "The any-age median made a 3-flat bid $49,000; the measured premium is the input that decides the answer", "For most areas the premium is carried over from the North Side, and the line says so"],
+              ["A deterministic chat audit before any prompt change", "An LLM judge; extending the existing query set", "Regexes and set differences give a rerun that compares; Sonnet grading Sonnet is uncalibrated", "The scorer was tuned on 19 answers"],
+              ["Sentry release and source maps from the server's own image build", "Uploading from CI's build; a token as a build argument", "CI's bundle differs from the served one; build arguments stay in the image history", "A bad token silently skips the upload rather than failing the deploy"],
             ]}
           />
-          <SinceReplaced date="November 14, 2026">
-            Two rows above were later replaced: Deck.gl + Mapbox by MapLibre over our own tiles (decision Items 90–91), and
+          <SinceReplaced date="November 12–14, 2026">
+            Rows above that were later replaced: Deck.gl + Mapbox by MapLibre over our own tiles (decision Items 90–91);
             Google-only sign-in by Google, Apple or Microsoft, an account reached only by its sign-in identity (decision
-            Item 121).
+            Item 121); the 10-message limit and in-memory chat limits by durable question counts in SQLite (Item 120); and the
+            $25 per-report wedge by Pro at $19 a month (Item 123). The rows after &ldquo;Keep the first render&rdquo; are from
+            November 2026.
           </SinceReplaced>
 
           {/* ── 22. At Scale ── */}
@@ -3196,14 +3785,14 @@ Consumers → Property Profile (renders pin + confidence badge)
             headers={["Component", "Current Approach", "At 1,000x Users"]}
             rows={[
               ["Database", "SQLite (single writer, WAL mode)", "PostgreSQL with connection pooling (pgBouncer). Index on created_at for admin queries. Message blob cleanup policy (TTL)"],
-              ["Auth", "In-memory rate limits, single-process JWT", "Redis for session/rate-limit state. OAuth with multiple providers. JWT key rotation"],
+              ["Auth", "Google, Apple or Microsoft sign-in; single-process JWT; question counts in SQLite", "Redis or Postgres for counters and burst limits. JWT key rotation"],
               ["Geocoding", "Census Geocoder (per-IP rate limit)", "Cache results in local DB. At high volume, use a local geocoding database (Pelias) or paid API with higher limits"],
               ["Embedding inference", "CPU-bound via sentence-transformers", "GPU-accelerated (ONNX runtime or TensorRT). Batch queries. Cache embeddings for repeated queries"],
               ["Map data", "2,500 crime rows per query", "Geo-hexagon binning (H3) for dense areas. Dynamic limits based on viewport bounds. Server-side clustering"],
               ["LLM costs", "~$0.05 per query (Sonnet)", "Prompt caching for repeated system prompts. Haiku fallback for simple queries. Per-user quotas"],
               ["Streaming", "Single-process FastAPI", "Load balancer with sticky sessions. Connection limits. Graceful shutdown on deploy"],
               ["Vector search", "Single Qdrant instance (Docker)", "Qdrant cluster with replicas. Quantized vectors (scalar/product). Collection aliases for zero-downtime reindexing"],
-              ["Rate limiting", "In-memory sliding window", "Redis-backed sliding window. Token budget per tier with rollover. Abuse detection"],
+              ["Rate limiting", "Durable per-visitor question counts and spend caps in SQLite; an in-memory burst guard", "Redis-backed sliding window. Token budget per tier with rollover. Abuse detection"],
               ["Domain orchestrators", "Direct API calls per request", "Response caching by (location, time_range). Pre-computed property/regulatory profiles for hot addresses"],
               ["Conversation history", "Full list, no pagination", "Paginated + archived. Move old conversations to cold storage. Search via full-text index"],
               ["Admin queries", "Full-table scans in SQLite", "Materialized views for overview/timeseries. Dedicated analytics DB (ClickHouse or TimescaleDB)"],
@@ -3214,10 +3803,10 @@ Consumers → Property Profile (renders pin + confidence badge)
 
           <div className="mt-16 pt-8 border-t border-nx-ink/5">
             <p className="nx-muted text-body">
-              ~2,340 backend tests, 620 frontend tests. 16,584 code chunks indexed (current through June 17, 2026). ~949k parcels in the discovery index.
-              25+ live datasets. 4 domain orchestrators. Property Profile + cited chat + discovery,
-              scored on a 12-parcel public benchmark.
-              Built with FastAPI, Claude, Qdrant, React, MapLibre, WeasyPrint, and Stripe.
+              ~3,400 backend tests, 809 frontend tests. 16,584 code chunks indexed (current through June 17, 2026). ~882k parcels in the discovery index, 604k lot outlines on our own map.
+              25+ live datasets. 4 domain orchestrators. Property Profile in six tabs + cited chat + discovery + Saved,
+              scored on a 12-parcel public benchmark. 138 numbered engineering decisions in the log.
+              Built with FastAPI, Claude, Qdrant, React, MapLibre, WeasyPrint, and Stripe. Record last brought up to date November 28, 2026.
               Live at urbanlayerchicago.com.
             </p>
           </div>
