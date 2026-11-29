@@ -1943,8 +1943,10 @@ def _crime_next(results: dict[str, Any]) -> dict[str, Any] | None:
 
 def _scorecard_task(
     key: str, lat: float, lon: float, address: str | None, *, pin: str | None, ca: int | None, ca_name: str | None,
+    walkscore: bool = True,
 ):
-    """The coroutine behind one task key, as the full Profile runs it (``_limited`` names and times it)."""
+    """The coroutine behind one task key, as the full Profile runs it (``_limited`` names and times it).
+    ``walkscore=False`` leaves Walk Score out of ``neighborhood`` (the Profile parts already hold it)."""
     wf = "property_intelligence"
     if key == "property":
         coro = property_domain(lat, lon, pin=pin, workflow=wf)
@@ -1955,7 +1957,9 @@ def _scorecard_task(
     elif key == "incentives":
         coro = incentives_domain(lat, lon, ca_name=ca_name, workflow="site_due_diligence")
     elif key == "neighborhood":
-        coro = neighborhood_domain(lat, lon, community_area=ca, address=address, workflow=wf)
+        coro = neighborhood_domain(
+            lat, lon, community_area=ca, address=address, workflow=wf, include_walkscore=walkscore,
+        )
     elif key == "aro_housing":
         coro = aro_housing_by_community_area(ca)
     elif key == "crime":

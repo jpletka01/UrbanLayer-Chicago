@@ -240,6 +240,47 @@ async def test_a_late_source_past_its_deadline_is_named_and_a_retry_finds_it(mon
     assert retry["version"] > late["version"]
 
 
+# Walk Score's terms forbid caching it, so one Profile view asks it once: the Overview asks, and the
+# Neighborhood part runs the domain without it and keeps the Overview's answer (or its "not checked" label).
+def _domain_honoring_include_walkscore(calls: list):
+    async def domain(*_a, include_walkscore=True, **_k):
+        calls.append(include_walkscore)
+        return NeighborhoodSummary(walkscore=WALK if include_walkscore else None)
+    return domain
+
+
+async def test_the_neighborhood_part_keeps_the_overviews_walk_score_and_does_not_ask_again():
+    calls: list = []
+    with _sources(), patch.object(main, "neighborhood_domain", new=_domain_honoring_include_walkscore(calls)):
+        ov = await profile_parts.overview(ADDRESS, None, None, None)
+        late = await profile_parts.part("neighborhood", ov["lookup"], None)
+    assert calls == [False]
+    assert late["profile"]["context"]["neighborhood"]["walkscore"]["walk_score"] == 91
+
+
+async def test_a_failed_overview_walk_score_stays_not_checked_in_the_neighborhood_part():
+    calls: list = []
+    gap = NeighborhoodSummary(data_gaps=["Walk Score"])
+    with _sources(), \
+            patch("backend.retrieval.neighborhood.walkscore_summary", new=AsyncMock(return_value=gap)), \
+            patch.object(main, "neighborhood_domain", new=_domain_honoring_include_walkscore(calls)):
+        ov = await profile_parts.overview(ADDRESS, None, None, None)
+        late = await profile_parts.part("neighborhood", ov["lookup"], None)
+    assert calls == [False]
+    hood = late["profile"]["context"]["neighborhood"]
+    assert hood.get("walkscore") is None
+    assert "Walk Score" in hood["data_gaps"]
+
+
+def test_keep_walkscore_leaves_a_full_answer_and_a_failure_alone():
+    held = NeighborhoodSummary(walkscore=WALK)
+    full = NeighborhoodSummary(walkscore=WalkScoreSummary(walk_score=50))
+    assert profile_parts._keep_walkscore(held, full) is full
+    err = RuntimeError("down")
+    assert profile_parts._keep_walkscore(held, err) is err
+    assert profile_parts._keep_walkscore(None, full) is full
+
+
 async def test_the_first_screen_and_the_overview_resolve_once():
     with _sources() as _s:
         calls = 0

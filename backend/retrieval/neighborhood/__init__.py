@@ -39,8 +39,8 @@ async def walkscore_summary(
     lat: float, lon: float, address: str | None, *, client: httpx.AsyncClient | None = None,
 ) -> NeighborhoodSummary:
     """The neighborhood summary with only Walk Score in it: the Profile's Overview tile (decision Item 89).
-    Asked exactly as ``neighborhood_domain`` asks it (same cache key), so the full domain (a late part) finds it
-    cached; a failure is the same ``data_gaps`` label."""
+    Walk Score may not be cached (its terms), so the Neighborhood part runs ``neighborhood_domain`` with
+    ``include_walkscore=False`` and keeps this answer; a failure is the same ``data_gaps`` label."""
     summary = NeighborhoodSummary()
     has_coords = lat != 0.0 or lon != 0.0
     if not (has_coords and address and get_settings().walkscore_api_key):
@@ -61,8 +61,10 @@ async def neighborhood_domain(
     address: str | None = None,
     workflow: str = "general",
     client: httpx.AsyncClient | None = None,
+    include_walkscore: bool = True,
 ) -> NeighborhoodSummary:
-    """Fetch demographics, transit, and Walk Score data for a location."""
+    """Fetch demographics, transit, and Walk Score data for a location. ``include_walkscore=False`` skips
+    Walk Score for a caller that already holds this view's answer (it can't be cached)."""
     owns = client is None
     if owns:
         client = httpx.AsyncClient(timeout=httpx.Timeout(15.0))
@@ -95,7 +97,7 @@ async def neighborhood_domain(
                 "neighborhood.divvy", find_nearest_divvy(lat, lon, client=client),
             ))
 
-        if has_coords and address:
+        if has_coords and address and include_walkscore:
             settings = get_settings()
             if settings.walkscore_api_key:
                 tasks["walkscore"] = asyncio.create_task(timed(
