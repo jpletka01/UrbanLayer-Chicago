@@ -152,3 +152,71 @@
   - The refetch limiter is in memory (one worker in production); a restart allows one early refetch, which is harmless.
 - **Alternatives:** keep Item 143 (PKCE + exact chatgpt.com redirect, no client proof); Authlib's RFC 7523 client auth (rejected with Item 141); `PyJWKClient` (it fetches with its own urllib client, outside the restricted fetch); an in-memory `jti` set (a deploy inside the 5-minute `exp` would reopen a replay window).
 - **Revisit if:** ChatGPT drops `private_key_jwt` or changes algorithm (a refusal with `reason=alg_not_allowed` or `alg_not_declared`); a second client declares it; production runs more than one worker (the refetch limiter); Phase 0 shows ChatGPT keeps sending no assertion even though we advertise it.
+
+## Item 149: where each MCP limit lives, and when a call is charged (2026-11-29, built)
+
+- **Status:** built 2026-11-29 (`backend/connector/limits.py`), dark behind `MCP_ENABLED`. Values are PRD §8's, unchanged.
+- **Decision:**
+  - **Memory** for the short windows: 3 calls at once and 30 a minute per user, and 4 cold Profile builds at once for everyone. Production runs one uvicorn worker, and a deploy resetting a minute's count costs nothing.
+  - **SQLite** for the long windows: units per Chicago day (300) and month (3,000), and screened addresses per day (200), all summed from `mcp_calls.units` (a screen logs one unit per address, so its rows are the screened count). No new counter table.
+  - **Checked before the call runs, by its cost.** A lookup, a code call or a screened address is 1 unit; a Profile is 1 when it is already built (or being built by another call) and 5 when this call starts the build. Running calls reserve their units in memory, so three overlapping calls can't each see room meant for one. The database reads come first and the checks and reservation follow with no await between them.
+  - **What a call is charged:** its units when it answers or fails inside a source; 0 when refused (a limit, bad input, the allowlist or a lapsed plan). The per-minute window counts admitted calls only, so a client retrying a refusal doesn't lock itself out longer.
+  - **A refusal is a tool error** (`isError`) whose text says which limit and when to retry; `mcp_calls` logs `status: limited` with the limit's name as `error_class`.
+  - **The 4 cold builds refuse rather than queue.** A queued build would hold the client's request past its own time limit; "try again in a minute" is honest and cheap.
+- **Evidence:** `backend/tests/test_mcp_tools.py` `TestLimits`: the 4th simultaneous call refused (three calls held open on an event, the 4th answered at once, the next after them admitted), the 31st call in a minute, a sliding minute, daily and monthly units, reservations, the 61st distinct Profile, the 201st screened address, the 11-address screen, the global cold-build cap (and the slot given back).
+- **Alternatives:** every limit in SQLite (an extra write per call for windows a deploy may reset anyway); every limit in memory (a deploy would hand out a fresh day); `usage_counters` rows for units (a second record of what `mcp_calls` already holds); charging refused calls (punishes a client for our refusal).
+- **Revisit if:** production runs more than one worker (the memory windows), or Jack's own use meets a limit in normal work (the values are PRD §8's guesses).
+
+## Item 150: the 60-lots-a-day counter moves to SQLite and is shared by Deep analysis and the connector (2026-11-29, built)
+
+- **Status:** built 2026-11-29. Schema v26 (`lot_daily_keys`, `lot_opens`), `backend/lot_opens.py`. Live for Deep analysis on merge (same 60, now surviving a deploy); the connector half is dark.
+- **Decision:**
+  - One counter per account per Chicago day for both surfaces (PRD §8: "shared with Deep analysis's existing counter"), so a script can't get 60 lots from each.
+  - A lot is its PIN10; a unit of a lot already opened, or the same lot again, costs nothing (Deep analysis's existing rule).
+  - **No PIN stored:** each lot is `HMAC(day key, PIN10)`. The key is random, made for each Chicago day and kept in `lot_daily_keys`; the key and the day's rows are deleted 48 h later, so a hash can't be tested against guessed PINs after that (Chicago has about 900,000 PINs, so a hash under a known or derivable key could be reversed by trying them all).
+  - One conditional insert (`INSERT … SELECT … WHERE COUNT(*) < 60`) decides the 61st, so two requests racing at 59 can't both pass.
+  - `delete_user_account` deletes the account's `lot_opens` rows.
+- **Evidence:** `TestLotOpens` (60 then refused, a unit of an opened lot free, another account separate, no PIN in the table, old keys and rows deleted, schema v26, account deletion); `test_deep_analysis.py` unchanged except awaiting the now-async `_count_lot` (48 pass).
+- **Alternatives:** keep it in memory (a deploy reset it; and the connector's and the site's counts would differ); a key derived from the app secret and the date (not really rotating: anyone with the secret could test any old row); store PIN10s and delete after 48 h (PRD §9 says no plaintext PINs).
+- **Revisit if:** the limit is ever raised for Pro (it is anti-scrape, not a plan cap), or the 48 h keep proves too short for a support question.
+
+## Item 151: `get_parcel_profile` and `screen_parcels` are cut from the Profile's own data (2026-11-29, built)
+
+- **Status:** built 2026-11-29 (`profile.py`, `screen.py`, `facts.py` in `backend/connector/`), dark.
+- **Decision:**
+  - **Facts come from the Profile's provenance** (`provenance.py`), not a second reading of the payload: `our_calculation` → `calculation`, a code table or code text with a section → `code_rule`, else `record`; `withheld` → `unknown` with the reason and no value (the Profile hides those too, prompt rule 38); `low` keeps the value and says so in the caveat. Each fact id maps to one of the eight sections (`profile.section_of`).
+  - **Warnings** are the parcel's own coverage notes (`applies: parcel`; they already carry the passed-not-on-map rezoning and the landmark designation, rules 34 and 39), withheld and low-confidence figures (rule 38), a nominal assessment (rule 40), an unconfirmed parcel (rule 30) and the sources that failed today ("unknown, not none"). The every-parcel notes (alderman's role, map lag) are left out: the disclaimer and `code_current_through` say what they say.
+  - **Zoning names what it doesn't check** as unknowns: setbacks, parking beyond TOD relief, ground-floor use rules, the building code (the 3-flat test's list); each section not asked for is one `unknown` naming the section.
+  - **Walk Score is never asked:** `_scorecard_payload(walkscore=False)` → `_fetch_scorecard_data` → `_scorecard_task(include_walkscore=False)`; the site's default is unchanged. Walk Score fact ids and URLs are also dropped wherever they could appear.
+  - **The cache keeps a slim copy** (the provenance, about half of the 102 KB payload, plus a few derived blocks) for 30 minutes, 5 when a source failed (Deep analysis's rule).
+  - **Past 40 s** the call returns `building` with the identity, `retry_after_s: 15` and a `must_say` not to state figures yet; the build continues (`inflight.shared(…, keep=True)`) and fills the cache. It returns no partial facts: the full path has nothing safe to show before it finishes.
+  - **`screen_parcels`** runs the first screen's functions per address (`_resolve_location` and the zoning point through the same `inflight` keys as `/api/scorecard/first`, `first_lot_facts`, the Title 17 row) plus `find_parcel`'s candidates, 3 addresses at a time, each failure its own row. It doesn't call the `/first` route's payload function because that drops the resolution method `build_resolution` needs, and adding a field to `/first` would change the site's response.
+  - **Unit yield arithmetic** is written with two decimals rounded down (11,951 ÷ 1,000 = 11.95 → 11). The site's own string ("= 12.0 → 11") is PRD §12 item 4, left for its own change.
+- **Sizes measured (default results, PRD §6's 16,000-character cap):** 1601 N Milwaukee's default Profile 8,311 characters (structured + text); each single section under the cap; all eight sections at once 16,207 (over; not a default, and logged when it happens). A 10-address screen of 12-lot addresses 15,347 before the candidate cap below.
+  - Each screen row lists at most 10 candidate PINs (a condominium tower lists hundreds), and if a screen still runs over the cap every row drops to 3; the row says so and points to `find_parcel`, which lists them all.
+- **Alternatives:** a hand-written view per section from the payload's `context` (two readings of one fact could drift); returning the first screen's facts on `building` (zoning and lot area only, from a different path; the model would likely answer from them and skip the retry); a second `screen` route on the site.
+- **Revisit if:** Phase 0 records a client that accepts much less than 16k (cut the default sections), or the all-sections size matters in use (shorten the repeated ACS notes).
+
+## Item 152: the code tools tell "unavailable" from "nothing matched" (2026-11-29, built)
+
+- **Status:** built 2026-11-29 (`backend/connector/code.py`; `vector_search.semantic_search` / `get_full_section` gain `raise_on_error=False`), dark.
+- **Decision:**
+  - `raise_on_error=True` makes a Qdrant failure raise `CodeSearchUnavailable`; the connector answers `status: unavailable` with a `must_say` not to answer from memory. Chat and every other caller keep today's empty answer (the default is unchanged; a test pins it). Any other failure on the way (the embedding model) is also `unavailable`.
+  - An empty search is `not_found`, saying that no match is not proof the code is silent.
+  - `search_code`: up to 5 excerpts of at most 2,200 characters, a title filter applied after a wider search (4× the limit, at most 20), cross-references listed by id (not expanded: `get_code_section` fetches one), `amended_since` per section.
+  - `get_code_section`: 11,000 characters at a time with `start` / `next_start` (the Title 17 bulk tables run to 30,000), and a `must_say` to read the rest before saying what the section doesn't contain. A section not in our text says so and names the ordinance that adds it when one does (the `/section` route's rule).
+  - **Links:** American Legal's Chicago code, with the exact section beside it. Its section pages are addressed by node ids (`0-0-0-563405`) we don't hold, so a guessed deep link would be a made-up URL.
+- **Evidence:** `TestCode`: Qdrant refused at the HTTP layer (MockTransport) gives `unavailable` for both tools while `semantic_search("x")` still returns `[]`; paging, amendments, a bad section id, five long hits under the cap.
+- **Alternatives:** change `semantic_search` to always raise (every chat caller would need a try); expand cross-references inline (five excerpts plus their references overran 16k).
+- **Revisit if:** we index American Legal's node ids (then link each section), or the 2,200-character excerpt cuts off rules the model needs.
+
+## Item 153: the envelope's new fields, ChatGPT's sign-in-again hint, and the server instructions (2026-11-29, built)
+
+- **Status:** built 2026-11-29, dark.
+- **Decision:**
+  - `Envelope` gains optional `retry_after_s`, `sections`, `rows` (`ScreenRow`: index, address, status, identity, facts, warnings, link) and `code` (`CodeText` with `Amendment`s). Optional, so `find_parcel`'s result is unchanged; every tool publishes the same `outputSchema`.
+  - **`_meta["mcp/www_authenticate"]`** (a list with our `Bearer error="invalid_token", resource_metadata=…, scope=…` value) on the one tool error where signing in again helps: the account behind a valid token can't use the connector any more (removed from the allowlist or deleted between the token check and the call). A lapsed plan doesn't carry it: signing in again wouldn't help (PRD §4).
+  - Server `instructions` give the order (find or screen, then profile, then code) and the honesty rules in one paragraph; each tool description says when to call it and what it doesn't cover. As the PRD says, hosts may not show these, so the rules also ride in each result.
+  - Tool inputs are plain lists and strings validated by our code (not SDK-side limits), so a refused input still logs an `mcp_calls` row; `sections` is a `Literal` list so the model sees the eight names.
+- **Evidence:** `TestSizesAndLogs` (the `_meta` list on a gone account, none on a lapsed plan; no PIN, address, query or section in any `mcp_calls` or `lot_opens` row after one call of each tool); `test_tools_list` (five tools, read-only, `openWorldHint` false for the code tools only).
+- **Revisit if:** Phase 0 shows ChatGPT reads the hint from a different shape, or a client ignores `instructions` in a way the 3-flat test exposes.

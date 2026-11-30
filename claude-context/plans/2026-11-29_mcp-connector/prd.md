@@ -1,6 +1,6 @@
 # PRD: the UrbanLayer MCP connector (Claude first, ChatGPT tested)
 
-- **Status:** approved for writing 2026-11-29 after two red-team passes (one by Claude, then a correction pass from Codex that Claude checked against the official docs). **Phase 0 is built on a branch, unmerged and untested with real clients (§11).** Decisions: Items 139 and 141-147 in `claude-context/decisions/2026-11_mcp-connector.md`.
+- **Status:** approved for writing 2026-11-29 after two red-team passes (one by Claude, then a correction pass from Codex that Claude checked against the official docs). **Phase 0 is merged dark (PR #286) and untested with real clients (§11); ChatGPT's `private_key_jwt` (Item 148) is merged dark; the MVP's backend half (the four remaining tools, the limits, Items 149-153) is built dark (§11 "MVP").** Decisions: Items 139 and 141-153 in `claude-context/decisions/2026-11_mcp-connector.md`.
 - **Owner's answers (2026-11-29):**
   - UrbanLayer Pro only.
   - Jack is the only user for now; voucher testers are a later decision.
@@ -109,8 +109,8 @@ Three jobs the connector must do well:
 | `find_parcel` | `address` or `pin` | The resolution in `main._resolve_location`. Candidates come from the `resolution` block that `/api/scorecard` builds (`resolution.py`). | 1 unit. Fast when cached; otherwise the Address Points and Assessor lookups, plus the Census geocoder as a fallback | true |
 | `screen_parcels` | `addresses[]` (1–10) | Per address, the `/api/scorecard/first` path: resolution, the zoning point (`lookup_zoning`), `first_lot_facts` (County characteristics and assessments plus local PTAXSIM), `zoning_definitions` | 1 unit per address. About 2 s cold (Item 82) | true |
 | `get_parcel_profile` | `pin`, `sections` (default `zoning, lot, overlays`; also `taxes, incentives, area, comps, activity`) | `main._scorecard_payload`, cut down to compact views. **Walk Score is never fetched** on this path (§9) | 1 unit warm, 5 cold. Cold p50 26.8 s, p95 46 s (Item 81) | true |
-| `search_code` | `query`, `title` filter (optional), `limit` ≤ 5 | `retrieval/vector_search.semantic_search` + `expand_cross_references` | 1 unit. Fast (local embeddings + Qdrant) | false |
-| `get_code_section` | `section_id` | `get_full_section` + `legislation.currency.amendments_touching` (today only the `/section` route adds `amended_since`) | 1 unit. Fast | false |
+| `search_code` | `query`, `title` filter (optional), `limit` ≤ 5 | `retrieval/vector_search.semantic_search`; cross-references listed by id, not expanded (Item 152) | 1 unit. Fast (local embeddings + Qdrant) | false |
+| `get_code_section` | `section_id`, `start` (a long section comes in 11,000-character parts, Item 152) | `get_full_section` + `legislation.currency.amendments_touching` (the `/section` route's `amended_since`) | 1 unit. Fast | false |
 
 **How the model finds the right tool:**
 - Each description says when to call it ("Call `find_parcel` first for any address") and what it doesn't cover.
@@ -355,7 +355,7 @@ Contents: OAuth, CIMD and `find_parcel` only. It runs in production because clau
 - CSRF exemptions for `/mcp`, `/oauth/token` and `/oauth/revoke`, added only when the flag is on. nginx `location` blocks for `/mcp`, `/oauth/` and `/.well-known/oauth-`.
 - The MCP Socrata token rides a context variable in `socrata_get` for the length of a tool call.
 - Settings: `MCP_ENABLED`, `MCP_ALLOWED_USERS` (account ids), `MCP_PUBLIC_URL`, `MCP_CLIENT_IDS`, `MCP_SOCRATA_APP_TOKEN`, and `MCP_SIZE_PROBE` (Phase 0's `size_probe` tool, off by default, Item 147).
-- Not in Phase 0 (MVP): per-user and global call limits (only the per-IP limits on authorize and token are built), Settings → Connected apps (`store.revoke_user` exists), the `/connect` page, the privacy-page section, and `_meta["mcp/www_authenticate"]` for ChatGPT.
+- Not in Phase 0 (MVP): per-user and global call limits (only the per-IP limits on authorize and token are built), Settings → Connected apps (`store.revoke_user` exists), the `/connect` page, the privacy-page section, and `_meta["mcp/www_authenticate"]` for ChatGPT. (The limits and `_meta` are now built: see "MVP" below.)
 - `backend/tests/test_mcp_connector.py`: every §11 rejection and auth behavior that applies to Phase 0, plus boot with the flag off (routes 404, `mcp` never imported) and on.
 
 **Real-client results:** none yet. Jack runs the checklist in `phase0-checklist.md` on production and the table below gets his results.
@@ -377,6 +377,8 @@ Contents: OAuth, CIMD and `find_parcel` only. It runs in production because clau
 
 ### MVP (Jack only)
 
+**Backend half built (2026-11-29, Items 149-153), dark behind `MCP_ENABLED`:** the tools `screen_parcels`, `get_parcel_profile`, `search_code`, `get_code_section` (`backend/connector/screen.py`, `profile.py`, `code.py`, `facts.py`), the limits (`limits.py`; the 60-lots counter in SQLite shared with Deep analysis, `backend/lot_opens.py`, schema v26), the server `instructions` and tool descriptions, and ChatGPT's `_meta["mcp/www_authenticate"]`. Tests: `backend/tests/test_mcp_tools.py`. The account pages (Settings → Connected apps, `/connect`, the privacy section) are the sibling MVP PR. Below, **[built]** marks an item this half covers and tests.
+
 **Each of these must be rejected, each with its own test:**
 - **Client metadata:** an unlisted CIMD URL; a redirect during the fetch; a host that resolves to a private address; a document over 32 KB; a `client_id` that doesn't match its URL; a `redirect_uri` not in the document; a loopback redirect from a client other than Claude Code.
 - **Codes:** a code used twice; an expired code; a wrong PKCE verifier; a `plain` PKCE method.
@@ -395,21 +397,21 @@ Contents: OAuth, CIMD and `find_parcel` only. It runs in production because clau
 - After account deletion, no token or log row is left.
 
 **Limits:**
-- The 4th simultaneous call is refused.
-- The 31st call in a minute is refused.
-- The 61st distinct full Profile in a day is refused.
-- The 201st screened address in a day is refused.
-- An 11-address screen is refused.
+- **[built]** The 4th simultaneous call is refused.
+- **[built]** The 31st call in a minute is refused.
+- **[built]** The 61st distinct full Profile in a day is refused (shared with Deep analysis).
+- **[built]** The 201st screened address in a day is refused.
+- **[built]** An 11-address screen is refused.
 
 **Data:**
-- No MCP call makes a Walk Score request.
-- MCP calls use the MCP Socrata token.
-- No log row contains a plaintext PIN, address or query.
+- **[built]** No MCP call makes a Walk Score request (`_scorecard_payload(walkscore=False)`).
+- **[built]** MCP calls use the MCP Socrata token (also inside a Profile build that outlives its call).
+- **[built]** No log row contains a plaintext PIN, address or query (`mcp_calls`, `lot_opens`).
 
 **Size and failure handling:**
-- Every default result is under 16k characters.
-- A cold `get_parcel_profile` returns within 45 s, in full or as `status: building`.
-- Code search with Qdrant stopped returns `unavailable`.
+- **[built]** Every default result is under 16k characters (default Profile 8.3k for 1601 N Milwaukee; all eight sections at once is 16.2k, not a default; a 10-row screen caps candidates per row, Item 151).
+- **[built]** A cold `get_parcel_profile` returns within 45 s, in full or as `status: building` (40 s deadline, the build continues and the retry is cached).
+- **[built]** Code search with Qdrant stopped returns `unavailable` (and `get_code_section` too).
 
 **The 3-flat test.** Ask Claude, using only the connector: "Can I build a three-flat at 1601 N Milwaukee Ave?" A person grades the answer; no model is used as judge, and no paid API calls are spent. It passes only if the answer separates:
 - **Records:** zoned B3-2, and an address covering three lots, with the 11,951 sq ft lot area given for PIN 14313320180000 only.

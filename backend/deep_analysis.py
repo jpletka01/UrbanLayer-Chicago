@@ -13,7 +13,8 @@ Who may read it is decided here, on the server, each time: Pro and admin, or the
 they marked done, per account and lot (schema v21 ``deep_projects``), behind the same gate.
 
 Anti-scrape, not a cap: an account may open 60 different lots a day and make 10 requests a minute. A person
-never meets it; a script walking the city does. The day's lots are kept in memory (one worker).
+never meets it; a script walking the city does. The day's lots are kept in SQLite, shared with the MCP connector
+(``lot_opens``, Item 150).
 """
 
 from __future__ import annotations
@@ -22,14 +23,12 @@ import json
 import logging
 import re
 import time
-from datetime import datetime
 from typing import Annotated, Any, Literal
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from backend import db, entitlements, inflight
+from backend import db, entitlements, inflight, lot_opens
 from backend.auth import _auth_enabled, require_auth
 from backend.rate_limit import check_saved_limit
 from backend.retrieval.cache import TTLCache
@@ -39,43 +38,28 @@ log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/deep-analysis", tags=["deep-analysis"])
 
 _PIN = re.compile(r"^\d{14}$")
-_CHICAGO = ZoneInfo("America/Chicago")
 
-LOTS_PER_DAY = 60
+LOTS_PER_DAY = lot_opens.LOTS_PER_DAY
 REQUESTS_PER_MINUTE = 10
 # One analysis per lot and language for 30 minutes, like the Profile's parts. One with a source that failed is kept
 # only 5 minutes (it still names what couldn't be checked, so it is never read as "none"); without that, a lot whose
 # optional source is down re-ran the 20–40 s lookup on every open.
 _cache = TTLCache(ttl_seconds=1800, maxsize=256, name="deep_analysis")
 _cache_partial = TTLCache(ttl_seconds=300, maxsize=128, name="deep_analysis_partial")
-# account -> (Chicago day, lots opened that day)
-_lots_today: dict[str, tuple[str, set[str]]] = {}
 
 
 def clear_state() -> None:
-    """Tests: forget the day's lots and the cache."""
-    _lots_today.clear()
+    """Tests: forget the cache (the day's lots live in the test's database)."""
     _cache._store.clear()
     _cache_partial._store.clear()
 
 
-def _today() -> str:
-    return datetime.now(_CHICAGO).date().isoformat()
-
-
-def _count_lot(user_id: str, pin: str) -> None:
+async def _count_lot(user_id: str, pin: str) -> None:
     """Count a distinct lot for today; the 61st different lot in a Chicago day is a 429. A lot already opened today
-    costs nothing."""
-    day, lots = _lots_today.get(user_id, ("", set()))
-    if day != _today():
-        day, lots = _today(), set()
-    lot = pin[:10]
-    if lot not in lots:
-        if len(lots) >= LOTS_PER_DAY:
-            raise HTTPException(status_code=429, detail={"error": "deep_analysis_daily_lots"},
-                                headers={"Retry-After": "3600"})
-        lots.add(lot)
-    _lots_today[user_id] = (day, lots)
+    costs nothing. The count is shared with the MCP connector's full Profiles and kept in SQLite (Item 150)."""
+    if not await lot_opens.open_lot(user_id, pin, limit=LOTS_PER_DAY):
+        raise HTTPException(status_code=429, detail={"error": "deep_analysis_daily_lots"},
+                            headers={"Retry-After": "3600"})
 
 
 async def _owner(user: dict) -> str:
@@ -255,7 +239,7 @@ async def get_analysis(
 ) -> dict:
     check_saved_limit(user["id"], "deep_analysis", REQUESTS_PER_MINUTE)
     await _gate(user, pin)
-    _count_lot(user["id"], pin)
+    await _count_lot(user["id"], pin)
     return await _analysis(pin, language)
 
 

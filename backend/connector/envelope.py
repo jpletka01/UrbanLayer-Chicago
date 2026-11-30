@@ -7,6 +7,7 @@ disclaimer. Pydantic only; no ``mcp`` import, so it is testable with the flag of
 
 from __future__ import annotations
 
+import json
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -62,6 +63,44 @@ class CodeCurrency(BaseModel):
     title17_amendments_since: int | None = None
 
 
+class Amendment(BaseModel):
+    """An ordinance City Council passed after the code text's date that touches a section (``amended_since``)."""
+    model_config = ConfigDict(extra="forbid")
+    record: str | None = None
+    passed_on: str | None = None
+    title: str | None = None
+    summary: str | None = None
+    sections: list[str] = Field(default_factory=list)
+    url: str | None = None
+    codified: bool | None = None
+
+
+class CodeText(BaseModel):
+    """Municipal Code text, quoted as indexed (``search_code``, ``get_code_section``)."""
+    model_config = ConfigDict(extra="forbid")
+    section: str
+    title: str | None = None
+    subsection: str | None = None
+    text: str
+    truncated: bool = False
+    next_start: int | None = None  # get_code_section: pass as ``start`` for the rest of a long section
+    cross_references: list[str] = Field(default_factory=list)
+    amended_since: list[Amendment] = Field(default_factory=list)
+    url: str | None = None
+
+
+class ScreenRow(BaseModel):
+    """One address of a ``screen_parcels`` call, in the order given."""
+    model_config = ConfigDict(extra="forbid")
+    index: int
+    address: str | None = None
+    status: Status
+    identity: Identity
+    facts: list[Fact] = Field(default_factory=list)
+    warnings: list[Warning] = Field(default_factory=list)
+    view_on_urbanlayer: str | None = None
+
+
 class Envelope(BaseModel):
     model_config = ConfigDict(extra="forbid")
     schema_version: int = SCHEMA_VERSION
@@ -73,10 +112,21 @@ class Envelope(BaseModel):
     code_current_through: CodeCurrency | None = None
     disclaimer: str = DISCLAIMER
     view_on_urbanlayer: str | None = None
+    # ``building``: the Profile is still being built; call again after this many seconds (it is then cached).
+    retry_after_s: int | None = None
+    sections: list[str] | None = None  # get_parcel_profile: the sections this result covers
+    rows: list[ScreenRow] | None = None  # screen_parcels
+    code: list[CodeText] | None = None  # search_code, get_code_section
 
     def dump(self) -> dict:
         """JSON without empty optional fields, except ``identity.pin``: a withheld PIN is said as null."""
         data = self.model_dump(mode="json", exclude_none=True)
         if self.identity is not None:
             data["identity"]["pin"] = self.identity.pin
+        for row, src in zip(data.get("rows") or [], self.rows or []):
+            row["identity"]["pin"] = src.identity.pin
         return data
+
+    def size(self, text: str = "") -> int:
+        """Characters this result puts in the conversation: the structured JSON plus the text summary."""
+        return len(json.dumps(self.dump(), ensure_ascii=False, separators=(",", ":"))) + len(text)

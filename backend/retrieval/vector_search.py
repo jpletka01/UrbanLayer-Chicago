@@ -270,7 +270,12 @@ def _payload_to_chunk(
     )
 
 
-async def semantic_search(query: str, *, top_k: int = 5) -> list[CodeChunk]:
+class CodeSearchUnavailable(RuntimeError):
+    """Qdrant didn't answer. Raised only for a caller that asks (``raise_on_error=True``): the MCP connector must
+    tell "the code is unavailable" apart from "nothing matched" (PRD §5); chat keeps the old empty answer."""
+
+
+async def semantic_search(query: str, *, top_k: int = 5, raise_on_error: bool = False) -> list[CodeChunk]:
     settings = get_settings()
     collection = settings.qdrant_code_collection
 
@@ -295,6 +300,8 @@ async def semantic_search(query: str, *, top_k: int = 5) -> list[CodeChunk]:
         hits = resp.json().get("result", [])
     except Exception as exc:
         log.warning("Qdrant query failed against %s: %s", collection, exc)
+        if raise_on_error:
+            raise CodeSearchUnavailable(type(exc).__name__) from exc
         return []
 
     kw_weight = settings.keyword_boost_weight
@@ -352,7 +359,7 @@ async def semantic_search(query: str, *, top_k: int = 5) -> list[CodeChunk]:
 _PART_LABEL_RE = re.compile(r"\(part \d+ of \d+\)\n?")
 
 
-async def get_full_section(section_id: str) -> CodeChunk | None:
+async def get_full_section(section_id: str, *, raise_on_error: bool = False) -> CodeChunk | None:
     """Fetch every chunk for a section and reassemble the complete text.
 
     Sections that exceed the chunker's size budget are split across multiple
@@ -375,6 +382,8 @@ async def get_full_section(section_id: str) -> CodeChunk | None:
         points = resp.json().get("result", {}).get("points", [])
     except Exception as exc:
         log.warning("Qdrant scroll failed for full section %s: %s", section_id, exc)
+        if raise_on_error:
+            raise CodeSearchUnavailable(type(exc).__name__) from exc
         return None
     if not points:
         return None

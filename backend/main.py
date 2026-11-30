@@ -2213,8 +2213,11 @@ async def _fetch_scorecard_data(
     resolved_address: str | None,
     *,
     pin: str | None = None,
+    walkscore: bool = True,
 ) -> dict:
     """Fetch all domain data for a location. Returns dict with context, metadata, and failures.
+
+    ``walkscore=False`` (the MCP connector, PRD §9) never asks Walk Score: its terms forbid passing it on.
 
     ``pin`` (the authoritative parcel key from _resolve_location, when available)
     keys the property domain by PIN instead of re-deriving identity from the
@@ -2227,7 +2230,8 @@ async def _fetch_scorecard_data(
     keys = [k for k in SCORECARD_TASK_KEYS if ca is not None or k not in _CA_TASK_KEYS]
     tasks = {
         k: asyncio.create_task(
-            _scorecard_task(k, resolved_lat, resolved_lon, resolved_address, pin=pin, ca=ca, ca_name=ca_name)
+            _scorecard_task(k, resolved_lat, resolved_lon, resolved_address, pin=pin, ca=ca, ca_name=ca_name,
+                            walkscore=walkscore)
         )
         for k in keys
     }
@@ -2435,13 +2439,15 @@ async def _scorecard_payload(
     lat: float | None,
     lon: float | None,
     pin: str | None,
+    *,
+    walkscore: bool = True,
 ) -> dict:
     cand_task = await _address_candidates(address, lat, lon, pin)
     with _timing.span("resolution"):
         rl = await _resolve_location(address, lat, lon, pin)
     _require_chicago(rl)
     with _timing.span("fetch"):
-        data = await _fetch_scorecard_data(rl.lat, rl.lon, rl.address, pin=rl.pin)
+        data = await _fetch_scorecard_data(rl.lat, rl.lon, rl.address, pin=rl.pin, walkscore=walkscore)
     identity = await _reconcile_identity(address, rl, data["context"].property)
     ap_pins: list[str] = []
     assessor_pins: list[str] = []

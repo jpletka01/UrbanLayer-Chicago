@@ -612,12 +612,16 @@ class TestResourceServer:
         t = tokens(client)
         r = rpc(client, "tools/list", token=t["access_token"])
         assert r.status_code == 200, r.text
-        tools = r.json()["result"]["tools"]
-        assert [x["name"] for x in tools] == ["find_parcel"]
-        tool = tools[0]
-        assert tool["annotations"]["readOnlyHint"] is True and tool["annotations"]["openWorldHint"] is True
-        assert "destructiveHint" not in tool["annotations"] and "idempotentHint" not in tool["annotations"]
-        assert tool["outputSchema"]["properties"]["schema_version"]
+        tools = {x["name"]: x for x in r.json()["result"]["tools"]}
+        assert sorted(tools) == ["find_parcel", "get_code_section", "get_parcel_profile", "screen_parcels",
+                                 "search_code"]
+        for name, tool in tools.items():
+            ann = tool["annotations"]
+            assert ann["readOnlyHint"] is True, name
+            assert ann["openWorldHint"] is (name not in ("search_code", "get_code_section")), name
+            assert "destructiveHint" not in ann and "idempotentHint" not in ann
+            assert tool["outputSchema"]["properties"]["schema_version"]
+            assert len(tool["description"]) > 100
 
 
 class TestPhase0Aids:
@@ -1262,7 +1266,7 @@ class TestSchemaV25:
     async def test_tables_and_column(self, store_db):
         conn = db._get_db()
         cur = await conn.execute("SELECT version FROM schema_version")
-        assert (await cur.fetchone())[0] == 25
+        assert (await cur.fetchone())[0] >= 25
         cur = await conn.execute("PRAGMA table_info(oauth_tokens)")
         assert "auth_method" in {r[1] for r in await cur.fetchall()}
         for table in ("oauth_assertion_jti", "oauth_jwks_cache"):
