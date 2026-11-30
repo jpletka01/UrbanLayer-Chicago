@@ -172,3 +172,23 @@ class TestFlagOff:
         out = json.loads(r.stdout.strip().splitlines()[-1])
         assert out["mcp_imported"] is False
         assert set(out["codes"].values()) == {404}, out
+
+
+class TestAuthMeSwitch:
+    """The site asks /api/connector only when /api/auth/me says the connector is on, so with the flag off no page
+    makes a request that 404s (found by the live sweep after #291)."""
+
+    def _me(self, monkeypatch, on: bool) -> dict:
+        from fastapi.testclient import TestClient
+
+        from backend import main
+        monkeypatch.setattr(main.get_settings(), "mcp_enabled", on)
+        r = TestClient(main.app).get("/api/auth/me")  # no `with`: the app's startup preloads aren't run
+        assert r.status_code == 200
+        return r.json()
+
+    def test_key_absent_with_the_flag_off(self, monkeypatch):
+        assert "connector" not in self._me(monkeypatch, False)
+
+    def test_key_true_with_the_flag_on(self, monkeypatch):
+        assert self._me(monkeypatch, True)["connector"] is True

@@ -27,7 +27,7 @@ function show(el: JSX.Element) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  auth = { user: { id: "u1", tier: "admin" }, isAuthenticated: true, authRequired: true, signIn: vi.fn(), signOut: vi.fn() };
+  auth = { user: { id: "u1", tier: "admin" }, isAuthenticated: true, authRequired: true, loading: false, connectorOn: true, signIn: vi.fn(), signOut: vi.fn() };
 });
 afterEach(async () => {
   cleanup();
@@ -35,6 +35,20 @@ afterEach(async () => {
 });
 
 describe("/connect", () => {
+  it("asks nothing and is the 404 page when /api/auth/me says the connector is off", async () => {
+    auth = { ...auth, connectorOn: false };
+    show(<ConnectNextPage />);
+    expect(await screen.findByTestId("not-found")).toBeTruthy();
+    expect(api.getConnectorStatus).not.toHaveBeenCalled();
+  });
+
+  it("waits for the auth check before deciding", () => {
+    auth = { ...auth, connectorOn: false, loading: true };
+    show(<ConnectNextPage />);
+    expect(screen.getByTestId("connect-loading")).toBeTruthy();
+    expect(api.getConnectorStatus).not.toHaveBeenCalled();
+  });
+
   it("is the ordinary 404 page while the connector is off", async () => {
     api.getConnectorStatus.mockResolvedValue(null);
     show(<ConnectNextPage />);
@@ -91,6 +105,14 @@ describe("/connect", () => {
 });
 
 describe("/privacy, Connected AI apps", () => {
+  it("asks nothing while the connector is off (no 404 in the console)", async () => {
+    auth = { ...auth, connectorOn: false, isAuthenticated: false, user: null };
+    show(<PrivacyNextPage />);
+    expect(screen.getByTestId("privacy")).toBeTruthy();
+    expect(screen.queryByTestId("privacy-connector")).toBeNull();
+    expect(api.getConnectorStatus).not.toHaveBeenCalled();
+  });
+
   it("is not on the page while the connector is off", async () => {
     api.getConnectorStatus.mockResolvedValue(null);
     show(<PrivacyNextPage />);

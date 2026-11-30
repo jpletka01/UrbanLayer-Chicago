@@ -280,11 +280,21 @@ describe("Connected apps (MCP connector, Items 154-158)", () => {
   const STATUS = { url: "https://urbanlayerchicago.com/mcp", signed_in: true, allowed: true, pro: true };
   const ROW = { id: "a".repeat(32), client: "Claude", connected_at: Date.UTC(2026, 10, 29, 18) / 1000, last_used_at: null };
 
-  it("shows nothing while the connector is off", async () => {
+  beforeEach(() => { auth = { ...signedIn(), connectorOn: true }; });
+
+  it("shows nothing and asks nothing while the connector is off", async () => {
+    auth = signedIn(); // /api/auth/me carries no `connector` key with MCP_ENABLED off
+    at("/settings/apps");
+    expect(await screen.findByTestId("settings-account")).toBeTruthy(); // /settings/apps falls back to the first section
+    expect(screen.queryByText("Connected apps")).toBeNull();
+    expect(api.getConnectorStatus).not.toHaveBeenCalled();
+    expect(api.listConnectorConnections).not.toHaveBeenCalled();
+  });
+
+  it("shows nothing if /api/connector answers nothing", async () => {
     at("/settings/apps");
     await waitFor(() => expect(api.getConnectorStatus).toHaveBeenCalled());
     expect(screen.queryByText("Connected apps")).toBeNull();
-    expect(screen.getByTestId("settings-account")).toBeTruthy(); // /settings/apps falls back to the first section
     expect(api.listConnectorConnections).not.toHaveBeenCalled();
   });
 

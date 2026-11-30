@@ -386,7 +386,12 @@ async def auth_me(request: Request, response: Response):
             httponly=False, secure=_auth_settings().auth_cookie_secure,
             samesite="lax", path="/",
         )
-    return await handle_me(request)
+    body = await handle_me(request)
+    # The MCP connector's switch for the site (decision Items 154-158): the key exists only while MCP_ENABLED is on,
+    # so with it off this answer is unchanged and the site never asks /api/connector (which would 404).
+    if get_settings().mcp_enabled:
+        body = {**body, "connector": True}
+    return body
 
 
 @app.post("/api/auth/logout")

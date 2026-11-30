@@ -25,6 +25,8 @@ export interface UseAuth {
   providers: SignInProvider[];
   chooserOpen: boolean;
   closeChooser: () => void;
+  /** The backend's MCP connector is on (`connector` on /api/auth/me): only then may a page ask /api/connector. */
+  connectorOn: boolean;
   signOut: () => Promise<void>;
   checkAuth: () => Promise<void>;
 }
@@ -36,6 +38,8 @@ export function useAuth(): UseAuth {
   const [loading, setLoading] = useState(true);
   const [providers, setProviders] = useState<SignInProvider[]>([{ id: "google", test: false }]);
   const [chooserOpen, setChooserOpen] = useState(false);
+  // The MCP connector is on (`connector` on /api/auth/me, Items 154-158): only then may a page ask /api/connector.
+  const [connectorOn, setConnectorOn] = useState(false);
   const checkedRef = useRef(false);
 
   const applyStatus = useCallback((status: AuthStatus) => {
@@ -62,6 +66,7 @@ export function useAuth(): UseAuth {
   const checkAuth = useCallback(async () => {
     try {
       const status = await getAuthStatus();
+      setConnectorOn(status.connector === true);
       if (status.authenticated) {
         applyStatus(status);
       } else {
@@ -117,7 +122,7 @@ export function useAuth(): UseAuth {
   }, []);
 
   return {
-    user, isAuthenticated, authRequired, loading, signIn, signInWith, providers, chooserOpen, closeChooser,
+    user, isAuthenticated, authRequired, loading, signIn, signInWith, providers, chooserOpen, closeChooser, connectorOn,
     signOut, checkAuth,
   };
 }

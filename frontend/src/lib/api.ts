@@ -130,6 +130,8 @@ export interface AuthStatus {
   user: AuthUser | null;
   /** Unauthenticated only: whether a refresh cookie exists (it's httponly). */
   can_refresh?: boolean;
+  /** Present (true) only while the backend's MCP connector is on (Items 154-158). */
+  connector?: boolean;
 }
 
 export async function getAuthStatus(): Promise<AuthStatus> {
