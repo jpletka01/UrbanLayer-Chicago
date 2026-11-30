@@ -220,3 +220,48 @@
   - Tool inputs are plain lists and strings validated by our code (not SDK-side limits), so a refused input still logs an `mcp_calls` row; `sections` is a `Literal` list so the model sees the eight names.
 - **Evidence:** `TestSizesAndLogs` (the `_meta` list on a gone account, none on a lapsed plan; no PIN, address, query or section in any `mcp_calls` or `lot_opens` row after one call of each tool); `test_tools_list` (five tools, read-only, `openWorldHint` false for the code tools only).
 - **Revisit if:** Phase 0 shows ChatGPT reads the hint from a different shape, or a client ignores `instructions` in a way the 3-flat test exposes.
+
+## Item 154: the account endpoints are their own router, registered only with the flag on; a connection is a token family (2026-11-29, built)
+
+- **Status:** built 2026-11-29 (MVP, account half). Dark behind `MCP_ENABLED`. No schema change.
+- **Decision:** `backend/connector/accounts.py`, mounted by `install()` beside `oauth.router`, so with the flag off the routes don't exist (404) and nothing new is imported:
+  - `GET /api/connector` → `{url, signed_in, allowed, pro}` (cookie session optional). `url` = `config.resource_url()`; `allowed` = on `MCP_ALLOWED_USERS`.
+  - `GET /api/connector/connections` (`require_auth`) → one row per **token family**: `id` (the family), `client` (the allowlist's name, never the client's own document; a client since dropped from the allowlist shows its host), `connected_at` (the family's first row), `last_used_at` (newest stamp: `store.touch_family` on each allowed tool call, and refresh rotation).
+  - Listed only while the family has an active, unexpired refresh token: revoked, reused or idle-expired families are gone, so they aren't shown.
+  - `DELETE /api/connector/connections/{family}` (`require_auth`, the site's CSRF check) → one `UPDATE … WHERE family = ? AND user_id = ? AND state != 'revoked'`. Not this account's, unknown, malformed (not 32 hex) or already revoked = 404, never 403, so ids can't be probed. Access and refresh tokens die together: the next `/mcp` call is a 401 with `resource_metadata`, and the refresh is `invalid_grant`, so the client has to ask for consent again.
+- **Why a family:** one consent = one family; rotation adds rows to it, so per-token rows would list one connection many times. The family id is a random handle, not a credential (it can only be used with the owner's cookie and CSRF token).
+- **Why not in `store.py` / `server.py`:** the sibling MVP session owns `server.py`, the tools and schema v26; these queries are read/revoke only and live with their routes.
+- **Evidence:** `backend/tests/test_mcp_accounts.py` (18 tests): list, rotation keeps one row, another account's family listed never and revoked never (404, its token still works), revoked/expired not listed, revoke → `/mcp` 401 and refresh `invalid_grant`, other connections unaffected, twice = 404, CSRF required, and a subprocess boot with the flag off where all three routes are 404 and `mcp` isn't imported.
+- **Revisit if:** the sibling's v26 adds a connections table or a client display name per family (then read it here), or a client keeps one family across re-consents.
+
+## Item 155: the site shows the connector only when the backend says it's on, and `/connect` only to the allowlist (2026-11-29, built)
+
+- **Decision:** every connector surface asks `GET /api/connector` (`app/connect/useConnector.ts`) and renders nothing on a 404:
+  - `/connect`: the ordinary 404 page unless the answer says `allowed` (signed in and on the allowlist). The private rollout stays private while the flag is on for Jack.
+  - Settings → Connected apps: a section only when the answer says `allowed`, or the account still has a connection (taken off the allowlist, it must still be able to revoke). `settingsModel.sectionsFor({hasConnector})`.
+  - `/privacy` → "Connected AI apps": whenever the flag is on, for anyone. A policy describes what the service does, not who may use it.
+  - No link in the side panel or navigation. Settings' section links to `/connect`; `/connect` links to Settings and Privacy.
+- **Flag off = production unchanged:** tests for each surface with the endpoint mocked to answer null (`settings.test.tsx`, `connect.test.tsx`), plus the backend boot test. The one invisible difference: `destinations.ts` names `/connect` `connect` for `page_view` (it was `not_found`).
+- **Alternatives:** a build-time `VITE_` flag (rejected: two switches that can disagree, and a rebuild to flip); a field on `/api/auth/me` (rejected: every page would carry a connector field, and `auth.py` isn't the connector's).
+- **Revisit when** the connector opens beyond the allowlist: then `/connect` shows to everyone (with sign-in and "part of Pro" states) and Settings shows the section to Pro accounts.
+
+## Item 156: `/connect` says what §4 says, one block per client, no section list (2026-11-29, built)
+
+- **Decision:** `app/connect/ConnectNextPage.tsx`: the URL in a read-only field with Copy; Claude's five steps and its plans line ("Free, Pro, Max and Ultra can add custom connectors (Free can add one). On Team and Enterprise, an Owner adds it first."); ChatGPT's four steps with an **Untested** pill and its plans line (Business, Enterprise and Edu on the web; Pro read and fetch only; Plus isn't listed; no mobile; "We haven't tested ChatGPT yet"); "What it shares" = §4's consent wording verbatim (Claude or ChatGPT, Anthropic or OpenAI) plus the screening disclaimer. Each client's help page (PRD §14 sources) opens in a new tab. A free allowlisted account sees "The connector is part of Pro" + See plans.
+- **Why no section list:** the page is four short blocks on one screen-and-a-half; the chat-list pattern (Item 130's `AppFrame secondary`) is for pages whose sections are shown one at a time. Settings → Connected apps joins Settings' existing section list.
+- **Wording:** client menu names (Customize, Connectors, Add custom connector, Detected, Plugins, Add custom MCP server) stay in English in the Spanish catalog, since that is what those apps show.
+- **Revisit if:** Phase 0 shows the clients' menus differ from §4 (the real-client checklist), or ChatGPT is tested on a supported plan (drop the pill, reword the plans line).
+
+## Item 157: the privacy section is translated, unlike the rest of `/privacy` (2026-11-29, built)
+
+- **Decision:** `app/connect/ConnectorPrivacy.tsx`, placed after "What we don't do": what you send us, what we return, whose policy applies, what we log (one row per call: account, app, tool, outcome, time; no addresses, PINs or questions; the distinct-parcel count kept as a scrambled value under a daily key, deleted after 48 h; rows kept 90 days and deleted with the account, with the app's access), and how to disconnect. Strings `connect.privacy.*` in `next`, English and es-MX.
+- **Why translated:** the task asked for both languages for every new string; `/privacy` itself stays English only (Item 125).
+- **Coupling:** the logging sentence matches what the sibling MVP built (Item 150, `backend/lot_opens.py`: `HMAC(day key, PIN10)` under a key made per Chicago day, key and rows deleted after 48 h; `mcp_calls` kept 90 days, checked on rebase 2026-11-29). If the limiter changes what it stores or how long, this sentence changes with it.
+- **Revisit if:** `/privacy` is ever translated as a whole (then this section moves into it), or the limiter's design changes.
+
+## Item 158: Revoke is two clicks in place, and "last used" is a day (2026-11-29, built)
+
+- **Decision:** each Connected apps row = the client name, "Connected <day> · last used <day>" (or "not used yet") in the reader's language, and Revoke → "Disconnect Claude?" with Revoke / Cancel in the row (the Delete all chats pattern). Done = a status line "Claude disconnected."; a failure keeps the row and says so. A 404 on revoke counts as done (already gone).
+- **Why not a dialog:** a revoke is undone by connecting again; the typed-word dialog is kept for deleting the account.
+- **Why a day, not a time:** the stamp moves on every tool call; minutes add nothing to "is this still in use".
+- **Revisit if:** people revoke by mistake (then a dialog), or several connections from one client need telling apart (then show the redirect host or the client's surface).

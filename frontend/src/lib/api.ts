@@ -1887,3 +1887,47 @@ export async function exportAdminCorrections(): Promise<AdminCorrectionExport | 
     return await resp.json();
   } catch { return null; }
 }
+
+// ── The MCP connector, account side (decision Items 154-158) ──
+// Every route 404s while MCP_ENABLED is off; the site then shows nothing about the connector (null here).
+
+export interface ConnectorStatus {
+  /** The URL a person pastes into Claude or ChatGPT. */
+  url: string;
+  signed_in: boolean;
+  /** This account is on the private rollout's allowlist. */
+  allowed: boolean;
+  pro: boolean;
+}
+
+export interface ConnectorConnection {
+  /** The connection (its token family). */
+  id: string;
+  /** The client's name from our allowlist, never from the client. */
+  client: string;
+  /** Epoch seconds. */
+  connected_at: number;
+  last_used_at: number | null;
+}
+
+/** The connector's state, or null when it is off (404) or can't be read. */
+export async function getConnectorStatus(): Promise<ConnectorStatus | null> {
+  try {
+    const resp = await authFetch(`${API_BASE}/api/connector`);
+    return resp.ok ? ((await resp.json()) as ConnectorStatus) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function listConnectorConnections(): Promise<ConnectorConnection[]> {
+  const resp = await authFetch(`${API_BASE}/api/connector/connections`);
+  if (!resp.ok) throw new Error(`connections ${resp.status}`);
+  return ((await resp.json()) as { connections: ConnectorConnection[] }).connections;
+}
+
+/** Revoke one connection. A 404 (already gone) counts as done. */
+export async function revokeConnectorConnection(id: string): Promise<void> {
+  const resp = await authFetch(`${API_BASE}/api/connector/connections/${encodeURIComponent(id)}`, { method: "DELETE" });
+  if (!resp.ok && resp.status !== 404) throw new Error(`revoke ${resp.status}`);
+}

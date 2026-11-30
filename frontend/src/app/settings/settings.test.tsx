@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
   fetchMyPurchases: vi.fn(), getSubscription: vi.fn(), getUsage: vi.fn(), listConversations: vi.fn(), redeemVoucher: vi.fn(),
   createBillingPortal: vi.fn(), deleteAccount: vi.fn(), getSignInIdentities: vi.fn(), removeSignInIdentity: vi.fn(),
   startLinkProvider: vi.fn(), createCheckoutSession: vi.fn(), getEntitlements: vi.fn(),
+  getConnectorStatus: vi.fn(), listConnectorConnections: vi.fn(), revokeConnectorConnection: vi.fn(),
   CheckoutError: class CheckoutError extends Error { reason: string; constructor(r: string) { super(r); this.reason = r; } },
   savedApi: { lots: vi.fn(), searches: vi.fn() },
 }));
@@ -59,6 +60,9 @@ beforeEach(() => {
   api.getSubscription.mockResolvedValue(sub());
   api.getUsage.mockResolvedValue({ plan: "free", used: 12, limit: 50, resets_on: "2026-12-01", pro_limit: 200 });
   api.listConversations.mockResolvedValue([{ id: "c1" }, { id: "c2" }]);
+  api.getConnectorStatus.mockResolvedValue(null); // MCP_ENABLED off, as in production today
+  api.listConnectorConnections.mockResolvedValue([]);
+  api.revokeConnectorConnection.mockResolvedValue(undefined);
   api.savedApi.lots.mockResolvedValue({ lots: [{}, {}, {}], max: 200 });
   api.savedApi.searches.mockResolvedValue({ searches: [{}], max: 20 });
   api.getSignInIdentities.mockResolvedValue({
@@ -74,6 +78,10 @@ describe("settingsModel", () => {
     expect(sectionsFor({ signedIn: true, authRequired: true, hasReports: false }))
       .toEqual(["account", "plan", "signin", "preferences", "things", "delete"]);
     expect(sectionsFor({ signedIn: true, authRequired: true, hasReports: true })).toContain("reports");
+    expect(sectionsFor({ signedIn: true, authRequired: true, hasReports: false })).not.toContain("apps");
+    expect(sectionsFor({ signedIn: true, authRequired: true, hasReports: false, hasConnector: true }))
+      .toEqual(["account", "plan", "signin", "apps", "preferences", "things", "delete"]);
+    expect(sectionsFor({ signedIn: false, authRequired: true, hasReports: false, hasConnector: true })).toEqual(["preferences"]);
     // Sign-in off (development): nothing to sign in with, nothing to delete.
     expect(sectionsFor({ signedIn: true, authRequired: false, hasReports: false })).toEqual(["account", "plan", "preferences", "things"]);
   });
@@ -265,5 +273,54 @@ describe("the free Deep analysis line (Item 124)", () => {
     render(<MemoryRouter initialEntries={["/settings/plan"]}><Routes><Route path="/settings/:section" element={<SettingsNextPage />} /></Routes></MemoryRouter>);
     const line = await screen.findByTestId("settings-free-deep");
     expect(within(line).getByRole("link", { name: "642 W BELDEN AVE" }).getAttribute("href")).toBe("/scorecard?pin=14331030110000");
+  });
+});
+
+describe("Connected apps (MCP connector, Items 154-158)", () => {
+  const STATUS = { url: "https://urbanlayerchicago.com/mcp", signed_in: true, allowed: true, pro: true };
+  const ROW = { id: "a".repeat(32), client: "Claude", connected_at: Date.UTC(2026, 10, 29, 18) / 1000, last_used_at: null };
+
+  it("shows nothing while the connector is off", async () => {
+    at("/settings/apps");
+    await waitFor(() => expect(api.getConnectorStatus).toHaveBeenCalled());
+    expect(screen.queryByText("Connected apps")).toBeNull();
+    expect(screen.getByTestId("settings-account")).toBeTruthy(); // /settings/apps falls back to the first section
+    expect(api.listConnectorConnections).not.toHaveBeenCalled();
+  });
+
+  it("is hidden for an account off the allowlist with no connections", async () => {
+    api.getConnectorStatus.mockResolvedValue({ ...STATUS, allowed: false });
+    at("/settings");
+    await waitFor(() => expect(api.listConnectorConnections).toHaveBeenCalled());
+    expect(within(screen.getByTestId("settings-nav")).queryByText("Connected apps")).toBeNull();
+  });
+
+  it("lists each connection and revokes one in two steps", async () => {
+    api.getConnectorStatus.mockResolvedValue(STATUS);
+    api.listConnectorConnections.mockResolvedValue([ROW]);
+    at("/settings/apps");
+    const row = await screen.findByTestId("settings-app-row");
+    expect(within(row).getByText("Claude")).toBeTruthy();
+    expect(within(row).getByText(/Connected Nov 29, 2026 · not used yet/)).toBeTruthy();
+    expect(within(screen.getByTestId("settings-nav")).getByText("Connected apps")).toBeTruthy();
+    fireEvent.click(within(row).getByTestId("settings-app-revoke"));
+    expect(api.revokeConnectorConnection).not.toHaveBeenCalled();
+    fireEvent.click(within(row).getByTestId("settings-app-revoke-confirm"));
+    await waitFor(() => expect(api.revokeConnectorConnection).toHaveBeenCalledWith(ROW.id));
+    expect(await screen.findByText("Claude disconnected.")).toBeTruthy();
+    expect(screen.queryByTestId("settings-app-row")).toBeNull();
+    expect(screen.getByTestId("settings-apps-empty")).toBeTruthy();
+    expect(await axeViolations(screen.getByTestId("settings"))).toEqual([]);
+  });
+
+  it("says when a revoke fails and keeps the row", async () => {
+    api.getConnectorStatus.mockResolvedValue(STATUS);
+    api.listConnectorConnections.mockResolvedValue([ROW]);
+    api.revokeConnectorConnection.mockRejectedValue(new Error("500"));
+    at("/settings/apps");
+    fireEvent.click(await screen.findByTestId("settings-app-revoke"));
+    fireEvent.click(screen.getByTestId("settings-app-revoke-confirm"));
+    expect(await screen.findByText("Couldn't revoke it. Try again.")).toBeTruthy();
+    expect(screen.getByTestId("settings-app-row")).toBeTruthy();
   });
 });

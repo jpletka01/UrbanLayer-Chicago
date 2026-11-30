@@ -4,7 +4,8 @@ Spec: ``claude-context/plans/2026-11-29_mcp-connector/prd.md``; decisions Items 
 ``claude-context/decisions/2026-11_mcp-connector.md``.
 
 ``install(app)`` is the only entry point. With ``MCP_ENABLED`` off (the default) it returns at once: the ``mcp``
-package is never imported and ``/mcp``, ``/oauth/*`` and ``/.well-known/oauth-*`` don't exist (404).
+package is never imported and ``/mcp``, ``/oauth/*``, ``/.well-known/oauth-*`` and ``/api/connector*`` don't exist
+(404).
 """
 
 from __future__ import annotations
@@ -27,10 +28,11 @@ def install(app) -> bool:
 
     from starlette.routing import Route
 
-    from backend.connector import config, oauth, server, store
+    from backend.connector import accounts, config, oauth, server, store
 
     mcp_asgi, session_manager = server.build_app()
     app.include_router(oauth.router)
+    app.include_router(accounts.router)  # the site's own pages: /connect, Settings → Connected apps (Items 154+)
     app.router.routes.append(Route("/mcp", endpoint=mcp_asgi, methods=["GET", "POST", "DELETE"]))
 
     state: dict = {}

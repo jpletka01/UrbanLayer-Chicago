@@ -2294,6 +2294,7 @@
       "account": "Cuenta",
       "plan": "Plan y preguntas",
       "signin": "Formas de iniciar sesión",
+      "apps": "Aplicaciones conectadas",
       "preferences": "Preferencias",
       "things": "Lo que ha guardado",
       "reports": "Reportes comprados",
@@ -2689,5 +2690,71 @@
   },
   "toast": {
     "close": "Cerrar"
+  },
+  "connect": {
+    "crumb": "Conecte su IA",
+    "title": "Conecte su IA",
+    "lead": "Consulte predios de Chicago, la zonificación y el Código Municipal desde sus propias conversaciones en Claude o ChatGPT.",
+    "urlTitle": "URL del conector",
+    "urlLabel": "La URL que debe pegar",
+    "copy": "Copiar",
+    "copied": "Copiada",
+    "proOnly": "El conector es parte de Pro.",
+    "seePlans": "Ver planes",
+    "claude": {
+      "title": "Claude",
+      "step1": "En Claude, abra Customize y luego Connectors.",
+      "step2": "Haga clic en Add y luego en Add custom connector.",
+      "step3": "Nómbrelo UrbanLayer y pegue la URL de arriba.",
+      "step4": "Deje las opciones marcadas como Detected y haga clic en Add.",
+      "step5": "Haga clic en Connect y autorice en UrbanLayer.",
+      "plans": "Claude Free, Pro, Max y Ultra pueden agregar conectores personalizados (Free puede agregar uno). En Team y Enterprise, primero lo agrega un Owner.",
+      "help": "Ayuda de Claude"
+    },
+    "chatgpt": {
+      "title": "ChatGPT",
+      "untested": "Sin probar",
+      "step1": "En ChatGPT, abra Plugins.",
+      "step2": "Elija Add custom MCP server.",
+      "step3": "Pegue la URL de arriba y conéctelo.",
+      "step4": "Autorice en UrbanLayer.",
+      "plans": "OpenAI ofrece servidores MCP personalizados en Business, Enterprise y Edu en la web, y en Pro solo con lectura y consulta. Plus no aparece en la lista y la aplicación móvil no los admite. Todavía no hemos probado ChatGPT.",
+      "help": "Ayuda de OpenAI"
+    },
+    "shares": {
+      "title": "Qué se comparte",
+      "body": "Claude (o ChatGPT) podrá consultar predios de Chicago, la zonificación y el Código Municipal a través de UrbanLayer con su plan Pro. Las direcciones y los PIN que usted consulte se envían a UrbanLayer, y lo que devolvemos pasa a su conversación con Anthropic (u OpenAI), donde aplica su política de privacidad. No compartimos sus terrenos guardados, notas ni chats. Guardamos un conteo de llamadas, no las direcciones que usted consulta. Puede desconectarlo en cualquier momento en Configuración.",
+      "screening": "Sus respuestas son un análisis preliminar, no una determinación de zonificación.",
+      "privacy": "Privacidad",
+      "manage": "Aplicaciones conectadas"
+    },
+    "apps": {
+      "body": "Aplicaciones que pueden consultar predios con su cuenta. Si revoca una, su siguiente llamada falla.",
+      "empty": "No tiene aplicaciones conectadas.",
+      "howTo": "Cómo conectar",
+      "connected": "Conectada el {{date}}",
+      "lastUsed": "último uso el {{date}}",
+      "notUsed": "todavía sin usar",
+      "revoke": "Revocar",
+      "revokeAsk": "¿Desconectar {{client}}?",
+      "revokeConfirm": "Revocar",
+      "revoked": "{{client}} se desconectó.",
+      "failed": "No pudimos cargar sus aplicaciones conectadas.",
+      "revokeFailed": "No pudimos revocarla. Inténtelo de nuevo."
+    },
+    "privacy": {
+      "title": "Aplicaciones de IA conectadas",
+      "intro": "Con un plan Pro puede conectar su propio Claude o ChatGPT a UrbanLayer para que consulte predios, la zonificación y el Código Municipal por usted.",
+      "sendLabel": "Lo que usted nos envía.",
+      "send": "Las direcciones, los PIN y las preguntas sobre el código que su IA le pide a UrbanLayer por usted, y qué aplicación las hace. Nunca recibimos la conversación en sí.",
+      "returnLabel": "Lo que devolvemos a su IA.",
+      "return": "Datos de registros públicos sobre el predio y el texto del código, con sus fuentes. Nunca sus terrenos guardados, notas ni chats.",
+      "policyLabel": "Aplica la política de ellos.",
+      "policy": "Lo que devolvemos pasa a formar parte de su conversación con Anthropic (Claude) u OpenAI (ChatGPT), y la política de privacidad de cada uno rige esa conversación.",
+      "logLabel": "Lo que registramos.",
+      "log": "Una fila por llamada: su cuenta, la aplicación, la herramienta, si funcionó y cuánto tardó. No las direcciones, los PIN ni las preguntas. Para contar predios distintos para el límite diario guardamos una forma cifrada de cada uno con una clave que cambia a diario y se borra a las 48 horas. Las filas de llamadas se guardan 90 días y se borran con su cuenta, junto con el acceso de la aplicación.",
+      "disconnectLabel": "Cómo desconectar.",
+      "disconnect": "Revoque una aplicación en Configuración → Aplicaciones conectadas; su siguiente llamada falla. Quitar el conector en Claude o ChatGPT también lo detiene."
+    }
   }
 }

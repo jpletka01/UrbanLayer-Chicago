@@ -2,7 +2,7 @@
 // lucide-react), 1.5 stroke. A new concept gets one line here before it gets a component.
 import {
   ArrowUpToLine, BadgeDollarSign, DraftingCompass, Gavel, Handshake, HardHat, HouseHeart, Lightbulb, PiggyBank, House, BookOpen, Bookmark, Building2, ChartColumn, HandCoins, KeyRound, CircleUser, Download, FileClock, LandPlot, Layers,
-  Footprints, GraduationCap, Hammer, History, ListChecks, LocateFixed, Map as MapIcon, Scale, Megaphone, Shield, Users, MessageCircle, MessageCircleQuestion, Receipt, Ruler, Search, Square, type LucideIcon,
+  Footprints, GraduationCap, Hammer, History, ListChecks, LocateFixed, Map as MapIcon, Scale, Megaphone, Plug, Shield, Users, MessageCircle, MessageCircleQuestion, Receipt, Ruler, Search, Square, type LucideIcon,
 } from "lucide-react";
 import type { NavIcon } from "./destinations";
 
@@ -14,6 +14,8 @@ export const ICON = {
   saved: Bookmark,
   chat: MessageCircle,
   account: CircleUser,
+  // the MCP connector (Items 154-158): /connect, Settings → Connected apps
+  connector: Plug,
   // the Profile's tools (icon-only buttons are allowed for these three; Item 75)
   ask: MessageCircleQuestion, // a chat bubble (owner review 2026-11-07), the same "ask" icon as today's ToolTray
   sources: BookOpen,

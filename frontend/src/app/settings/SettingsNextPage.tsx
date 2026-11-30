@@ -14,8 +14,8 @@ import { useAuthContext } from "../../contexts/AuthContext";
 import { useThemeContext } from "../../contexts/ThemeContext";
 import {
   clearAllConversations, deleteAccount, fetchMyPurchases, getEntitlements, getSubscription, getUsage, listConversations,
-  redeemVoucher, savedApi, type BillingInterval, type Entitlements, type ReportPurchase, type SubscriptionStatus,
-  type Usage,
+  listConnectorConnections, redeemVoucher, revokeConnectorConnection, savedApi, type BillingInterval,
+  type ConnectorConnection, type Entitlements, type ReportPurchase, type SubscriptionStatus, type Usage,
 } from "../../lib/api";
 import { PROVIDER_NAMES } from "../../lib/authNotice";
 import { formatDate } from "../../lib/format";
@@ -24,7 +24,8 @@ import ProviderButtons, { ProviderMark } from "../../components/auth/ProviderBut
 import { PurchaseRow } from "../../components/settings/PurchaseRow";
 import { AppFrame } from "../frame/AppFrame";
 import { NEXT_PROVIDER_BUTTON } from "../frame/signInLook";
-import { STROKE } from "../icons";
+import { ICON, STROKE } from "../icons";
+import { connectorDay, useConnectorStatus } from "../connect/useConnector";
 import { Block, Pill, StatTile } from "../ui/Blocks";
 import { IntervalSwitch } from "../pricing/ProOffer";
 import { localeOf, useProCheckout } from "../pricing/useProCheckout";
@@ -35,6 +36,7 @@ const ICONS: Record<SectionId, LucideIcon> = {
   account: CircleUser,
   plan: Gauge,
   signin: KeyRound,
+  apps: ICON.connector,
   preferences: SlidersHorizontal,
   things: Bookmark,
   reports: FileText,
@@ -51,6 +53,10 @@ export default function SettingsNextPage() {
   const params = useParams<{ section?: string }>();
   const [purchases, setPurchases] = useState<ReportPurchase[]>([]);
   const signedIn = isAuthenticated || !authRequired;
+  // The connector's switch (Items 154-158): null while MCP_ENABLED is off, so no Connected apps section.
+  const connector = useConnectorStatus(signedIn);
+  const [connections, setConnections] = useState<ConnectorConnection[] | null>(null);
+  const [connectionsFailed, setConnectionsFailed] = useState(false);
 
   useEffect(() => {
     if (!signedIn) return;
@@ -59,7 +65,15 @@ export default function SettingsNextPage() {
     return () => { alive = false; };
   }, [signedIn]);
 
-  const sections = sectionsFor({ signedIn, authRequired, hasReports: purchases.length > 0 });
+  useEffect(() => {
+    if (!connector) return;
+    let alive = true;
+    listConnectorConnections().then((c) => { if (alive) setConnections(c); }, () => { if (alive) setConnectionsFailed(true); });
+    return () => { alive = false; };
+  }, [connector]);
+
+  const hasConnector = !!connector && (connector.allowed || (connections?.length ?? 0) > 0);
+  const sections = sectionsFor({ signedIn, authRequired, hasReports: purchases.length > 0, hasConnector });
   const current = sectionFrom(params.section, sections);
   const onList = !params.section; // a phone shows the list at /settings
   const label = (s: SectionId) => t(`settings.sections.${s}`);
@@ -118,6 +132,10 @@ export default function SettingsNextPage() {
             {current === "account" && <AccountSection />}
             {current === "plan" && <PlanSection />}
             {current === "signin" && <SignInSection />}
+            {current === "apps" && (
+              <AppsSection connections={connections} failed={connectionsFailed}
+                onRevoked={(id) => setConnections((c) => c?.filter((x) => x.id !== id) ?? null)} />
+            )}
             {current === "preferences" && <PreferencesSection />}
             {current === "things" && <ThingsSection />}
             {current === "reports" && <ReportsSection purchases={purchases} onChanged={() => fetchMyPurchases().then(setPurchases, () => {})} />}
@@ -451,6 +469,81 @@ function SignInSection() {
         </Block>
       )}
     </>
+  );
+}
+
+/** Settings → Connected apps (PRD §4): one row per connection, with Revoke. Revoked = its next MCP call fails. */
+function AppsSection({ connections, failed, onRevoked }: {
+  connections: ConnectorConnection[] | null;
+  failed: boolean;
+  onRevoked: (id: string) => void;
+}) {
+  const { t } = useTranslation("next");
+  const [done, setDone] = useState<string | null>(null);
+  return (
+    <Block title={t("settings.sections.apps")} icon={ICON.connector} labelledBy="settings-apps">
+      <p className="nx-muted">{t("connect.apps.body")}</p>
+      {failed ? (
+        <p role="alert" className="rounded-xl bg-nx-pill-red-bg px-4 py-3 text-caption text-nx-pill-red">{t("connect.apps.failed")}</p>
+      ) : connections === null ? (
+        <p role="status" className="nx-muted">{t("frame.loading")}</p>
+      ) : connections.length === 0 ? (
+        <p className="border-t border-nx-ink/10 pt-4" data-testid="settings-apps-empty">{t("connect.apps.empty")}</p>
+      ) : (
+        <ul className="flex flex-col" data-testid="settings-apps-list">
+          {connections.map((c) => (
+            <ConnectionRow key={c.id} connection={c} onRevoked={() => { setDone(c.client); onRevoked(c.id); }} />
+          ))}
+        </ul>
+      )}
+      {done && <p role="status" className="flex items-center gap-2 rounded-xl bg-nx-pill-green-bg px-4 py-3 text-caption text-nx-pill-green">
+        <Check aria-hidden className="h-4 w-4 shrink-0" strokeWidth={STROKE} />{t("connect.apps.revoked", { client: done })}
+      </p>}
+      <Link to="/connect" className="inline-flex items-center gap-1 self-start text-caption font-medium underline underline-offset-2">
+        {t("connect.apps.howTo")}<ChevronRight aria-hidden className="h-3.5 w-3.5" strokeWidth={STROKE} />
+      </Link>
+    </Block>
+  );
+}
+
+function ConnectionRow({ connection: c, onRevoked }: { connection: ConnectorConnection; onRevoked: () => void }) {
+  const { t, i18n } = useTranslation("next");
+  const locale = localeOf(i18n.language);
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function revoke() {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await revokeConnectorConnection(c.id);
+      onRevoked();
+    } catch {
+      setFailed(true);
+      setBusy(false);
+    }
+  }
+  const btn = "inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-caption touch-target";
+  const used = c.last_used_at ? t("connect.apps.lastUsed", { date: connectorDay(c.last_used_at, locale) }) : t("connect.apps.notUsed");
+  return (
+    <li className="flex flex-wrap items-center gap-3 border-t border-nx-ink/10 py-3.5" data-testid="settings-app-row">
+      <span className="flex min-w-0 flex-[1_1_200px] flex-col">
+        <span className="font-semibold">{c.client}</span>
+        <span className="text-caption nx-muted">{t("connect.apps.connected", { date: connectorDay(c.connected_at, locale) })} · {used}</span>
+      </span>
+      {!asking ? (
+        <button type="button" onClick={() => setAsking(true)} className={BTN_SECONDARY} data-testid="settings-app-revoke">{t("connect.apps.revoke")}</button>
+      ) : (
+        <span className="flex flex-wrap items-center gap-2" role="group" aria-label={t("connect.apps.revokeAsk", { client: c.client })}>
+          <span className="text-caption">{t("connect.apps.revokeAsk", { client: c.client })}</span>
+          <button type="button" onClick={revoke} disabled={busy} className={`${btn} bg-nx-pill-red-bg font-semibold text-nx-pill-red disabled:opacity-50`} data-testid="settings-app-revoke-confirm">
+            {t("connect.apps.revokeConfirm")}
+          </button>
+          <button type="button" onClick={() => setAsking(false)} className={`${btn} hover:bg-nx-ink/5`} autoFocus>{t("chat.list.cancel")}</button>
+        </span>
+      )}
+      {failed && <p role="alert" className="w-full text-caption text-nx-pill-red">{t("connect.apps.revokeFailed")}</p>}
+    </li>
   );
 }
 
