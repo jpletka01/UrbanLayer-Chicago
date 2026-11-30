@@ -18,7 +18,8 @@ from unittest.mock import AsyncMock
 
 import httpx
 import pytest
-from fastapi import HTTPException
+from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
 
 from backend import db, lot_opens
 from backend.connector import limits, profile, server, store
@@ -612,3 +613,35 @@ class TestLotOpens:
         await db._get_db().execute("UPDATE mcp_calls SET created_at = created_at - 91 * 86400")
         await store.log_call(user_id="u", client_id="c", tool="find_parcel", status="ok", ms=1)
         assert await store.prune_calls() == 1
+
+    async def test_call_logger_prunes_once_a_day(self, store_db, monkeypatch):
+        """The prune runs from the call logger (startup runs before the database opens): the first logged call
+        after a restart prunes, the next ones within a day don't."""
+        conn = db._get_db()
+        await conn.execute("INSERT INTO mcp_calls (user_id, client_id, tool, status, ms, units, created_at) "
+                           "VALUES ('u', 'c', 'find_parcel', 'ok', 1, 1, ?)", (int(time.time()) - 91 * 86400,))
+        await conn.commit()
+        monkeypatch.setattr(store, "_next_prune", 0.0)
+        await store.log_call(user_id="u", client_id="c", tool="find_parcel", status="ok", ms=1)
+        cur = await conn.execute("SELECT COUNT(*) FROM mcp_calls")
+        assert (await cur.fetchone())[0] == 1  # the old row is gone, the new one kept
+        await conn.execute("INSERT INTO mcp_calls (user_id, client_id, tool, status, ms, units, created_at) "
+                           "VALUES ('u', 'c', 'find_parcel', 'ok', 1, 1, ?)", (int(time.time()) - 91 * 86400,))
+        await conn.commit()
+        await store.log_call(user_id="u", client_id="c", tool="find_parcel", status="ok", ms=1)
+        cur = await conn.execute("SELECT COUNT(*) FROM mcp_calls")
+        assert (await cur.fetchone())[0] == 3  # within the day: not pruned again
+
+    def test_startup_does_no_database_work(self, mcp_settings, monkeypatch, caplog):
+        """With the flag on, the connector's startup handler must not touch the database (main's startup,
+        registered after it, is what opens it)."""
+        from backend import connector
+
+        def _closed():
+            raise RuntimeError("Database not initialized")
+        monkeypatch.setattr(db, "_get_db", _closed)
+        a = FastAPI()
+        assert connector.install(a)
+        with TestClient(a):
+            pass
+        assert "prune failed" not in caplog.text and "Database not initialized" not in caplog.text

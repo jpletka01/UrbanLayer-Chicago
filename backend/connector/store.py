@@ -290,9 +290,29 @@ async def log_call(*, user_id: str, client_id: str, tool: str, status: str, ms: 
         await conn.commit()
     except Exception as exc:  # noqa: BLE001 — telemetry never fails a call
         log.warning("mcp call log write failed: %s", type(exc).__name__)
+        return
+    await _prune_calls_daily()
 
 
 CALLS_KEEP_S = 90 * 24 * 3600
+PRUNE_EVERY_S = 24 * 3600
+_next_prune = 0.0  # monotonic time of the next prune; 0 = on the first logged call after a restart
+
+
+async def _prune_calls_daily() -> None:
+    """Prune from the call logger, at most once a day. Not at startup: the connector's startup handler runs
+    before main's opens the database (it is registered first), so a prune there always failed."""
+    global _next_prune
+    now = time.monotonic()
+    if now < _next_prune:
+        return
+    _next_prune = now + PRUNE_EVERY_S
+    try:
+        pruned = await prune_calls()
+        if pruned:
+            log.info("MCP call log: %d rows past 90 days deleted", pruned)
+    except Exception as exc:  # noqa: BLE001 — the log's upkeep never fails a call
+        log.warning("MCP call log prune failed: %s", type(exc).__name__)
 
 
 async def prune_calls() -> int:

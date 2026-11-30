@@ -28,7 +28,7 @@ def install(app) -> bool:
 
     from starlette.routing import Route
 
-    from backend.connector import accounts, config, oauth, server, store
+    from backend.connector import accounts, config, oauth, server
 
     mcp_asgi, session_manager = server.build_app()
     app.include_router(oauth.router)
@@ -40,12 +40,8 @@ def install(app) -> bool:
     async def _start() -> None:
         state["cm"] = server.running(session_manager)
         await state["cm"].__aenter__()
-        try:
-            pruned = await store.prune_calls()
-            if pruned:
-                log.info("MCP call log: %d rows past 90 days deleted", pruned)
-        except Exception as exc:  # noqa: BLE001 — the log's upkeep never stops the connector
-            log.warning("MCP call log prune failed: %s", type(exc).__name__)
+        # No database work here: this handler is registered before main's own startup opens the database, so
+        # the 90-day call-log prune runs from store.log_call instead (once a day, the first call included).
         allowed = config.allowed_user_ids()
         log.info("MCP connector on: resource %s, %d allowlisted account(s)", config.resource_url(), len(allowed))
         if not allowed:
