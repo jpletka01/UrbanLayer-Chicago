@@ -1,11 +1,15 @@
 // The MCP connector's switch on the site's side (decision Items 154-158). `/api/connector` exists only while the
-// backend's MCP_ENABLED is on, so every connector surface (/connect, Settings → Connected apps, the privacy page's
-// section) asks it and shows nothing on a 404: with the flag off, production looks exactly as it did.
+// backend's MCP_ENABLED is on, and `/api/auth/me` then carries `connector: true` (`useAuth().connectorOn`). Every
+// connector surface (/connect, Settings → Connected apps, the privacy page's section) asks /api/connector only when
+// that key is there, so with the flag off no request is made, nothing logs a 404, and production is unchanged.
 import { useEffect, useState } from "react";
+import { useAuthContext } from "../../contexts/AuthContext";
 import { getConnectorStatus, type ConnectorStatus } from "../../lib/api";
 
-/** undefined while asking; null when the connector is off (or the answer couldn't be read). */
-export function useConnectorStatus(enabled = true): ConnectorStatus | null | undefined {
+/** undefined while asking (or while the auth check hasn't answered); null when the connector is off. */
+export function useConnectorStatus(want = true): ConnectorStatus | null | undefined {
+  const { connectorOn, loading } = useAuthContext();
+  const enabled = want && connectorOn;
   const [status, setStatus] = useState<ConnectorStatus | null | undefined>(undefined);
   useEffect(() => {
     if (!enabled) return;
@@ -13,6 +17,7 @@ export function useConnectorStatus(enabled = true): ConnectorStatus | null | und
     getConnectorStatus().then((s) => { if (alive) setStatus(s); });
     return () => { alive = false; };
   }, [enabled]);
+  if (want && !connectorOn && loading) return undefined; // /api/auth/me hasn't answered yet
   return enabled ? status : null;
 }
 
