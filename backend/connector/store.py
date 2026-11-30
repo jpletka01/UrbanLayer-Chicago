@@ -290,3 +290,14 @@ async def log_call(*, user_id: str, client_id: str, tool: str, status: str, ms: 
         await conn.commit()
     except Exception as exc:  # noqa: BLE001 — telemetry never fails a call
         log.warning("mcp call log write failed: %s", type(exc).__name__)
+
+
+CALLS_KEEP_S = 90 * 24 * 3600
+
+
+async def prune_calls() -> int:
+    """Call log rows are kept 90 days (PRD §9). Run at startup; one worker, one deploy a day at most."""
+    conn = db._get_db()
+    cur = await conn.execute("DELETE FROM mcp_calls WHERE created_at < ?", (_now() - CALLS_KEEP_S,))
+    await conn.commit()
+    return cur.rowcount

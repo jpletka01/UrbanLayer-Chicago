@@ -211,9 +211,9 @@ class TestAntiScrape:
     async def test_sixty_first_lot_in_a_day_is_429_and_a_repeat_is_free(self, store, as_user, fetch):
         user = await _user("u1", "premium")
         for i in range(deep_analysis.LOTS_PER_DAY):
-            deep_analysis._count_lot(user["id"], f"14{i:08d}0000")
-        deep_analysis._count_lot(user["id"], "14000000050000")  # opened today already
-        deep_analysis._count_lot(user["id"], "14000000051234")  # a unit of the same lot
+            await deep_analysis._count_lot(user["id"], f"14{i:08d}0000")
+        await deep_analysis._count_lot(user["id"], "14000000050000")  # opened today already
+        await deep_analysis._count_lot(user["id"], "14000000051234")  # a unit of the same lot
         r = as_user(user).get(f"/api/deep-analysis?pin={LOT_B}")
         assert r.status_code == 429 and r.json()["detail"] == {"error": "deep_analysis_daily_lots"}
 

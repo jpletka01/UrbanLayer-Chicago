@@ -40,6 +40,11 @@ def in_flight() -> int:
     return len(_inflight)
 
 
+def running(key: Hashable) -> bool:
+    """True while a call for ``key`` is in flight (the connector joins it rather than count a new cold build)."""
+    return key in _inflight
+
+
 def _start(key: Hashable, factory: Callable[[], Awaitable[Any]], keep: bool) -> _Entry:
     async def run() -> Any:
         return await factory()

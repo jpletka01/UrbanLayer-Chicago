@@ -17,7 +17,7 @@ log = logging.getLogger(__name__)
 
 _db: aiosqlite.Connection | None = None
 
-_SCHEMA_VERSION = 25
+_SCHEMA_VERSION = 26
 
 _SCHEMA = """\
 CREATE TABLE IF NOT EXISTS conversations (
@@ -753,6 +753,30 @@ CREATE TABLE IF NOT EXISTS oauth_jwks_cache (
 """)
 
 
+async def _migrate_v26(db: aiosqlite.Connection) -> None:
+    """Distinct lots opened per account per Chicago day, in SQLite instead of memory (decision Item 150; additive).
+    Shared by Deep analysis and the MCP connector's full Profiles (60 a day, PRD §8), so it survives a deploy.
+
+    - ``lot_daily_keys``: one random HMAC key per Chicago day. Rows older than 48 h are deleted with their day's
+      opens, so a lot hash can't be tested against a guessed PIN once its key is gone.
+    - ``lot_opens``: ``HMAC(day key, PIN10)`` per account and day. Never the PIN itself."""
+    await db.executescript("""
+CREATE TABLE IF NOT EXISTS lot_daily_keys (
+    day        TEXT PRIMARY KEY,
+    key        TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS lot_opens (
+    user_id    TEXT NOT NULL,
+    day        TEXT NOT NULL,
+    lot_hash   TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, day, lot_hash)
+);
+CREATE INDEX IF NOT EXISTS idx_lot_opens_created ON lot_opens(created_at);
+""")
+
+
 async def init_db() -> None:
     """Open the database and create tables if needed."""
     global _db
@@ -795,6 +819,7 @@ async def init_db() -> None:
         await _migrate_v23(_db)
         await _migrate_v24(_db)
         await _migrate_v25(_db)
+        await _migrate_v26(_db)
         await _db.commit()
     else:
         version = row[0]
@@ -871,6 +896,9 @@ async def init_db() -> None:
         if version < 25:
             await _migrate_v25(_db)
             version = 25
+        if version < 26:
+            await _migrate_v26(_db)
+            version = 26
         # Compare against the STARTING version: after the chain runs, the local
         # `version` always equals _SCHEMA_VERSION, so the old `version !=
         # _SCHEMA_VERSION` check never fired and the stamp was never persisted —
@@ -2064,6 +2092,8 @@ async def delete_user_account(user_id: str) -> dict:
     await conn.execute("DELETE FROM oauth_codes WHERE user_id = ?", (user_id,))
     await conn.execute("DELETE FROM oauth_tokens WHERE user_id = ?", (user_id,))
     await conn.execute("DELETE FROM mcp_calls WHERE user_id = ?", (user_id,))
+    # Distinct lots opened today (Item 150): hashes only, but the account's.
+    await conn.execute("DELETE FROM lot_opens WHERE user_id = ?", (user_id,))
     await conn.execute("DELETE FROM events WHERE user_id = ?", (user_id,))
     await conn.execute("DELETE FROM request_logs WHERE user_id = ?", (user_id,))
     await conn.execute(

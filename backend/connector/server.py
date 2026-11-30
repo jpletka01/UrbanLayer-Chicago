@@ -11,6 +11,9 @@ to crash the site at boot (Item 138).
 - The ASGI wrapper drops the ``Cookie`` header before the SDK sees the request (``/mcp`` never reads cookies,
   so a browser session can't become a tool call) and rewrites the 401's ``WWW-Authenticate`` to the PRD's
   exact value (the SDK's omits ``scope``).
+- Five tools (PRD §5): ``find_parcel``, ``screen_parcels``, ``get_parcel_profile``, ``search_code``,
+  ``get_code_section``. ``_run_tool`` wraps each: the account, the limits (``limits.py``, Item 149), the MCP
+  Socrata token, the call log with units, and the 16k size check.
 """
 
 from __future__ import annotations
@@ -18,7 +21,7 @@ from __future__ import annotations
 import contextlib
 import logging
 import time
-from typing import Annotated
+from typing import Annotated, Literal
 
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.auth.provider import AccessToken
@@ -28,17 +31,23 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp_types import CallToolResult, TextContent, ToolAnnotations
 
 from backend.config import get_settings
-from backend.connector import config, find_parcel as fp, store
+from backend.connector import code, config, limits, profile, screen, store
+from backend.connector import find_parcel as fp
 from backend.connector.envelope import MAX_CHARS, Envelope
 from backend.connector.oauth import effective_user, is_allowed, is_pro
 
 log = logging.getLogger(__name__)
 
+ProfileSection = Literal["zoning", "lot", "overlays", "taxes", "incentives", "area", "comps", "activity"]
+
 INSTRUCTIONS = (
-    "UrbanLayer looks up Chicago parcels from public records. Call find_parcel first for any address or PIN. "
-    "Each result labels every fact as a record, a code rule, a calculation or an unknown; repeat each "
-    "warnings[].must_say line to the user, cite the sources given, and never state a number that isn't in a "
-    "result. Results are a screening analysis, not a zoning determination."
+    "UrbanLayer looks up Chicago parcels and the Municipal Code of Chicago from public records. Order: "
+    "find_parcel for any address (or screen_parcels for a list of up to 10), then get_parcel_profile with a PIN it "
+    "returned, then search_code / get_code_section to quote the rules. Every result labels each fact as a record, "
+    "a code rule, a calculation or an unknown: keep those apart in your answer, treat unknowns as unknown (never "
+    "fill them in), repeat each warnings[].must_say line, cite the sources given with their sections, and never "
+    "state a number that isn't in a result. Results are a screening analysis, not a zoning determination: say so, "
+    "and point to the City's Zoning Verification Letter for an official answer."
 )
 
 FIND_PARCEL_DESCRIPTION = (
@@ -46,6 +55,34 @@ FIND_PARCEL_DESCRIPTION = (
     "Returns identity.status: verified (one parcel), multiple (the address covers several lots; every candidate "
     "PIN is listed, and figures for one PIN describe that lot only), approximate (no parcel record matched; only "
     "a street point) or not_found. It does not check zoning, lot area, taxes or overlays."
+)
+SCREEN_DESCRIPTION = (
+    "Screen a list of 1 to 10 Chicago addresses at once (about 2 s each): for each, the parcel identity "
+    "(verified / multiple / approximate / not_found, with every candidate PIN), the zoning district, the "
+    "district's floor area ratio and lot area per unit with their code sections, the lot area, and a unit count "
+    "by lot area only. Use it to pick the few lots worth get_parcel_profile. Not for one address (use "
+    "find_parcel) and not for more than 10 per call or 200 a day; a longer list belongs in Discovery on the site."
+)
+PROFILE_DESCRIPTION = (
+    "One lot's Property Profile by PIN (never an address: call find_parcel first and pass one of its PINs). "
+    "sections picks what comes back: zoning (district, FAR, height, lot area per unit, unit yield, ADU and TOD "
+    "rules, each with its code section), lot (area, building, year built, stories, flags), overlays (historic, "
+    "TOD, ARO, special districts, flood, environmental); also taxes, incentives, area (tract figures, transit, "
+    "ward), comps and activity (violations, 311, permits, pending rezonings). Default: zoning, lot, overlays. A "
+    "lot not looked up lately takes 15-40 s; past 40 s the result is status 'building' with retry_after_s: call "
+    "again then. It does not check setbacks, parking beyond TOD relief, ground-floor use rules or the building code."
+)
+SEARCH_CODE_DESCRIPTION = (
+    "Search the Municipal Code of Chicago text for the sections that best match a plain-words query, e.g. "
+    "'residential on the ground floor in B3 districts'. Optional title filter ('17' = Zoning Ordinance, '14B' = "
+    "Building Code) and limit (1-5, default 3). Returns excerpts with exact section numbers, cross-references, "
+    "the code text's current-through date and any ordinance passed since that touches each section. status "
+    "'unavailable' means the code couldn't be searched (not that nothing matched)."
+)
+CODE_SECTION_DESCRIPTION = (
+    "The full text of one Municipal Code of Chicago section by number (e.g. '17-3-0403'), with its "
+    "cross-references, the date the text is current through, and amended_since: ordinances City Council passed "
+    "after that date that touch the section. A long section comes in parts: pass next_start as start for the rest."
 )
 
 
@@ -117,41 +154,71 @@ def _lapsed_result() -> CallToolResult:
     return CallToolResult(content=[TextContent(type="text", text=text)], is_error=True)
 
 
-async def _run_tool(tool: str, body) -> CallToolResult:
-    """Pro check, the MCP Socrata token, telemetry (no arguments logged), and the size cap around one call."""
+def _reauth_result() -> CallToolResult:
+    """The account can't be used through this connection any more: a tool error that asks the client to sign in
+    again. ChatGPT reads ``_meta["mcp/www_authenticate"]`` for that (PRD §7); Claude gets the 401 on its next
+    request, from the token check."""
+    return CallToolResult(
+        content=[TextContent(type="text", text="This connection to UrbanLayer needs signing in again.")],
+        is_error=True, meta={"mcp/www_authenticate": [_www_authenticate(True).decode()]},
+    )
+
+
+def _limit_result(exc) -> CallToolResult:
+    text = exc.message + (f" Try again in about {exc.retry_after_s} seconds." if exc.retry_after_s
+                          and exc.retry_after_s < 3600 else "")
+    return CallToolResult(content=[TextContent(type="text", text=text)], is_error=True)
+
+
+def _one(units: int = 1, screened: int = 0):
+    return lambda: (units, screened)
+
+
+async def _run_tool(tool: str, body, *, cost=None, summary=None) -> CallToolResult:
+    """Around one call: the account (allowlist, Pro), the limits (PRD §8), the MCP Socrata token, the call log
+    (units, no arguments) and the size check. ``cost()`` gives (units, screened addresses) before the call runs
+    and may raise ``BadInput``; ``body(ticket)`` returns the envelope and may lower ``ticket.units``."""
     from backend.retrieval.socrata import MCP_APP_TOKEN
 
     tok = get_access_token()
     user_id = tok.subject if tok else ""
     client_id = tok.client_id if tok else ""
     started = time.perf_counter()
-    status, error_class = "error", None
+    status, error_class, ticket = "error", None, None
     try:
         user = await effective_user(user_id) if user_id else None
         if not is_allowed(user):
             status = "refused"
-            return CallToolResult(content=[TextContent(type="text", text="This account can't use the connector.")],
-                                  is_error=True)
+            return _reauth_result()
         if not is_pro(user):
             status = "lapsed"
             return _lapsed_result()
         if tok and tok.claims and tok.claims.get("family"):
             await store.touch_family(tok.claims["family"])
+        units, screened = (cost or _one())()
+        ticket = await limits.begin(user_id, units=units, screened=screened)
         token = get_settings().mcp_socrata_app_token or None
         reset = MCP_APP_TOKEN.set(token)
         try:
-            env: Envelope = await body()
+            env: Envelope = await body(ticket)
         finally:
             MCP_APP_TOKEN.reset(reset)
         data = env.dump()
-        text = fp.summary_text(env)
+        text = (summary or fp.summary_text)(env)
         status = env.status
-        if len(text) + len(str(data)) > MAX_CHARS:
+        if env.size(text) > MAX_CHARS:
             log.warning("mcp %s result over %d characters", tool, MAX_CHARS)
         return CallToolResult(content=[TextContent(type="text", text=text)], structured_content=data)
     except fp.BadInput as exc:
         status, error_class = "bad_input", "BadInput"
+        if ticket is not None:
+            ticket.units = 0
         return CallToolResult(content=[TextContent(type="text", text=str(exc))], is_error=True)
+    except limits.LimitReached as exc:
+        status, error_class = "limited", exc.code
+        if ticket is not None:
+            ticket.units = 0
+        return _limit_result(exc)
     except Exception as exc:  # noqa: BLE001 — never a traceback to the client; the class is logged
         error_class = type(exc).__name__
         log.warning("mcp %s failed: %s", tool, error_class)
@@ -159,9 +226,11 @@ async def _run_tool(tool: str, body) -> CallToolResult:
                                                                      "right now. Try again shortly.")],
                               is_error=True)
     finally:
+        if ticket is not None:
+            ticket.end()
         await store.log_call(user_id=user_id or "unknown", client_id=client_id or "unknown", tool=tool,
-                             status=status, ms=int((time.perf_counter() - started) * 1000), units=1,
-                             error_class=error_class)
+                             status=status, ms=int((time.perf_counter() - started) * 1000),
+                             units=ticket.units if ticket is not None else 0, error_class=error_class)
 
 
 def build_server() -> MCPServer:
@@ -186,7 +255,59 @@ def build_server() -> MCPServer:
     )
     async def find_parcel(address: str | None = None, pin: str | None = None) -> Annotated[CallToolResult, Envelope]:
         """Find the parcel an address or PIN names."""
-        return await _run_tool("find_parcel", lambda: fp.find_parcel(address=address, pin=pin))
+        return await _run_tool("find_parcel", lambda _t: fp.find_parcel(address=address, pin=pin))
+
+    @server.tool(
+        name="screen_parcels",
+        title="Screen up to 10 Chicago addresses",
+        description=SCREEN_DESCRIPTION,
+        annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True),
+    )
+    async def screen_parcels(addresses: list[str]) -> Annotated[CallToolResult, Envelope]:
+        """Screen a list of addresses."""
+        def cost():
+            n = len(screen.clean_addresses(addresses))
+            return n * limits.UNIT_LOOKUP, n
+        return await _run_tool("screen_parcels", lambda _t: screen.screen_parcels(addresses), cost=cost,
+                               summary=screen.summary_text)
+
+    @server.tool(
+        name="get_parcel_profile",
+        title="Get a Chicago lot's Property Profile",
+        description=PROFILE_DESCRIPTION,
+        annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True),
+    )
+    async def get_parcel_profile(pin: str, sections: list[ProfileSection] | None = None
+                                 ) -> Annotated[CallToolResult, Envelope]:
+        """One lot's Profile by PIN."""
+        tok = get_access_token()
+        uid = tok.subject if tok else ""
+        return await _run_tool(
+            "get_parcel_profile",
+            lambda t: profile.get_parcel_profile(pin, list(sections) if sections else None, user_id=uid, ticket=t),
+            cost=lambda: (profile.estimate_units(pin), 0), summary=profile.summary_text)
+
+    @server.tool(
+        name="search_code",
+        title="Search the Chicago Municipal Code",
+        description=SEARCH_CODE_DESCRIPTION,
+        annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
+    )
+    async def search_code(query: str, title: str | None = None, limit: int = 3) -> Annotated[CallToolResult, Envelope]:
+        """Search the Municipal Code text."""
+        return await _run_tool("search_code", lambda _t: code.search_code(query, title, limit),
+                               summary=code.summary_text)
+
+    @server.tool(
+        name="get_code_section",
+        title="Get a Chicago Municipal Code section",
+        description=CODE_SECTION_DESCRIPTION,
+        annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
+    )
+    async def get_code_section(section_id: str, start: int = 0) -> Annotated[CallToolResult, Envelope]:
+        """One Municipal Code section by number."""
+        return await _run_tool("get_code_section", lambda _t: code.get_code_section(section_id, start),
+                               summary=code.summary_text)
 
     if get_settings().mcp_size_probe:
         @server.tool(
