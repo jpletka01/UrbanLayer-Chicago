@@ -61,6 +61,10 @@ const PAGES: Array<{
   { id: "saved", path: "/saved", settle: 1500 },
   { id: "settings", path: "/settings", settle: 1500 },
   { id: "settings-plan", path: "/settings/plan", settle: 1500 },
+  // The MCP connector's pages (Items 154-158): with MCP_ENABLED off these are the 404 page and the first Settings
+  // section; run the stack with the flag on (and MCP_ALLOWED_USERS=dev) to audit the real pages.
+  { id: "settings-apps", path: "/settings/apps", settle: 1500 },
+  { id: "connect", path: "/connect", settle: 1500 },
   { id: "pricing", path: "/pricing", settle: 1500 },
   { id: "about", path: "/about", settle: 1500 },
   { id: "privacy", path: "/privacy", settle: 1500 },

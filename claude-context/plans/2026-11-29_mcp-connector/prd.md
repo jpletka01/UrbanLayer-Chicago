@@ -377,7 +377,9 @@ Contents: OAuth, CIMD and `find_parcel` only. It runs in production because clau
 
 ### MVP (Jack only)
 
-**Backend half built (2026-11-29, Items 149-153), dark behind `MCP_ENABLED`:** the tools `screen_parcels`, `get_parcel_profile`, `search_code`, `get_code_section` (`backend/connector/screen.py`, `profile.py`, `code.py`, `facts.py`), the limits (`limits.py`; the 60-lots counter in SQLite shared with Deep analysis, `backend/lot_opens.py`, schema v26), the server `instructions` and tool descriptions, and ChatGPT's `_meta["mcp/www_authenticate"]`. Tests: `backend/tests/test_mcp_tools.py`. The account pages (Settings → Connected apps, `/connect`, the privacy section) are the sibling MVP PR. Below, **[built]** marks an item this half covers and tests.
+**Backend half built (2026-11-29, Items 149-153), dark behind `MCP_ENABLED`:** the tools `screen_parcels`, `get_parcel_profile`, `search_code`, `get_code_section` (`backend/connector/screen.py`, `profile.py`, `code.py`, `facts.py`), the limits (`limits.py`; the 60-lots counter in SQLite shared with Deep analysis, `backend/lot_opens.py`, schema v26), the server `instructions` and tool descriptions, and ChatGPT's `_meta["mcp/www_authenticate"]`. Tests: `backend/tests/test_mcp_tools.py`. The account pages are the next paragraph. Below, **[built]** marks an item this half covers and tests.
+
+**Built, the account half (2026-11-29, Items 154-158), dark behind `MCP_ENABLED`:** Settings → Connected apps (one row per token family: client from the allowlist, connected, last used, Revoke; `backend/connector/accounts.py`, `GET/DELETE /api/connector/connections`), the `/connect` page (§4's steps and plans, ChatGPT marked untested), and the privacy page's "Connected AI apps" section (§9), in English and Spanish. All three show only while `GET /api/connector` answers (flag on); `/connect` and the Settings section only for the allowlist. The tools and limits are the paragraph above.
 
 **Each of these must be rejected, each with its own test:**
 - **Client metadata:** an unlisted CIMD URL; a redirect during the fetch; a host that resolves to a private address; a document over 32 KB; a `client_id` that doesn't match its URL; a `redirect_uri` not in the document; a loopback redirect from a client other than Claude Code.
@@ -393,7 +395,7 @@ Contents: OAuth, CIMD and `find_parcel` only. It runs in production because clau
 **Plan and account:**
 - A free account is stopped at consent.
 - A lapsed plan gets an `isError` result, with no 401 or 403 and no sign-in loop.
-- After a revoke in Settings, the next call fails.
+- After a revoke in Settings, the next call fails. **Built** (`test_mcp_accounts.py::TestRevokeFromSettings`, Item 154).
 - After account deletion, no token or log row is left.
 
 **Limits:**

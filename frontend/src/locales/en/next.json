@@ -2294,6 +2294,7 @@
       "account": "Account",
       "plan": "Plan and questions",
       "signin": "Sign-in methods",
+      "apps": "Connected apps",
       "preferences": "Preferences",
       "things": "Your things",
       "reports": "Reports you bought",
@@ -2689,5 +2690,71 @@
   },
   "toast": {
     "close": "Close"
+  },
+  "connect": {
+    "crumb": "Connect your AI",
+    "title": "Connect your AI",
+    "lead": "Look up Chicago parcels, zoning and the Municipal Code from your own Claude or ChatGPT conversations.",
+    "urlTitle": "Connector URL",
+    "urlLabel": "The URL to paste",
+    "copy": "Copy",
+    "copied": "Copied",
+    "proOnly": "The connector is part of Pro.",
+    "seePlans": "See plans",
+    "claude": {
+      "title": "Claude",
+      "step1": "In Claude, open Customize, then Connectors.",
+      "step2": "Click Add, then Add custom connector.",
+      "step3": "Name it UrbanLayer and paste the URL above.",
+      "step4": "Keep the options marked Detected, then click Add.",
+      "step5": "Click Connect and approve on UrbanLayer.",
+      "plans": "Claude Free, Pro, Max and Ultra can add custom connectors (Free can add one). On Team and Enterprise, an Owner adds it first.",
+      "help": "Claude's help"
+    },
+    "chatgpt": {
+      "title": "ChatGPT",
+      "untested": "Untested",
+      "step1": "In ChatGPT, open Plugins.",
+      "step2": "Choose Add custom MCP server.",
+      "step3": "Paste the URL above and connect.",
+      "step4": "Approve on UrbanLayer.",
+      "plans": "OpenAI offers custom MCP servers on Business, Enterprise and Edu on the web, and on Pro with read and fetch only. Plus isn't listed, and the mobile app doesn't support them. We haven't tested ChatGPT yet.",
+      "help": "OpenAI's help"
+    },
+    "shares": {
+      "title": "What it shares",
+      "body": "Claude (or ChatGPT) will be able to look up Chicago parcels, zoning and the Municipal Code through UrbanLayer using your Pro plan. The addresses and PINs you ask about are sent to UrbanLayer, and what we return goes into your conversation with Anthropic (or OpenAI), where their privacy policy applies. We don't share your saved lots, notes or chats. We keep a count of calls, not the addresses you ask about. You can disconnect at any time in Settings.",
+      "screening": "Its answers are a screening analysis, not a zoning determination.",
+      "privacy": "Privacy",
+      "manage": "Connected apps"
+    },
+    "apps": {
+      "body": "Apps that can look up parcels through your account. Revoke one and its next call fails.",
+      "empty": "No apps connected.",
+      "howTo": "How to connect",
+      "connected": "Connected {{date}}",
+      "lastUsed": "last used {{date}}",
+      "notUsed": "not used yet",
+      "revoke": "Revoke",
+      "revokeAsk": "Disconnect {{client}}?",
+      "revokeConfirm": "Revoke",
+      "revoked": "{{client}} disconnected.",
+      "failed": "Couldn't load your connected apps.",
+      "revokeFailed": "Couldn't revoke it. Try again."
+    },
+    "privacy": {
+      "title": "Connected AI apps",
+      "intro": "With a Pro plan you can connect your own Claude or ChatGPT to UrbanLayer, so it can look up parcels, zoning and the Municipal Code for you.",
+      "sendLabel": "What you send us.",
+      "send": "The addresses, PINs and code questions your AI asks UrbanLayer for you, and which app is asking. We never receive your conversation itself.",
+      "returnLabel": "What we return to your AI.",
+      "return": "Public-record facts about the parcel and the code text, with their sources. Never your saved lots, notes or chats.",
+      "policyLabel": "Their policy applies.",
+      "policy": "What we return becomes part of your conversation with Anthropic (Claude) or OpenAI (ChatGPT), and their privacy policy governs that conversation.",
+      "logLabel": "What we log.",
+      "log": "One row per call: your account, the app, the tool, whether it worked and how long it took. Not the addresses, PINs or questions. To count distinct parcels for the daily limit we keep a scrambled form of each one under a key that changes daily, deleted after 48 hours. Call rows are kept 90 days and deleted with your account, along with the app's access.",
+      "disconnectLabel": "How to disconnect.",
+      "disconnect": "Revoke an app in Settings → Connected apps; its next call fails. Removing the connector in Claude or ChatGPT also stops it."
+    }
   }
 }

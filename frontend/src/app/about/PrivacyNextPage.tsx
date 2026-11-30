@@ -2,6 +2,7 @@
 // About page (a legal/reference surface, outside the i18n namespaces).
 import type { ReactNode } from "react";
 import { AppFrame } from "../frame/AppFrame";
+import { ConnectorPrivacy } from "../connect/ConnectorPrivacy";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -119,6 +120,8 @@ export default function PrivacyNextPage() {
             </Li>
           </ul>
         </Section>
+
+        <ConnectorPrivacy section={Section} li={Li} />
 
         <Section title="Cookies">
           <P>

@@ -13,6 +13,7 @@ export const PAGES = {
   pricing: lazy(loadPage(() => import("./pricing/PricingNextPage"))),
   about: lazy(loadPage(() => import("./about/AboutNextPage"))),
   privacy: lazy(loadPage(() => import("./about/PrivacyNextPage"))),
+  connect: lazy(loadPage(() => import("./connect/ConnectNextPage"))),
   admin: lazy(loadPage(() => import("./admin/AdminNextPage"))),
   notFound: lazy(loadPage(() => import("./notfound/NotFoundNextPage"))),
 };
