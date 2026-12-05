@@ -32,6 +32,10 @@ from backend.data_health.registry import BY_ID, PORTAL_HOSTS, SourceSpec, sideca
 # No URL or parenthesised comment in the UA: the City GIS server answers 403 to a UA like
 # "name/1 (+https://site)" and 200 to "name/1" (measured 2026-10-21).
 USER_AGENT = "urbanlayer-data-health/1"
+# FCC's geo.fcc.gov is the opposite: 403 + an HTML page to "urbanlayer-data-health/1" (and to an empty UA),
+# 200 to httpx's default (measured 2026-12-05). The app's tract lookup (retrieval/geo.py) sends httpx's default,
+# so the FCC probe sends it too and checks what production actually gets (Sentry PYTHON-FASTAPI-P).
+APP_DEFAULT_USER_AGENT = f"python-httpx/{httpx.__version__}"
 _TIMEOUT = httpx.Timeout(connect=8.0, read=25.0, write=10.0, pool=10.0)
 CONNECT_RETRIES = 3
 
@@ -399,7 +403,10 @@ async def probe_census_geocoder(spec: SourceSpec, ctx: ProbeContext) -> ProbeRes
 
 
 async def probe_fcc_area(spec: SourceSpec, ctx: ProbeContext) -> ProbeResult:
-    body = await ctx.get_json(spec.locator, params={"lat": 41.884, "lon": -87.632, "format": "json"}, what="fcc area")
+    body = await ctx.get_json(
+        spec.locator, params={"lat": 41.884, "lon": -87.632, "format": "json"},
+        headers={"User-Agent": APP_DEFAULT_USER_AGENT}, what="fcc area",
+    )
     fips = ((body or {}).get("results") or [{}])[0].get("block_fips") if isinstance(body, dict) else None
     res = ProbeResult()
     if not fips or not str(fips).startswith("17031"):
