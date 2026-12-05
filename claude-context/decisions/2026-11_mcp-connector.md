@@ -266,3 +266,12 @@
 - **Why not a dialog:** a revoke is undone by connecting again; the typed-word dialog is kept for deleting the account.
 - **Why a day, not a time:** the stamp moves on every tool call; minutes add nothing to "is this still in use".
 - **Revisit if:** people revoke by mistake (then a dialog), or several connections from one client need telling apart (then show the redirect host or the client's surface).
+
+## Item 159: a refresh that loses to a revoke mid-rotation is refused, its new pair revoked (2026-12-05, built)
+
+- **Found by:** the planning session's review of the OAuth code after the MVP merged (Jack asked for it 2026-12-05).
+- **The bug:** `store.rotate_refresh` marks the old refresh token rotated, then inserts the new pair in separate statements on the one shared aiosqlite connection. Another request's statements can run between them, so a family revoke landing there (refresh reuse, Revoke in Settings → Connected apps, account deletion) revoked every row then in the table and missed the new pair, which was then inserted active. The connection survived its own revoke.
+- **Decision:** after inserting the new pair, look for any revoked row in the family; if there is one, revoke the family again and refuse the refresh (`RefreshRefused("revoked")`, `invalid_grant`). Statements are serialized, so a revoke either ran before that check (caught) or runs after the inserts (covers them).
+- **Rejected:** an explicit transaction (`BEGIN IMMEDIATE`): the connection is shared by the whole app, so a transaction here would also wrap other requests' statements; a per-family asyncio lock: one process today, but it fixes only this path, not a revoke from another code path.
+- **Tests:** `test_revoke_between_rotation_and_insert_kills_the_new_pair` (fails without the fix); `test_simultaneous_refreshes` now asserts no active token is left in the family, whichever way the race goes.
+- **Revisit if:** the app moves off one shared connection or one worker; then the rotation should be one transaction.
