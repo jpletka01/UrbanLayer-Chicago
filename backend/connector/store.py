@@ -153,6 +153,16 @@ async def rotate_refresh(refresh_token: str, *, client_id: str, resource: str,
         raise RefreshRefused("reused", reuse=True)
     await _insert_pair(conn, access=access, refresh=refresh, family=row["family"], user_id=row["user_id"],
                        client_id=client_id, scope=row["scope"], resource=row["resource"], auth_method=next_method)
+    # The shared connection lets another request's statements run between the rotation above and these inserts.
+    # A revoke that landed there (reuse, Revoke in Settings, account deletion) missed the new pair, so look
+    # again: a family with any revoked row is dead, and the new pair goes with it. A revoke after this point
+    # covers the new rows anyway, since they are already in the table.
+    cur = await conn.execute("SELECT 1 FROM oauth_tokens WHERE family = ? AND state = 'revoked' LIMIT 1",
+                             (row["family"],))
+    if await cur.fetchone() is not None:
+        await conn.execute("UPDATE oauth_tokens SET state = 'revoked' WHERE family = ?", (row["family"],))
+        await conn.commit()
+        raise RefreshRefused("revoked")
     await conn.commit()
     return IssuedTokens(access, refresh, row["scope"])
 

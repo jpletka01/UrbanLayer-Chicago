@@ -512,11 +512,31 @@ class TestToken:
         results = await asyncio.gather(
             *[store.rotate_refresh(issued.refresh_token, client_id=WEB, resource=RESOURCE) for _ in range(2)],
             return_exceptions=True)
-        # As written in §7: one wins, the other counts as reuse, which revokes the family (the winner's too).
+        # As written in §7: one rotates, the other counts as reuse, which revokes the family (the winner's too).
+        # Depending on the interleaving the winner is told so ("revoked") or gets a pair that is already dead.
         assert sum(isinstance(r, store.RefreshRefused) and r.reuse for r in results) == 1
-        winner = next(r for r in results if isinstance(r, store.IssuedTokens))
-        assert await store.access_token_row(winner.access_token) is None
+        for r in results:
+            if isinstance(r, store.IssuedTokens):
+                assert await store.access_token_row(r.access_token) is None
         assert "refresh_reuse" in caplog.text
+        assert await _active_in_family(issued.refresh_token) == 0
+
+    async def test_revoke_between_rotation_and_insert_kills_the_new_pair(self, mcp_settings, store_db,
+                                                                         monkeypatch):
+        """Revoke in Settings (or reuse, or account deletion) landing while a refresh is mid-rotation must not
+        leave the refresh's new pair alive."""
+        issued = await store.issue_new_family(user_id="dev", client_id=WEB, scope="parcels.read", resource=RESOURCE)
+        real_insert = store._insert_pair
+
+        async def revoke_first(conn, **kw):
+            await store.revoke_user("dev")  # runs after the rotation's UPDATE, before its inserts
+            await real_insert(conn, **kw)
+
+        monkeypatch.setattr(store, "_insert_pair", revoke_first)
+        with pytest.raises(store.RefreshRefused) as exc:
+            await store.rotate_refresh(issued.refresh_token, client_id=WEB, resource=RESOURCE)
+        assert exc.value.reason == "revoked"
+        assert await _active_in_family(issued.refresh_token) == 0
 
     def test_refresh_other_client_refused(self, client):
         t = tokens(client)
@@ -536,6 +556,14 @@ class TestToken:
             return [r[0] for r in await cur.fetchall()]
         hashes = asyncio.run(_rows())
         assert t["access_token"] not in hashes and store.digest(t["access_token"]) in hashes
+
+
+async def _active_in_family(refresh_token: str) -> int:
+    conn = db._get_db()
+    cur = await conn.execute(
+        "SELECT COUNT(*) FROM oauth_tokens WHERE state = 'active' AND family = "
+        "(SELECT family FROM oauth_tokens WHERE token_hash = ?)", (store.digest(refresh_token),))
+    return (await cur.fetchone())[0]
 
 
 async def _age_codes():
