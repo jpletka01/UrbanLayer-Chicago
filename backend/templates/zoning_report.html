@@ -641,7 +641,9 @@ a.glossary-link {
     {% set fu = report.far_utilization %}
     <div class="detail" style="margin-top: 6pt;">
       <strong>{{ t("dev.far_utilization_label") }}</strong>
-      {% if fu.vacant %}
+      {% if fu.unknown %}
+      {{ t("dev.far_unknown_pre", allowed=fu.allowed_sqft|fnum) }}<a href="#glossary-far" class="glossary-link">FAR</a>{{ t("dev.far_unknown_post", far=fu.far) }}
+      {% elif fu.vacant %}
       {{ t("dev.far_vacant_pre", allowed=fu.allowed_sqft|fnum) }}<a href="#glossary-far" class="glossary-link">FAR</a>{{ t("dev.far_vacant_post", far=fu.far) }}
       {% else %}
       {{ t("dev.far_existing_pre", existing=fu.existing_sqft|fnum) }}<strong>{{ t("dev.far_existing_mid", pct=fu.utilization_pct) }}</strong>{{ t("dev.far_existing_post", allowed=fu.allowed_sqft|fnum) }}<a href="#glossary-far" class="glossary-link">FAR</a>{{ t("dev.far_existing_far", far=fu.far) }}{% if fu.unused_sqft > 0 %}{{ t("dev.far_existing_unused", unused=fu.unused_sqft|fnum) }}{% endif %}.

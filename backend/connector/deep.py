@@ -141,15 +141,16 @@ def _vacant_signals() -> set[str]:
 
 def keep(report, *, pin: str) -> dict:
     """What the connector keeps of one ``ReportData`` built with ``rasters=False`` (about 6 KB). Pure."""
-    from backend import deep_analysis
+    from backend import deep_analysis, report_builder
     from backend.data_health import failures
 
     payload = deep_analysis.build_payload(report, pin=pin)
     ctx = report.context
     prop = ctx.property
-    # The report's synthesis reads a missing building area as 0 ("vacant"). For a lot that isn't vacant-land class
-    # that is unknown, not zero: the share used is said as unknown and the "vacant" signals are dropped.
-    bldg_unknown = bool(prop) and prop.bldg_sqft is None and not str(prop.bldg_class or "").startswith("1")
+    # A missing building area on a lot that isn't vacant-land class is unknown, not zero: the report's one rule
+    # (report_builder.bldg_area_unknown, Item 163) already leaves out the 0% and the "vacant" signals; the filter below
+    # stays as a guard so a vacant signal can never reach a client for such a lot.
+    bldg_unknown = report_builder.bldg_area_unknown(prop)
     vacant_signals = _vacant_signals() if bldg_unknown else set()
     env = payload.get("envelope") or {}
     cc = ctx.code_currency or {}

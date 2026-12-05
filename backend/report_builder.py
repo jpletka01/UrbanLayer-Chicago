@@ -802,7 +802,8 @@ async def _fetch_report_data(
     dev_potential = None
     if standards and ctx.property:
         land_sqft = ctx.property.land_sqft or 0
-        bldg_sqft = ctx.property.bldg_sqft or 0
+        # An unknown building area gives no surplus (not the whole envelope): Item 163.
+        bldg_sqft = None if bldg_area_unknown(ctx.property) else (ctx.property.bldg_sqft or 0)
         if land_sqft > 0:
             dev_potential = calculate_development_potential(standards, land_sqft, bldg_sqft)
 
@@ -2123,7 +2124,7 @@ def _synthesize_opportunities_constraints(
                 "category": "incentive",
             })
 
-        if has_oz and prop and (prop.bldg_sqft or 0) == 0:
+        if has_oz and is_vacant_lot(prop):
             opportunities.append({
                 "signal": t("oc.vacant_oz.signal"),
                 "detail": t("oc.vacant_oz.detail"),
@@ -2169,7 +2170,7 @@ def _synthesize_opportunities_constraints(
         })
 
     # --- Development potential ---
-    if prop and (prop.bldg_sqft or 0) == 0 and prop.land_sqft and dev and dev.max_buildable_sqft and dev.development_surplus_sqft and dev.development_surplus_sqft > 0:
+    if is_vacant_lot(prop) and prop.land_sqft and dev and dev.max_buildable_sqft and dev.development_surplus_sqft and dev.development_surplus_sqft > 0:
         opportunities.append({
             "signal": t("oc.vacant_full.signal"),
             "detail": t("oc.vacant_full.detail", land=f"{prop.land_sqft:,}", buildable=f"{dev.max_buildable_sqft:,}"),
@@ -2179,7 +2180,7 @@ def _synthesize_opportunities_constraints(
     # Single source: _compute_far_utilization (runs just before this pass) —
     # the previous inline bldg/max_buildable twin could drift from it.
     fu = report.far_utilization
-    if fu and not fu["vacant"] and fu["utilization_pct"] < 30:
+    if fu and not fu["vacant"] and fu["utilization_pct"] is not None and fu["utilization_pct"] < 30:
         opportunities.append({
             "signal": t("oc.under_improved.signal", pct=fu["utilization_pct"]),
             "detail": t("oc.under_improved.detail", existing=f"{fu['existing_sqft']:,}", pct=fu["utilization_pct"], buildable=f"{fu['allowed_sqft']:,}"),
@@ -2549,6 +2550,20 @@ def _compute_comp_valuation(report: "ReportData") -> dict | None:
     return out
 
 
+def bldg_area_unknown(prop) -> bool:
+    """A building area that is missing on a lot that isn't vacant-land class (Assessor class 1-xx) is UNKNOWN, not 0.
+
+    The one rule the report, the Deep analysis tab and the MCP connector share (Item 163): 1601 N Milwaukee has a
+    two-story building and no floor area on record, and reading that as 0 called it a vacant lot at 0% of its FAR.
+    """
+    return bool(prop) and prop.bldg_sqft is None and not str(prop.bldg_class or "").startswith("1")
+
+
+def is_vacant_lot(prop) -> bool:
+    """No building on record AND the record can be read that way: an area of 0, or none on vacant-land class."""
+    return bool(prop) and not prop.bldg_sqft and not bldg_area_unknown(prop)
+
+
 def _compute_far_utilization(report: "ReportData") -> dict | None:
     """How much of the FAR-allowed floor area the existing structure uses (P1)."""
     prop = report.context.property
@@ -2558,6 +2573,17 @@ def _compute_far_utilization(report: "ReportData") -> dict | None:
     allowed = int(standards.far * prop.land_sqft)
     if allowed <= 0:
         return None
+    if bldg_area_unknown(prop):
+        # A building whose floor area isn't on record: the share it uses is unknown, never 0% (Item 163).
+        return {
+            "existing_sqft": None,
+            "allowed_sqft": allowed,
+            "far": standards.far,
+            "utilization_pct": None,
+            "unused_sqft": None,
+            "vacant": False,
+            "unknown": True,
+        }
     existing = prop.bldg_sqft or 0
     return {
         "existing_sqft": existing,
@@ -2566,6 +2592,7 @@ def _compute_far_utilization(report: "ReportData") -> dict | None:
         "utilization_pct": round(existing / allowed * 100),
         "unused_sqft": max(0, allowed - existing),
         "vacant": existing == 0,
+        "unknown": False,
     }
 
 
