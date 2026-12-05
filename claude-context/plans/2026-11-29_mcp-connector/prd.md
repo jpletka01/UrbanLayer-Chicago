@@ -1,6 +1,6 @@
 # PRD: the UrbanLayer MCP connector (Claude first, ChatGPT tested)
 
-- **Status:** approved for writing 2026-11-29 after two red-team passes (one by Claude, then a correction pass from Codex that Claude checked against the official docs). **Phase 0 is merged dark (PR #286) and untested with real clients (§11); ChatGPT's `private_key_jwt` (Item 148) is merged dark; the MVP's backend half (the four remaining tools, the limits, Items 149-153) is built dark (§11 "MVP").** Decisions: Items 139 and 141-153 in `claude-context/decisions/2026-11_mcp-connector.md`.
+- **Status:** approved for writing 2026-11-29 after two red-team passes (one by Claude, then a correction pass from Codex that Claude checked against the official docs). **As of 2026-12-05: Phase 0 (#286), ChatGPT's `private_key_jwt` (#289, Item 148) and the whole MVP (#290 tools and limits, #291 Connected apps, `/connect` and privacy, #292-#293 fixes, #295 refresh race, Item 159) are merged. The connector runs in production for the allowlist (Jack) only; Claude Code is connected and answers (§11). The other clients in the checklist, the 3-flat test and Phase 2 are open.** Decisions: Items 139, 141-159 in `claude-context/decisions/2026-11_mcp-connector.md`.
 - **Owner's answers (2026-11-29):**
   - UrbanLayer Pro only.
   - Jack is the only user for now; voucher testers are a later decision.
@@ -11,7 +11,7 @@
   - Read-only tools.
   - No model calls on our side; every data path below is deterministic, traced 2026-11-29.
   - A private, allowlisted rollout behind a flag.
-  - Nothing merged without Jack.
+  - Nothing merged without Jack (superseded 2026-11-29: Jack merges any PR that is green and done without being asked, and hears about it after).
 - **Status labels:** **[V]** = checked in the code or in an official doc on 2026-11-29 (sources at the end). **[A]** = assumption, to be checked where noted.
 
 ## 1. Why build this
@@ -349,7 +349,7 @@ These limits matter because **[V] `/api/scorecard`, `/first` and `/api/profile/*
 
 Contents: OAuth, CIMD and `find_parcel` only. It runs in production because claude.ai and ChatGPT call from their own servers and need a public HTTPS URL.
 
-**Built (2026-11-29, `feat/mcp-phase0`, Items 141-147), not merged:**
+**Built (2026-11-29, `feat/mcp-phase0`, Items 141-147), merged as PR #286:**
 - `backend/connector/`: `install(app)` does nothing unless `MCP_ENABLED`; `config.py`, `cimd.py` (restricted fetch), `store.py` (hashed codes and tokens), `oauth.py` (metadata, authorize + consent, token, revoke), `pages.py` (server-rendered sign-in, consent, "part of Pro", "not available" pages), `envelope.py` (§6), `find_parcel.py`, `server.py` (the SDK at `/mcp`).
 - Schema v24 (`oauth_codes`, `oauth_tokens`, `oauth_client_cache`, `mcp_calls`), deleted with the account.
 - CSRF exemptions for `/mcp`, `/oauth/token` and `/oauth/revoke`, added only when the flag is on. nginx `location` blocks for `/mcp`, `/oauth/` and `/.well-known/oauth-`.
@@ -358,13 +358,13 @@ Contents: OAuth, CIMD and `find_parcel` only. It runs in production because clau
 - Not in Phase 0 (MVP): per-user and global call limits (only the per-IP limits on authorize and token are built), Settings → Connected apps (`store.revoke_user` exists), the `/connect` page, the privacy-page section, and `_meta["mcp/www_authenticate"]` for ChatGPT. (The limits and `_meta` are now built: see "MVP" below.)
 - `backend/tests/test_mcp_connector.py`: every §11 rejection and auth behavior that applies to Phase 0, plus boot with the flag off (routes 404, `mcp` never imported) and on.
 
-**Real-client results:** none yet. Jack runs the checklist in `phase0-checklist.md` on production and the table below gets his results.
+**Real-client results:** Claude Code only so far. On 2026-12-05 the planning session, running in Claude Code with the connector added, called `find_parcel` on 1601 N Milwaukee Ave and got `status: multiple`, the three PINs, the `must_say` line and the disclaimer. Jack runs the rest of `phase0-checklist.md` on production and fills in the table.
 
 | Client | client_id URL | Redirect URI | Protocol version | Largest result accepted | Outcome |
 |---|---|---|---|---|---|
 | claude.ai web | | | | | |
 | Claude Desktop | | | | | |
-| Claude Code | | | | | |
+| Claude Code | | | | | Connected; `find_parcel` correct (2026-12-05) |
 | ChatGPT Plus, chat | | | | | |
 | ChatGPT Plus, deep research | | | | | |
 
@@ -441,7 +441,7 @@ It **fails** if the answer:
 ## 12. Related work (separate from this PRD)
 
 All of these are existing issues found during the review. None blocks the MVP unless noted.
-1. **Walk Score caching vs its terms.** Stop the 48 h cache in `walkscore.py`. **Approved by Jack 2026-11-29 as its own small PR.**
+1. **Walk Score caching vs its terms.** **Done:** the cache is gone (PR #285, Item 140, live 2026-11-29). Still open for Jack: copies held elsewhere (the Profile's 30-minute lookup record, the Deep analysis cache, saved chat contexts in `messages.context_json`, stored report PDFs), listed in Item 140.
 2. **Discovery's free-tier leak.** `/search/pins`, `includePins`, `includeMatchIds` and `/parcel` aren't capped by plan, and Pro paging has no offset cap. This blocks any MCP Discovery tool.
 3. **No rate limit on `/api/scorecard`, `/first` or `/api/profile/*`** for anonymous visitors on the site.
 4. **The unit-yield arithmetic string** shows "12.0 → 11" for 11.95.
