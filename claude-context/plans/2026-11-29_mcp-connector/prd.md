@@ -1,6 +1,6 @@
 # PRD: the UrbanLayer MCP connector (Claude first, ChatGPT tested)
 
-- **Status:** approved for writing 2026-11-29 after two red-team passes (one by Claude, then a correction pass from Codex that Claude checked against the official docs). **As of 2026-12-05: Phase 0 (#286), ChatGPT's `private_key_jwt` (#289, Item 148) and the whole MVP (#290 tools and limits, #291 Connected apps, `/connect` and privacy, #292-#293 fixes, #295 refresh race, Item 159) are merged. The connector runs in production for the allowlist (Jack) only; Claude Code is connected and answers (§11). The other clients in the checklist, the 3-flat test and Phase 2 are open.** Decisions: Items 139, 141-159 in `claude-context/decisions/2026-11_mcp-connector.md`.
+- **Status:** approved for writing 2026-11-29 after two red-team passes (one by Claude, then a correction pass from Codex that Claude checked against the official docs). **As of 2026-12-05: Phase 0 (#286), ChatGPT's `private_key_jwt` (#289, Item 148) and the whole MVP (#290 tools and limits, #291 Connected apps, `/connect` and privacy, #292-#293 fixes, #295 refresh race, Item 159) are merged. The connector runs in production for the allowlist (Jack) only; Claude Code is connected and answers (§11). Phase 2's `get_deep_analysis` and `neighborhood_snapshot` are built (Items 160-162, §11 "Phase 2"), not yet tried from a real client. The other clients in the checklist and the 3-flat test are open.** Decisions: Items 139, 141-162 in `claude-context/decisions/2026-11_mcp-connector.md`.
 - **Owner's answers (2026-11-29):**
   - UrbanLayer Pro only.
   - Jack is the only user for now; voucher testers are a later decision.
@@ -111,6 +111,8 @@ Three jobs the connector must do well:
 | `get_parcel_profile` | `pin`, `sections` (default `zoning, lot, overlays`; also `taxes, incentives, area, comps, activity`) | `main._scorecard_payload`, cut down to compact views. **Walk Score is never fetched** on this path (§9) | 1 unit warm, 5 cold. Cold p50 26.8 s, p95 46 s (Item 81) | true |
 | `search_code` | `query`, `title` filter (optional), `limit` ≤ 5 | `retrieval/vector_search.semantic_search`; cross-references listed by id, not expanded (Item 152) | 1 unit. Fast (local embeddings + Qdrant) | false |
 | `get_code_section` | `section_id`, `start` (a long section comes in 11,000-character parts, Item 152) | `get_full_section` + `legislation.currency.amendments_touching` (the `/section` route's `amended_since`) | 1 unit. Fast | false |
+| `get_deep_analysis` (Phase 2) | `pin`, `sections` (default `build, approval`; also `money`, `market`) | The Deep analysis tab's path: `report_builder._fetch_report_data(rasters=False, walkscore=False)` → `deep_analysis.build_payload` + `report_provenance.entries_for_report`. Setbacks, parking, use lists and notes from the AI-read zoning cache are kind `ai_read`, never `code_rule` (Item 161). The calculator's assumptions are not returned (Item 160) | 1 unit warm, 5 cold; counts the lot in the 60 a day; 40 s deadline → `building` | true |
+| `neighborhood_snapshot` (Phase 2) | `address` or `pin` | `neighborhood_domain(include_walkscore=False, address=None)` → the Profile's provenance (`area.*`, `geo.*`, `neighborhood.*`) | 2 units; not counted in the 60 lots | true |
 
 **How the model finds the right tool:**
 - Each description says when to call it ("Call `find_parcel` first for any address") and what it doesn't cover.
@@ -294,12 +296,12 @@ What tipped it: the security-critical parts (atomic codes, the rotation transact
 
 | Limit | Value | Why |
 |---|---|---|
-| Units | lookup, screened row or code call 1; warm Profile 1; cold Profile 5 | A cold Profile makes about 36 Socrata calls plus ArcGIS and Census [V] |
+| Units | lookup, screened row or code call 1; warm Profile or Deep analysis 1; cold Profile or Deep analysis 5; neighborhood snapshot 2 | A cold Profile makes about 36 Socrata calls plus ArcGIS and Census [V] |
 | Per user, at once | 3 calls | Stops parallel fan-out |
 | Per user, per minute | 30 calls | Heavy conversations run about 30 calls in total |
 | Per user, per day | 300 units | Six heavy sessions (about 50 units each) |
 | Per user, per month | 3,000 units | About ten heavy days |
-| Distinct full Profiles | 60 a day per user | Shared with Deep analysis's existing counter (`deep_analysis.py:45`), which moves from memory to SQLite |
+| Distinct full Profiles | 60 a day per user | Shared with Deep analysis's existing counter (`deep_analysis.py:45`), which moves from memory to SQLite. The connector's `get_deep_analysis` counts in it too; `neighborhood_snapshot` doesn't (Item 162) |
 | Screened addresses | 200 a day per user, 10 per call | A 50-row sheet is 5 calls plus 5 Profiles, about 75 units. A 500-row list is Discovery export's job (site only) |
 | Global | 4 cold MCP builds at once | One worker serves the whole site; the 2.98 GB index rules out a second [V] |
 
@@ -435,8 +437,16 @@ It **fails** if the answer:
 ### Phase 2 (after the MVP)
 
 **Pass when:**
-- Deep analysis (using setbacks and parking from the AI-read zoning cache, labeled as AI-read) and `neighborhood_snapshot` are added, under the same envelope and limits.
+- Deep analysis (using setbacks and parking from the AI-read zoning cache, labeled as AI-read) and `neighborhood_snapshot` are added, under the same envelope and limits. **[built 2026-12-05, Items 160-162]**
 - Voucher testers are invited only if Jack decides to. With testers, success is at least 3 of them active in two separate weeks by week 4.
+
+**Built (2026-12-05, Items 160-162), behind `MCP_ENABLED` and the allowlist like every tool (Jack only in production):**
+- **`get_deep_analysis`** (`backend/connector/deep.py`): `pin` + `sections` from `build`, `approval` (default), `money`, `market`. The Deep analysis tab's data path (`_fetch_report_data(rasters=False, walkscore=False)`, `build_payload`, the PDF's provenance), its own 30-minute cache (5 with a failed source), a 40 s deadline → `building` + `retry_after_s`, 5 units cold / 1 warm, one of the 4 global cold-build slots, and the shared 60-lots-a-day counter (a lot already opened today through the Profile, the site's Deep analysis or this tool costs nothing). Pro already covers it (Pro has Deep analysis without limit on the site), so no entitlement is checked or claimed. The calculator's assumptions (build cost, loans, cap rates) are not returned: one `unknown` asks the model to use the user's own numbers. A building area that isn't on record is an unknown, not a "vacant lot" (the shared report synthesis reads it as 0; §12 item 8).
+- **A fifth fact kind, `ai_read`** (Item 161): setbacks, parking, use lists and the zoning notes from the zoning cache, with the section the extraction read and the code text's date, and a `must_say` to say so and quote the section before relying on them. Never `code_rule`. Table-only standards claim none.
+- **`neighborhood_snapshot`** (`backend/connector/neighborhood.py`): `address` or `pin`; `neighborhood_domain(include_walkscore=False, address=None)`; facts from the Profile's provenance (`area.*`, `geo.*`, `neighborhood.*`, Walk Score ids dropped); 2 units; not one of the 60 lots; an approximate point allowed with a warning. No crime or 311 counts (Item 162).
+- **Sizes, measured as Item 151 did** (structured JSON + text) on 1601 N Milwaukee recorded from public sources 2026-12-05 (`backend/tests/fixtures/mcp/deep_kept_1601_milwaukee_2026-12-05.json`, `neighborhood_1601_milwaukee_2026-12-05.json`): default Deep analysis 11,670 characters; `build` 8,235, `approval` 5,450, `money` 4,142, `market` 6,675; all four at once 18,223 (over the cap; not a default, logged when it happens, like the Profile's all-eight); neighborhood snapshot 8,443.
+- **Tests:** `backend/tests/test_mcp_tools.py` `TestDeepAnalysis` (14) and `TestNeighborhood` (5): the AI-read labels and warning, table-only standards, no Walk Score request and no model client on either path, the MCP Socrata token, units cold/warm, one lot shared with `get_parcel_profile`, the 61st lot, the deadline and the cached retry, the shared cold-build slots, unchecked overlays as unknowns, the unknown building area, and the recorded sizes. `test_tools_list` now lists seven tools.
+- **Not yet:** a real-client run of either tool (Jack, from Claude once deployed).
 
 ## 12. Related work (separate from this PRD)
 
@@ -448,6 +458,7 @@ All of these are existing issues found during the review. None blocks the MVP un
 5. **An Address Points error falls back silently** to the geocoder (`approximate`), and a multi-PIN miss is cached for 24 h (`address_points.py:193-210`).
 6. **`semantic_search` returns `[]` on a Qdrant error.**
 7. **`frontend-redesign-vision.md`** described connecting your own AI as a way past the chat limit; it's now Pro-only (Item 139).
+8. **The report's synthesis reads a missing building area as 0.** `_compute_far_utilization` and the "Vacant lot with full development capacity" signal use `bldg_sqft or 0`, so a lot whose building area isn't on record (1601 N Milwaukee: two stories, no floor area) reads as vacant on the site's Deep analysis tab and in the PDF. The connector guards it (Item 160); the site needs its own fix.
 
 ## 13. Measurement
 

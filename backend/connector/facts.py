@@ -66,6 +66,10 @@ def _is_code_rule(entry: dict) -> bool:
         entry.get("kind") == "code_text" or entry.get("method_key") in ("code_table", "published_text"))
 
 
+# A figure the provenance carries as a bare number, with the words that give it its unit.
+_UNIT_WORDS = {"zoning.tod_benefits": "Transit-served: required parking can be cut by up to {}%."}
+
+
 def fact_from_entry(fact_id: str, entry: dict, *, arithmetic: str | None = None, caveat: str | None = None) -> Fact:
     confidence = entry.get("confidence") or "standard"
     reasons = ", ".join(entry.get("confidence_reasons") or []) or None
@@ -73,6 +77,8 @@ def fact_from_entry(fact_id: str, entry: dict, *, arithmetic: str | None = None,
         return Fact(kind="unknown", id=fact_id,
                     reason=f"withheld: too little evidence to state ({reasons or 'low confidence'})")
     note = entry.get("note")
+    if fact_id in _UNIT_WORDS and isinstance(entry.get("value"), (int, float)) and not note:
+        note = _UNIT_WORDS[fact_id].format(entry["value"])
     parts = [p for p in (caveat or note, f"low confidence ({reasons})" if confidence == "low" else None) if p]
     common = dict(id=fact_id, value=entry.get("value"), source_id=entry.get("source_id"), as_of=entry.get("as_of"),
                   caveat="; ".join(parts) or None)

@@ -695,12 +695,15 @@ async def _fetch_report_data(
     confidence: str | None = None,
     language: str = "en",
     rasters: bool = True,
+    walkscore: bool = True,
 ) -> "ReportData":
     """Fetch all data for a v2 development feasibility report.
 
     ``rasters=False`` (the Deep analysis tab, Item 124) skips everything only the PDF draws: the Mapbox static
     basemaps, the overlay and zoning map polygons, every matplotlib raster and the bulk-standards text search.
     The data and the deterministic synthesis are identical either way.
+
+    ``walkscore=False`` (the MCP connector's Deep analysis, PRD §9) never asks Walk Score.
 
     ``pin``/``confidence`` come from _resolve_location: ``pin`` keys the property
     domain by parcel identity; ``confidence`` drives the INV-5 disclosure on the
@@ -725,7 +728,7 @@ async def _fetch_report_data(
     settings = get_settings()
 
     # Step 1: Base scorecard data
-    base = await _fetch_scorecard_data(resolved_lat, resolved_lon, resolved_address, pin=pin)
+    base = await _fetch_scorecard_data(resolved_lat, resolved_lon, resolved_address, pin=pin, walkscore=walkscore)
     ctx = base["context"]
     ctx.parcel_pin = pin
     ctx.parcel_resolution = confidence if confidence in ("authoritative", "approximate") else None

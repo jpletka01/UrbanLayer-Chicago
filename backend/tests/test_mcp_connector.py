@@ -641,8 +641,8 @@ class TestResourceServer:
         r = rpc(client, "tools/list", token=t["access_token"])
         assert r.status_code == 200, r.text
         tools = {x["name"]: x for x in r.json()["result"]["tools"]}
-        assert sorted(tools) == ["find_parcel", "get_code_section", "get_parcel_profile", "screen_parcels",
-                                 "search_code"]
+        assert sorted(tools) == ["find_parcel", "get_code_section", "get_deep_analysis", "get_parcel_profile",
+                                 "neighborhood_snapshot", "screen_parcels", "search_code"]
         for name, tool in tools.items():
             ann = tool["annotations"]
             assert ann["readOnlyHint"] is True, name

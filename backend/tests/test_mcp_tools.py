@@ -645,3 +645,355 @@ class TestLotOpens:
         with TestClient(a):
             pass
         assert "prune failed" not in caplog.text and "Database not initialized" not in caplog.text
+
+
+# --- get_deep_analysis (Phase 2, Items 160-161) ----------------------------------------------------------------
+
+FIXTURES = REPO / "backend/tests/fixtures/mcp"
+
+
+def _deep_report(*, table_only: bool = False, **reg):
+    """A Deep analysis report for 1601 N Milwaukee: B3-2 standards from the committed zoning cache (AI-read
+    setbacks and notes), or the Title 17 table only. Built by hand: the real path is mocked below."""
+    from backend.models import (ContextObject, DevelopmentPotential, PropertySummary, RegulatorySummary, ReportData,
+                                SaleRecord, WardInfo, ZoningSummary)
+    from backend.models import NeighborhoodSummary as NS
+    from backend.report_builder import _compute_approval_pathway
+    from backend.zoning_cache import get_cached_zoning_standards
+    from backend.zoning_extract import standards_from_definitions
+
+    std = standards_from_definitions("B3-2") if table_only else get_cached_zoning_standards("B3-2")
+    w, d = 0.00012, 0.00045
+    outline = {"type": "Polygon", "coordinates": [[[-87.6773, 41.9103], [-87.6773 + w, 41.9103],
+                                                   [-87.6773 + w, 41.9103 + d], [-87.6773, 41.9103 + d],
+                                                   [-87.6773, 41.9103]]]}
+    prop = PropertySummary(pin14=PIN, land_sqft=11951, land_sqft_source="geometry", bldg_sqft=4800,
+                           parcel_geometry=outline, assessed_value=60000, estimated_annual_tax=21000,
+                           sales_history=[SaleRecord(date="2019-06-01", price=1_250_000, deed_type="Warranty")])
+    ctx = ContextObject(
+        community_area=24, community_area_name="West Town", resolved_address="1601 N Milwaukee Ave",
+        parcel_pin=PIN, parcel_resolution="authoritative", parcel_zoning=ZoningSummary(zone_class="B3-2"),
+        property=prop, regulatory=RegulatorySummary(**reg), neighborhood=NS(ward=WardInfo(ward=1, alderman="A. Person")),
+    )
+    report = ReportData(address="1601 N Milwaukee Ave", lat=41.9103, lon=-87.6773, context=ctx, zoning_standards=std,
+                        development_potential=DevelopmentPotential(max_buildable_sqft=26292,
+                                                                   development_surplus_sqft=21492),
+                        resolved_pin=PIN, resolved_confidence="authoritative",
+                        adjacent_zoning={"north": "B3-2", "east": "RS-3", "south": None},
+                        far_utilization={"existing_sqft": 4800, "allowed_sqft": 26292, "far": 2.2,
+                                         "utilization_pct": 18, "unused_sqft": 21492, "vacant": False},
+                        opportunities=[{"signal": "Underbuilt for its district", "detail": "18% of the FAR is used.",
+                                        "category": "zoning"}],
+                        constraints=[{"signal": "Landmark district", "detail": "Exterior changes need review.",
+                                      "category": "regulatory"}],
+                        estimated_land_value={"low": 1_195_100, "high": 1_673_140, "low_per_sqft": 100,
+                                              "high_per_sqft": 140, "sample_size": 4})
+    report.approval_pathway = _compute_approval_pathway(report)
+    return report
+
+
+@pytest.fixture
+def deep_path(monkeypatch, resolution):
+    """The Deep analysis data path, mocked at ``_fetch_report_data``; records each call's switches and token.
+    A model client reached anywhere fails the test."""
+    from backend import report_builder
+    from backend.connector import deep
+    from backend.retrieval.socrata import MCP_APP_TOKEN
+
+    deep.clear_state()
+    seen = {"calls": [], "delay": 0.0, "report": _deep_report, "raise": None}
+
+    async def fake_fetch(lat, lon, address, **kw):
+        seen["calls"].append({**kw, "token": MCP_APP_TOKEN.get()})
+        if seen["delay"]:
+            await asyncio.sleep(seen["delay"])
+        if seen["raise"]:
+            raise seen["raise"]
+        return seen["report"](), None, None
+
+    def no_model(*a, **k):
+        raise AssertionError("the connector's Deep analysis reached a model client")
+
+    monkeypatch.setattr(report_builder, "_fetch_report_data", fake_fetch)
+    from backend import llm
+    monkeypatch.setattr(llm, "tracked_create", no_model)
+    monkeypatch.setattr(llm, "tracked_stream", no_model)
+    yield seen
+    deep.clear_state()
+
+
+class TestDeepAnalysis:
+    def test_default_sections(self, client, deep_path):
+        t = tokens(client)
+        r = _result(call_tool(client, t["access_token"], "get_deep_analysis", {"pin": PIN}))
+        env = r["structuredContent"]
+        assert env["status"] == "ok" and env["identity"]["pin"] == PIN and env["sections"] == ["build", "approval"]
+        facts = {f["id"]: f for f in env["facts"]}
+        # AI-read, never a code rule (Item 161), with the section the extraction read.
+        sb = facts["zoning.setbacks"]
+        assert sb["kind"] == "ai_read" and sb["section"] == "17-3-0400" and sb["value"]["rear_ft"] == 30
+        assert facts["zoning.notes"]["kind"] == "ai_read" and len(facts["zoning.notes"]["value"]) <= deep_mod().NOTES_MAX
+        assert facts["zoning.parking"]["kind"] == "unknown"  # the cache has no parking for B3-2
+        assert not [f for f in env["facts"] if f["kind"] == "code_rule" and f["id"].startswith(
+            ("zoning.setbacks", "zoning.parking", "zoning.notes", "zoning.permitted", "zoning.special"))]
+        ai = next(w for w in env["warnings"] if w["code"] == "ai_read")
+        assert "read from the code text by AI" in ai["must_say"] and "§17-3-0400" in ai["must_say"]
+        assert facts["zoning.far"]["kind"] == "code_rule" and facts["zoning.far"]["section"] == "17-3-0403-A"
+        assert facts["zoning.unit_yield"]["arithmetic"].endswith("= 11.95 → 11")
+        assert facts["deep.max_floor_area"]["arithmetic"] == "FAR 2.2 × 11,951 sq ft lot = 26,292 sq ft"
+        assert facts["deep.floor_area_used"]["value"] == 18
+        assert facts["deep.buildable_footprint"]["kind"] == "calculation"
+        assert "AI-read setbacks" in facts["deep.buildable_footprint"]["caveat"]
+        assert facts["deep.adjacent_zoning"]["value"] == {"north": "B3-2", "east": "RS-3"}
+        path = facts["deep.approval_pathway"]
+        assert path["kind"] == "calculation" and "not a City determination" in path["caveat"]
+        assert facts["deep.for"]["value"][0]["signal"] == "Underbuilt for its district"
+        assert facts["deep.against"]["kind"] == "calculation"
+        assert facts["neighborhood.ward"]["value"] == 1 and facts["deep.planned_development"]["value"] is False
+        assert {f"deep.check.{k}" for k in ("title", "survey", "utilities", "soil")} <= set(facts)
+        assert all(facts[f"deep.check.{k}"]["kind"] == "unknown" for k in ("title", "soil"))
+        assert facts["section.money"]["kind"] == "unknown" and "deep.last_sale" not in facts
+        assert facts["building_code"]["kind"] == "unknown"
+        assert any(s.get("section") == "17-3-0400" for s in env["sources"])
+        assert all(s["url"].startswith("https://") for s in env["sources"])
+        assert env["view_on_urbanlayer"] == f"{ORIGIN}/scorecard?pin={PIN}&utm_source=mcp"
+        assert "AI reading" in r["content"][0]["text"]
+
+    def test_no_walk_score_no_model_and_mcp_token(self, client, deep_path):
+        t = tokens(client)
+        env = _structured(call_tool(client, t["access_token"], "get_deep_analysis",
+                                    {"pin": PIN, "sections": ["build", "approval", "money", "market"]}))
+        call = deep_path["calls"][0]
+        assert call["walkscore"] is False and call["rasters"] is False and call["language"] == "en"
+        assert call["token"] == "mcp-token"
+        assert "walkscore" not in json.dumps(env).lower()
+
+    def test_table_only_standards_claim_no_ai_reading(self, client, deep_path):
+        deep_path["report"] = lambda: _deep_report(table_only=True)
+        t = tokens(client)
+        env = _structured(call_tool(client, t["access_token"], "get_deep_analysis", {"pin": PIN}))
+        facts = {f["id"]: f for f in env["facts"]}
+        assert not [f for f in env["facts"] if f["kind"] == "ai_read"]
+        assert facts["zoning.setbacks"]["kind"] == "unknown" and "deep.buildable_footprint" not in facts
+        assert not any(w["code"] == "ai_read" for w in env["warnings"])
+
+    def test_money_and_market(self, client, deep_path):
+        t = tokens(client)
+        env = _structured(call_tool(client, t["access_token"], "get_deep_analysis",
+                                    {"pin": PIN, "sections": ["money", "market"]}))
+        facts = {f["id"]: f for f in env["facts"]}
+        assert facts["deep.last_sale"] == {**facts["deep.last_sale"], "kind": "record",
+                                           "value": {"price": 1_250_000, "date": "2019-06-01"}}
+        lv = facts["deep.land_value"]
+        assert lv["kind"] == "calculation" and lv["value"] == {"low": 1_195_100, "high": 1_673_140}
+        assert "4 vacant-land sales" in lv["arithmetic"]
+        costs = facts["deep.costs"]
+        assert costs["kind"] == "unknown" and "own numbers" in costs["reason"]
+        dump = json.dumps(env)
+        assert "build_cost" not in dump and "cap_rate" not in dump  # the calculator's assumptions never ride along
+        assert facts["section.build"]["kind"] == "unknown" and "zoning.setbacks" not in facts
+
+    def test_unknown_building_area_is_not_vacant(self, client, deep_path):
+        """The report's synthesis reads a missing building area as 0 ("vacant lot"); the connector says unknown and
+        drops the vacant signal for a lot that isn't vacant-land class (1601 N Milwaukee has two stories)."""
+        from backend import report_i18n
+
+        vacant = report_i18n.make_translator("en")("oc.vacant_full.signal")
+
+        def report():
+            r = _deep_report()
+            r.context.property.bldg_sqft = None
+            r.context.property.bldg_class = "5-17"
+            r.opportunities.append({"signal": vacant, "detail": "no existing structure", "category": "zoning"})
+            return r
+        deep_path["report"] = report
+        t = tokens(client)
+        env = _structured(call_tool(client, t["access_token"], "get_deep_analysis", {"pin": PIN}))
+        facts = {f["id"]: f for f in env["facts"]}
+        assert facts["deep.floor_area_used"]["kind"] == "unknown"
+        assert vacant not in json.dumps(env)
+
+    def test_unchecked_overlays_are_unknown_not_false(self, client, deep_path):
+        deep_path["report"] = lambda: _deep_report(unchecked_overlays=["planned_development", "landmark_building"])
+        t = tokens(client)
+        env = _structured(call_tool(client, t["access_token"], "get_deep_analysis", {"pin": PIN}))
+        facts = {f["id"]: f for f in env["facts"]}
+        assert facts["deep.planned_development"]["kind"] == "unknown" and facts["deep.landmark"]["kind"] == "unknown"
+
+    def test_refuses_an_address_and_unknown_sections(self, client, deep_path):
+        t = tokens(client)
+        r = _result(call_tool(client, t["access_token"], "get_deep_analysis", {"pin": "1601 N Milwaukee Ave"}))
+        assert r["isError"] is True and "find_parcel" in r["content"][0]["text"]
+        r = _result(call_tool(client, t["access_token"], "get_deep_analysis", {"pin": PIN, "sections": ["costs"]}))
+        assert r["isError"] is True
+        assert deep_path["calls"] == []
+
+    def test_cold_then_warm_units_and_one_lot_with_the_profile(self, client, deep_path, scorecard):
+        t = tokens(client)
+        _structured(call_tool(client, t["access_token"], "get_deep_analysis", {"pin": PIN}))
+        _structured(call_tool(client, t["access_token"], "get_deep_analysis", {"pin": PIN, "sections": ["money"]}))
+        _structured(call_tool(client, t["access_token"], "get_parcel_profile", {"pin": PIN}))
+        assert len(deep_path["calls"]) == 1
+        assert [r["units"] for r in _rows("SELECT units FROM mcp_calls ORDER BY id")] == [5, 1, 5]
+        assert len(_rows("SELECT * FROM lot_opens")) == 1  # the same lot on both tools is one of the 60
+
+    def test_sixty_first_lot_refused(self, client, deep_path):
+        async def fill():
+            for i in range(lot_opens.LOTS_PER_DAY):
+                assert await lot_opens.open_lot("dev", f"17{i:08d}0000")
+        asyncio.run(fill())
+        t = tokens(client)
+        r = _result(call_tool(client, t["access_token"], "get_deep_analysis", {"pin": PIN}))
+        assert r["isError"] is True and "60 different lots" in r["content"][0]["text"]
+        assert deep_path["calls"] == []
+
+    def test_past_deadline_building_then_cached(self, client, deep_path, monkeypatch):
+        from backend.connector import deep
+
+        assert deep.DEADLINE_S <= 40
+        monkeypatch.setattr(deep, "DEADLINE_S", 0.2)
+        deep_path["delay"] = 0.6
+        t = tokens(client)
+        env = _structured(call_tool(client, t["access_token"], "get_deep_analysis", {"pin": PIN}))
+        assert env["status"] == "building" and env["retry_after_s"] == deep.RETRY_AFTER_S
+        assert not [f for f in env["facts"] if f["kind"] != "unknown"]
+        time.sleep(0.8)
+        assert _structured(call_tool(client, t["access_token"], "get_deep_analysis", {"pin": PIN}))["status"] == "ok"
+        assert len(deep_path["calls"]) == 1
+        assert [(r["status"], r["units"]) for r in _rows("SELECT status, units FROM mcp_calls ORDER BY id")] == [
+            ("building", 5), ("ok", 1)]
+
+    def test_cold_build_slots_shared_with_profiles(self, client, deep_path):
+        for _ in range(limits.COLD_BUILDS):
+            assert limits.take_cold_slot()
+        t = tokens(client)
+        r = _result(call_tool(client, t["access_token"], "get_deep_analysis", {"pin": PIN}))
+        assert r["isError"] is True and "Try again in a minute" in r["content"][0]["text"]
+        assert deep_path["calls"] == []
+
+    def test_not_found(self, client, deep_path):
+        deep_path["raise"] = HTTPException(status_code=404, detail="PIN not found")
+        t = tokens(client)
+        assert _structured(call_tool(client, t["access_token"], "get_deep_analysis", {"pin": PIN}))["status"] == \
+            "not_found"
+
+    def test_report_path_threads_the_walk_score_switch(self, monkeypatch):
+        from backend import main, report_builder
+
+        seen = {}
+
+        async def fake_scorecard(*a, walkscore=True, **kw):
+            seen["walkscore"] = walkscore
+            raise StopAsyncIteration
+        monkeypatch.setattr(main, "_fetch_scorecard_data", fake_scorecard)
+        with pytest.raises(StopAsyncIteration):
+            asyncio.run(report_builder._fetch_report_data(41.9, -87.67, "x", pin=PIN, rasters=False, walkscore=False))
+        assert seen["walkscore"] is False
+
+    def test_recorded_1601_milwaukee_sizes(self):
+        """PRD §6: default results ≤ 16k characters, measured as Item 151 did (structured JSON + text) on the
+        connector's own kept copy of 1601 N Milwaukee, recorded from public sources 2026-12-05."""
+        from backend.connector import deep
+
+        kept = json.loads((FIXTURES / "deep_kept_1601_milwaukee_2026-12-05.json").read_text())
+        sizes = {}
+        for secs in (list(deep.DEFAULT_SECTIONS), *[[s] for s in deep.SECTIONS], ["money", "market"]):
+            env = deep.envelope_for(kept, secs)
+            sizes[",".join(secs)] = env.size(deep.summary_text(env))
+        assert all(v < MAX_CHARS for v in sizes.values()), sizes
+
+
+def deep_mod():
+    from backend.connector import deep
+    return deep
+
+
+# --- neighborhood_snapshot (Phase 2, Item 162) -----------------------------------------------------------------
+
+
+def _neighborhood_summary(**over):
+    from backend.models import CensusTractDemographics, DivvyAccess, NeighborhoodSummary, TransitAccess, WardInfo
+
+    tract = CensusTractDemographics(
+        tract_fips="17031241600", tract_name="Census Tract 2416", acs_period="2020–2024", acs_release="acs2024_5yr",
+        census_reporter_url="https://censusreporter.org/profiles/14000US17031241600",
+        population=4200, median_household_income=118000, vacancy_rate=6.1, owner_occupied_pct=38.0,
+        moe={"population": 410, "median_household_income": 14000, "vacancy_rate": 3.9, "owner_occupied_pct": 6.0},
+        cv={"population": 0.06, "median_household_income": 0.07, "vacancy_rate": 0.39, "owner_occupied_pct": 0.1})
+    data = dict(census_tract=tract, ward=WardInfo(ward=1, alderman="A. Person"),
+                transit=TransitAccess(nearest_cta_rail="Damen (Blue)", cta_rail_distance_mi=0.2),
+                divvy=DivvyAccess(nearest_station="Milwaukee & Wood", distance_mi=0.1, stations_within_radius=4,
+                                  radius_mi=0.5))
+    data.update(over)
+    return NeighborhoodSummary(**data)
+
+
+@pytest.fixture
+def area(monkeypatch, resolution):
+    from backend.retrieval import neighborhood as nb
+    from backend.retrieval.socrata import MCP_APP_TOKEN
+
+    seen = {"calls": [], "summary": _neighborhood_summary, "resolution": resolution}
+
+    async def fake_domain(lat, lon, **kw):
+        seen["calls"].append({**kw, "token": MCP_APP_TOKEN.get()})
+        return seen["summary"]()
+
+    monkeypatch.setattr(nb, "neighborhood_domain", fake_domain)
+    return seen
+
+
+class TestNeighborhood:
+    def test_snapshot(self, client, area):
+        t = tokens(client)
+        r = _result(call_tool(client, t["access_token"], "neighborhood_snapshot", {"address": "1601 N Milwaukee Ave"}))
+        env = r["structuredContent"]
+        call = area["calls"][0]
+        assert call["include_walkscore"] is False and call["address"] is None and call["token"] == "mcp-token"
+        assert call["community_area"] == 24
+        facts = {f["id"]: f for f in env["facts"]}
+        assert facts["geo.community_area"]["value"] == "West Town"
+        assert facts["neighborhood.ward"]["kind"] == "record" and facts["neighborhood.ward"]["value"] == 1
+        assert facts["neighborhood.transit"]["value"] == "Damen (Blue)"
+        assert facts["area.tract.median_household_income"]["value"] == 118000
+        assert facts["parcel.zoning"]["kind"] == "unknown" and "get_parcel_profile" in facts["parcel.zoning"]["reason"]
+        codes = {w["code"] for w in env["warnings"]}
+        assert "survey_estimates" in codes
+        # The high-CV vacancy rate is treated as the Profile treats it (withheld or captioned), never plain.
+        vac = facts.get("area.tract.vacancy_rate")
+        assert vac is None or vac["kind"] == "unknown" or "low confidence" in (vac.get("caveat") or "")
+        assert "walkscore" not in json.dumps(env).lower()
+        assert "West Town" in r["content"][0]["text"]
+        assert _rows("SELECT units, tool FROM mcp_calls") == [{"units": 2, "tool": "neighborhood_snapshot"}]
+        assert _rows("SELECT * FROM lot_opens") == []  # area figures: not one of the 60 lots
+
+    def test_by_pin_and_failed_source(self, client, area):
+        area["summary"] = lambda: _neighborhood_summary(data_gaps=["traffic counts couldn't be checked"])
+        t = tokens(client)
+        env = _structured(call_tool(client, t["access_token"], "neighborhood_snapshot", {"pin": PIN}))
+        assert env["status"] == "partial" and env["identity"]["pin"] == PIN
+        assert "traffic counts" in next(w for w in env["warnings"] if w["code"] == "unchecked")["must_say"]
+
+    def test_approximate_point(self, client, area):
+        area["resolution"]["rl"] = {"pin": None, "confidence": "approximate", "method": "geocode_nearest"}
+        t = tokens(client)
+        env = _structured(call_tool(client, t["access_token"], "neighborhood_snapshot",
+                                    {"address": "1600 N Milwaukee Ave"}))
+        assert env["status"] == "approximate" and env["identity"]["pin"] is None and area["calls"]
+        assert "geocoder's point" in next(w for w in env["warnings"] if w["code"] == "approximate")["must_say"]
+
+    def test_bad_input(self, client, area):
+        t = tokens(client)
+        r = _result(call_tool(client, t["access_token"], "neighborhood_snapshot",
+                              {"address": "1601 N Milwaukee Ave", "pin": PIN}))
+        assert r["isError"] is True and area["calls"] == []
+        assert _rows("SELECT status, units FROM mcp_calls") == [{"status": "bad_input", "units": 0}]
+
+    def test_recorded_1601_milwaukee_size(self):
+        from backend.connector import neighborhood
+
+        rec = json.loads((FIXTURES / "neighborhood_1601_milwaukee_2026-12-05.json").read_text())
+        env = neighborhood.envelope_for(rec["entries"], data_gaps=rec["data_gaps"], approximate=False, pin=PIN,
+                                        address="1601 N Milwaukee Ave")
+        assert env.size(neighborhood.summary_text(env)) < MAX_CHARS
+        assert not [k for k in rec["entries"] if "walkscore" in k]
