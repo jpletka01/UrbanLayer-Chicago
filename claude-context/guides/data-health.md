@@ -77,6 +77,7 @@ A fourth, `chi.nof_small` (stale since 2026-02-02, decision data-health-baseline
 ## Gotchas
 
 - **The City GIS server answers 403 to a User-Agent that contains a URL or parentheses** (`name/1 (+https://site)`), and 200 to `name/1`. The checker sends `urbanlayer-data-health/1`.
+- **FCC's `geo.fcc.gov` is the opposite (measured 2026-12-05): 403 plus an HTML page to `urbanlayer-data-health/1` and to an empty UA, 200 to httpx's default.** The app's tract lookup (`retrieval/geo.py`) sends httpx's default, so `probe_fcc_area` sends that too (`probes.APP_DEFAULT_USER_AGENT`) and checks what production actually gets. Before this, the checker alarmed `fed.fcc.area` "broken" (Sentry PYTHON-FASTAPI-P) while live Profiles resolved tracts fine. A probe should ask a source the way the app asks it.
 - **Error text must not carry a query string**: Walk Score's key travels in one, and an httpx error message quotes the URL. `probes._clean` strips them.
 - **A probe that cannot run here** (no ptaxsim.db, no Discovery index, no Walk Score key) reports `unknown: not probed here`, never `ok`. A dev checkout therefore shows a few unknowns that production does not.
 - **The local Discovery index is old** (built 2026-07-07), so the dry run on a dev machine alarms `internal.discovery_index`. Production rebuilds it monthly.

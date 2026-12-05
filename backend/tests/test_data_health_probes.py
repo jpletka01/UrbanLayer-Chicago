@@ -347,6 +347,25 @@ def test_the_default_client_retries_connection_errors():
         asyncio.run(client.aclose())
 
 
+def test_fcc_probe_sends_the_apps_user_agent_not_the_checkers():
+    """FCC answers 403 + an HTML page to ``urbanlayer-data-health/1`` and 200 to httpx's default UA, which is
+    what the app's own tract lookup (``retrieval/geo.py``) sends. The probe must ask the way the app asks, or
+    it alarms "broken" while production resolves tracts fine (Sentry PYTHON-FASTAPI-P, 2026-12-05)."""
+    seen: list[str] = []
+
+    def handle(req: httpx.Request) -> httpx.Response:
+        ua = req.headers.get("user-agent", "")
+        seen.append(ua)
+        if ua.startswith("urbanlayer-data-health"):
+            return httpx.Response(403, text="<html>Access Denied</html>", headers={"content-type": "text/html"})
+        return httpx.Response(200, json={"results": [{"block_fips": "170318391001041"}]})
+
+    res, n = _run(BY_ID["fed.fcc.area"], handle)
+    assert n == 1 and res.error is None, res.error
+    assert seen == [probes.APP_DEFAULT_USER_AGENT]
+    assert probes.APP_DEFAULT_USER_AGENT == httpx.AsyncClient().headers["user-agent"]  # what geo.py's client sends
+
+
 # --- is the monthly amendment review being done? (WS1 M7) -----------------------------------------------
 
 def _clerk_rows(*rows):
