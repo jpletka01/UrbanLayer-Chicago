@@ -1,7 +1,7 @@
 """The result envelope every connector tool returns (PRD §6).
 
 An outside model gets none of our 40 chat prompt rules, so each result carries its own: facts labeled by kind
-(record, code rule, calculation, unknown), a ``must_say`` line for each warning, real source URLs, and the
+(record, code rule, calculation, AI reading, unknown), a ``must_say`` line for each warning, real source URLs, and the
 disclaimer. Pydantic only; no ``mcp`` import, so it is testable with the flag off.
 """
 
@@ -32,7 +32,8 @@ class Identity(BaseModel):
 
 class Fact(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    kind: Literal["record", "code_rule", "calculation", "unknown"]
+    # ai_read: read from the code text by a model offline (the zoning cache), not checked by a person (Item 161).
+    kind: Literal["record", "code_rule", "calculation", "ai_read", "unknown"]
     id: str
     value: Any = None
     source_id: str | None = None
