@@ -330,3 +330,23 @@
 - **Alternatives:** a community-area input instead of a point (the tract, transit and traffic need a point); counting it among the 60 lots (it opens no parcel's data); 1 unit (it is several requests more than a lookup).
 - **Evidence:** 1601 N Milwaukee recorded 2026-12-05 (`neighborhood_1601_milwaukee_2026-12-05.json`, 26 entries, no source failed): 8,443 characters. `TestNeighborhood` (5 tests: the switch and `address=None` reach the domain, the MCP Socrata token, 2 units, no `lot_opens` row, a failed source is `partial`, an approximate point).
 - **Revisit if:** Jack asks the connector crime or 311 questions (add a `safety` section from `crime_by_community_area`), or the tract figures prove too long in use.
+
+## Item 163: a building with no floor area on record is "unknown", never a vacant lot, on the site too (2026-12-05, built)
+
+- **Decision:** one rule, `report_builder.bldg_area_unknown(prop)`: a missing building area (`bldg_sqft is None`) on a lot that isn't vacant-land class (Assessor class not starting with `1`, or no class at all) is **unknown**. `is_vacant_lot(prop)` is its partner: no building area and the record can be read that way (an area of 0, or none on vacant-land class). The report's synthesis, the Deep analysis tab's payload, the PDF and the MCP connector all use it:
+  - `_compute_far_utilization` returns the allowance with `unknown: true` and `existing_sqft`, `utilization_pct`, `unused_sqft` all `None` (`vacant: false`), instead of 0%.
+  - `calculate_development_potential(bldg_sqft=None)` gives a `development_surplus_sqft` of `None`, not the whole envelope; the PDF's "Development surplus" lines need a number, so they drop out.
+  - The "Vacant lot with full development capacity" and the vacant Opportunity Zone signals fire only on `is_vacant_lot`; the under-improved signal skips an unknown share.
+  - The PDF's "FAR utilization" line says the building's floor area isn't on record, so the share it uses is unknown (`dev.far_unknown_pre/post`, en + es-MX).
+  - The connector (`connector/deep.py`) calls the same function, so the site and the connector can't disagree; its filter of the two vacant signals stays as a guard.
+- **Resolves:** PRD §12 item 8, found while building Item 160.
+- **Alternatives:**
+  - Return `None` for the FAR utilization when the area is unknown (the connector's way). The PDF would then drop the line without saying why; with `unknown: true` it says the floor area is missing and still gives the allowance.
+  - Read the building as present from `stories` or the footprint and estimate an area. That is a fill; filling gaps needs a measured source (Jack's rule), and the Profile already labels footprint-derived areas as estimates. Out of scope here.
+  - Also treat `bldg_sqft == 0` on a non-vacant class as unknown. Left alone: an explicit 0 is a record (e.g. a demolished building's lot before the class changes), and the empty-land work (Item 110) handles stale areas in Discovery.
+- **Frontend:** nothing to change. The Deep analysis tab reads `envelope` and `inputs` only (not `far_utilization` or the for/against lists), and the Profile's Build tab already shows "not on record" for a missing building area (`profileModel.allowedVsBuilt`). Checked on localhost: 1601 N Milwaukee's Profile and Deep analysis tab render with no console errors.
+- **Revisit if:** the Deep analysis tab starts showing the existing building's share or the for/against signals (then show the `unknown` state there), or a measured building-area fill lands for lots like this one.
+- **Numbers** (1601 N Milwaukee, PIN 14313320180000, built from public sources on localhost 2026-12-05, no model, Assessor class 5-17, 2 stories, 11,951 sq ft lot, B3-2 at FAR 2.2):
+  - **Before → after:** FAR utilization `0%` of 26,292 sq ft (`vacant: true`) → `unknown: true`, share/existing/unused `null`, 26,292 sq ft allowed; development surplus 26,292 sq ft → `null`; "Vacant lot with full development capacity" (Item 160's finding) → absent from the payload's for/against lists (now: grant funding, development corridor, long-held property / landmark, ARO, thin comps, SSA).
+  - **Reproduce:** run the backend locally signed in as the dev user and `GET /api/deep-analysis?pin=14313320180000&language=en`; read `far_utilization`, `development.development_surplus_sqft`, `for`, `against`. Tests: `python -m pytest backend/tests/test_unknown_building_area.py` (5 tests: the rule, the unknown lot through synthesis, payload and the en/es PDF, a vacant-class lot still vacant, a known area unchanged).
+  - **Not measured:** how many lots citywide have a building but no floor area on record (so how many reports this changes); production numbers (verified live after the merge).

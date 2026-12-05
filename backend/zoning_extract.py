@@ -254,9 +254,12 @@ async def _haiku_extract(
 def calculate_development_potential(
     standards: ZoningStandards,
     land_sqft: int,
-    bldg_sqft: int,
+    bldg_sqft: int | None,
 ) -> DevelopmentPotential:
-    """Calculate development potential from extracted zoning standards."""
+    """Calculate development potential from extracted zoning standards.
+
+    ``bldg_sqft=None`` means the building's floor area is unknown: the surplus is then None, not the whole envelope.
+    """
     max_buildable: int | None = None
     max_coverage: int | None = None
     surplus: int | None = None
@@ -264,7 +267,7 @@ def calculate_development_potential(
 
     if standards.far is not None and land_sqft > 0:
         max_buildable = int(standards.far * land_sqft)
-        surplus = max_buildable - bldg_sqft
+        surplus = None if bldg_sqft is None else max_buildable - bldg_sqft
 
     if standards.lot_coverage_pct is not None and land_sqft > 0:
         max_coverage = int(standards.lot_coverage_pct * land_sqft)

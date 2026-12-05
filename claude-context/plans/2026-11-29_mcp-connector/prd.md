@@ -458,7 +458,7 @@ All of these are existing issues found during the review. None blocks the MVP un
 5. **An Address Points error falls back silently** to the geocoder (`approximate`), and a multi-PIN miss is cached for 24 h (`address_points.py:193-210`).
 6. **`semantic_search` returns `[]` on a Qdrant error.**
 7. **`frontend-redesign-vision.md`** described connecting your own AI as a way past the chat limit; it's now Pro-only (Item 139).
-8. **The report's synthesis reads a missing building area as 0.** `_compute_far_utilization` and the "Vacant lot with full development capacity" signal use `bldg_sqft or 0`, so a lot whose building area isn't on record (1601 N Milwaukee: two stories, no floor area) reads as vacant on the site's Deep analysis tab and in the PDF. The connector guards it (Item 160); the site needs its own fix.
+8. **The report's synthesis reads a missing building area as 0.** `_compute_far_utilization` and the "Vacant lot with full development capacity" signal use `bldg_sqft or 0`, so a lot whose building area isn't on record (1601 N Milwaukee: two stories, no floor area) reads as vacant on the site's Deep analysis tab and in the PDF. The connector guards it (Item 160); the site needs its own fix. **Fixed 2026-12-05 (Item 163):** one rule, `report_builder.bldg_area_unknown`, used by the report, the tab's payload, the PDF and the connector.
 
 ## 13. Measurement
 
