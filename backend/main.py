@@ -2264,7 +2264,7 @@ async def _fetch_scorecard_data(
 
 
 async def _resolve_counted(request: Request | None, address, lat, lon, pin) -> ResolvedLocation | None:
-    """The site's Profile limits for one route (Items 164, 166): the burst guard, then the parcel resolved (shared
+    """The site's Profile limits for one route (Items 168, 170): the burst guard, then the parcel resolved (shared
     with the page's other first request through ``inflight``), then this visitor's distinct lots today. Returns the
     resolution for the payload to reuse; None for an internal call (no request), which is never limited."""
     if request is None:
@@ -2295,7 +2295,7 @@ async def scorecard(
     ``scorecard timings`` line. The breakdown rides the response as ``_timings`` only when the dev switch
     ``PROFILE_TIMINGS=true`` is set (ignored in production), so today's payload is unchanged.
 
-    The site's limits (Items 164, 166) apply here, in the route, never in ``_scorecard_payload``."""
+    The site's limits (Items 168, 170) apply here, in the route, never in ``_scorecard_payload``."""
     with _timing.collect() as timer:
         ok = False
         try:
@@ -2474,7 +2474,7 @@ async def _scorecard_payload(
     walkscore: bool = True,
     rl: ResolvedLocation | None = None,
 ) -> dict:
-    """``rl`` = a resolution the route already made (to count the lot, Item 166); None resolves here."""
+    """``rl`` = a resolution the route already made (to count the lot, Item 170); None resolves here."""
     cand_task = await _address_candidates(address, lat, lon, pin)
     if rl is None:
         with _timing.span("resolution"):
@@ -2626,7 +2626,7 @@ async def profile_overview(
     ``/api/scorecard``, which stays the source for today's Profile, chat and the report."""
     from backend import profile_parts
 
-    # The route's own limits (Items 164, 166), run inside the Overview's timing and disconnect watch.
+    # The route's own limits (Items 168, 170), run inside the Overview's timing and disconnect watch.
     return await profile_parts.overview(
         address, lat, lon, pin, request, resolve=lambda: _resolve_counted(request, address, lat, lon, pin),
     )
@@ -2637,7 +2637,7 @@ async def profile_part(request: Request, name: str, lookup: str, have: str | Non
     """One late part of the new Profile (decision Item 89): ``history``, ``money``, ``incentives``,
     ``neighborhood``, ``activity`` or ``block_face``, for the lookup the Overview signed. ``have`` = the parts the
     page already holds (used only when the server has to rebuild a lookup it lost). A 409 = an expired lookup.
-    Burst guard 120 a minute (Item 164); a part never counts a lot (its Overview did)."""
+    Burst guard 120 a minute (Item 168); a part never counts a lot (its Overview did)."""
     from backend import profile_parts, site_limits
 
     await site_limits.guard_part(request)

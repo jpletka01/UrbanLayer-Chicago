@@ -11,7 +11,7 @@ limits a person never meets but a script does; count distinct lots per visitor p
 Score daily guard; at a limit, a plain note plus a sign-in nudge for signed-out visitors, never an upgrade pitch
 ("free tier never punished"). Approved plan: `~/.claude/plans/shimmering-strolling-piglet-…md` (local).
 
-## Item 164: one subject key, and limits in the route handlers only (2026-12-10)
+## Item 168: one subject key, and limits in the route handlers only (2026-12-10)
 
 - **Decision:** every site limit counts a *subject*: `user:<id>` signed in, `ip:<HMAC of the /64-bucketed address>`
   signed out (`rate_limit.subject_key`; the address comes from `client_ip`, i.e. Cloudflare → nginx `X-Real-IP`
@@ -35,7 +35,7 @@ Score daily guard; at a limit, a plain note plus a sign-in nudge for signed-out 
   count signed-out visitors per cookie *and* network like the chat quota); a second uvicorn worker (the in-memory
   windows would split per worker).
 
-## Item 165: Discovery: rate limits instead of plan caps, and Pro paging capped (2026-12-10)
+## Item 169: Discovery: rate limits instead of plan caps, and Pro paging capped (2026-12-10)
 
 - **Decision:** in memory (`rate_limit.check_site_window`, one worker):
   - `GET /api/discovery/parcel` (a dot's preview): 60 a minute and 200 an hour per subject, 429
@@ -61,7 +61,7 @@ Score daily guard; at a limit, a plain note plus a sign-in nudge for signed-out 
 - **Revisit if:** a real visitor meets either window (Sentry or the request log shows 429s on a normal session);
   an MCP Discovery tool is built (PRD §12 item 2 said this blocked it: it now needs its own per-call units).
 
-## Item 166: the Profile: distinct lots a Chicago day, plus a burst guard (2026-12-10)
+## Item 170: the Profile: distinct lots a Chicago day, plus a burst guard (2026-12-10)
 
 - **Decision:**
   - **Distinct lots** (`backend/site_limits.py`): a lot is counted once per Chicago day per subject, after
@@ -94,7 +94,7 @@ Score daily guard; at a limit, a plain note plus a sign-in nudge for signed-out 
 - **Revisit if:** the request log shows a real visitor at the limit; offices behind one network share it; the
   late-parts burst trips on Retry storms (then exempt Retry).
 
-## Item 167: a Walk Score daily guard (2026-12-10)
+## Item 171: a Walk Score daily guard (2026-12-10)
 
 - **Decision:** before each call, `walkscore.fetch_walkscore` takes one from an atomic per-Chicago-day counter in
   `usage_counters` (subject `svc:walkscore`, the `quotas._take` upsert, `WHERE used < cap`). Past

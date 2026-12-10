@@ -25,7 +25,7 @@ export type PartStatus = "waiting" | "done" | "failed";
 export interface ProfileParts {
   /** idle: no lookup. loading: before the Overview. overview: the Overview is in, late parts on their way.
       complete: every part answered (some sources may have run out of time). notFound / failed: no Profile.
-      limited: the site's limit refused this lookup (`limit` says which, decision Items 164, 166). */
+      limited: the site's limit refused this lookup (`limit` says which, decision Items 168, 170). */
   status: "idle" | "loading" | "overview" | "complete" | "notFound" | "failed" | "limited";
   first: ScorecardFirst | null;
   data: ScorecardResponse | null;

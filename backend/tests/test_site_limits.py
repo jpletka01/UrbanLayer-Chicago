@@ -1,4 +1,4 @@
-"""The site's anti-scrape limits (decision Items 164-167): limits a person browsing never meets and a script does.
+"""The site's anti-scrape limits (decision Items 168-171): limits a person browsing never meets and a script does.
 
 - the subject key: ``user:<id>`` signed in, a keyed hash of the /64-bucketed network signed out, never a raw address
 - the Profile's distinct lots per Chicago day (100 signed out, 300 signed in, 1,000 Pro, admin exempt): the 100th

@@ -51,7 +51,7 @@ beforeEach(() => {
 afterEach(async () => { cleanup(); latest = null; await i18n.changeLanguage("en"); });
 
 describe("useProfileParts", () => {
-  it("a lookup the site's limit refuses is `limited`, with no late parts asked (Items 164, 166)", async () => {
+  it("a lookup the site's limit refuses is `limited`, with no late parts asked (Items 168, 170)", async () => {
     api.fetchProfileOverview.mockResolvedValue({ limited: { kind: "day", signedIn: false } });
     render(<Harness k={KEY} />);
     await waitFor(() => expect(latest!.status).toBe("limited"));

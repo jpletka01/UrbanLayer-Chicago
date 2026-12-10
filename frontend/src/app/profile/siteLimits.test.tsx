@@ -1,4 +1,4 @@
-// The site's anti-scrape limits as a visitor meets them (decision Items 164-166), English and Mexican Spanish:
+// The site's anti-scrape limits as a visitor meets them (decision Items 168-170), English and Mexican Spanish:
 // the Profile shows one quiet line in place of the page (signed out adds the sign-in nudge, never an upgrade pitch),
 // and a Discovery preview refused with 429 says so while the map keeps working. Also the API mapping of a 429.
 import { cleanup, render, screen } from "@testing-library/react";

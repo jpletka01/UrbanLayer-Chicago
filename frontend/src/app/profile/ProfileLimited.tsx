@@ -1,4 +1,4 @@
-// What the Profile shows when the site's limit refuses a lookup (decision Items 164, 166): one quiet line in place
+// What the Profile shows when the site's limit refuses a lookup (decision Items 168, 170): one quiet line in place
 // of the page, never a blurred page or an upgrade pitch ("free tier never punished"). Signed out, a second line says
 // that signing in raises the limit, with the site's own sign-in. Only a script walking the city meets this.
 import { useTranslation } from "react-i18next";

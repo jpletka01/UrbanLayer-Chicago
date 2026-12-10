@@ -1466,7 +1466,7 @@ function parcelQs(params: { address?: string; lat?: number; lon?: number; pin?: 
 }
 
 /** The Overview part. `notFound` = the address didn't resolve to a Chicago parcel (422); `failed` = anything else. */
-/** The site's Profile limits (decision Items 164, 166): `day` = this visitor opened their distinct lots for today
+/** The site's Profile limits (decision Items 168, 170): `day` = this visitor opened their distinct lots for today
     (`lots_per_day`), `burst` = too many lookups within a minute. Only a script meets either. */
 export interface ProfileLimit {
   kind: "day" | "burst";
@@ -1614,7 +1614,7 @@ export type DiscoveryOutlineLookup =
   | { status: "found"; row: DiscoveryResultRow }
   | { status: "missing" }
   | { status: "failed" }
-  // Too many previews for now (429, decision Item 165): the map and the list keep working.
+  // Too many previews for now (429, decision Item 169): the map and the list keep working.
   | { status: "limited" };
 
 export async function discoveryOutlineRow(pin10: string, sort: string, signal?: AbortSignal): Promise<DiscoveryOutlineLookup> {

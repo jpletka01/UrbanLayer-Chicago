@@ -1,4 +1,4 @@
-"""The Property Profile's anti-scrape limits (decision Items 164, 166).
+"""The Property Profile's anti-scrape limits (decision Items 168, 170).
 
 A person browsing never meets these; a script walking the city does ("free tier never punished"). Enforced in the
 HTTP route handlers only (``/api/profile/overview``, ``/api/scorecard``, ``/api/scorecard/first``, and the burst

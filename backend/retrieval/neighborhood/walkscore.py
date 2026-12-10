@@ -9,7 +9,7 @@ Score content without its written consent, so every call asks the API (5,000 cal
 A score used to be kept in memory for 48 hours. The Profile asks once per view: the Overview fetches it and
 the Neighborhood part keeps that answer instead of asking again (``profile_parts``).
 
-**A daily guard (Item 167):** each call first takes one from an atomic per-Chicago-day counter in SQLite
+**A daily guard (Item 171):** each call first takes one from an atomic per-Chicago-day counter in SQLite
 (``usage_counters``, subject ``svc:walkscore``, the ``quotas`` upsert). Past ``WALKSCORE_DAILY_CAP`` (4,500 of the
 key's 5,000) it raises ``WalkScoreError`` without asking, so the score shows as "not checked", never a wrong value,
 and one script can't use the key up for everyone. Every caller goes through it. No database (unit tests, scripts)

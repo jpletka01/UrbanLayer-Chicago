@@ -8,7 +8,7 @@ Kept in SQLite (schema v26) rather than memory, so a deploy doesn't hand out a f
 lot is ``HMAC(day key, PIN10)`` under a random key made for that Chicago day, and the key and the day's rows are
 deleted after 48 h, after which a stored hash can't be tested against a guessed PIN.
 
-**The site's own counter (Item 166)** lives in the same table under a ``site:`` subject (``site:user:<id>`` or
+**The site's own counter (Item 170)** lives in the same table under a ``site:`` subject (``site:user:<id>`` or
 ``site:ip:<keyed hash>``, from ``rate_limit.subject_key``), so it never shares a count with the 60 above: the
 Property Profile's routes count distinct lots a visitor opens per Chicago day (``open_site_lot``, limits in
 ``site_limits``). Its lot is the PIN10, or the rounded point when the PIN is withheld.
@@ -58,7 +58,7 @@ SITE_PREFIX = "site:"
 
 
 async def open_site_lot(subject: str, lot: str, *, limit: int) -> bool:
-    """The site's distinct-lots counter (Item 166): ``subject`` from ``rate_limit.subject_key``, ``lot`` a PIN10 or
+    """The site's distinct-lots counter (Item 170): ``subject`` from ``rate_limit.subject_key``, ``lot`` a PIN10 or
     a rounded point. Same rules as ``open_lot``, its own count."""
     return await _open(SITE_PREFIX + subject, lot, limit)
 

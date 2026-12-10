@@ -465,7 +465,7 @@ def _with_timings(out: dict, timer) -> dict:
 # ── The two operations ─────────────────────────────────────────────────────────────────────────────────
 
 async def overview(address, lat, lon, pin, request: Request | None = None, *, resolve=None) -> dict:
-    """``resolve`` = the route's resolver that also counts the lot (``main._resolve_counted``, Item 166); it may
+    """``resolve`` = the route's resolver that also counts the lot (``main._resolve_counted``, Item 170); it may
     answer None (an internal call), and then the parcel is resolved here."""
     with _timing.collect() as timer:
         ok = False

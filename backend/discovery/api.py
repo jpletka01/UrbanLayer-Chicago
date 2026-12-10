@@ -52,7 +52,7 @@ MAX_PAGE_LIMIT = 200
 # upside) + the TRUE total + a gated flag — then the upgrade wall. Enforced server-side so
 # devtools can't page past it. The full ranked list / map intelligence / export are Pro.
 FREE_ROW_CAP = 10
-# Pro paging stops here (Item 165): past 10,000 rows the export is the way, so the list can't be walked page by
+# Pro paging stops here (Item 169): past 10,000 rows the export is the way, so the list can't be walked page by
 # page into the whole index. Past it = 400; the page's last window says there is no next page.
 MAX_OFFSET = 10_000
 

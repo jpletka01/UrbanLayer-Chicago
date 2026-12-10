@@ -235,7 +235,7 @@ def check_saved_limit(user_id: str, bucket: str, limit: int, window_s: int = 60)
     w.record()
 
 
-# ── The site's anti-scrape limits (decision Items 164-167) ──────────────────────────────────────────────────────
+# ── The site's anti-scrape limits (decision Items 168-171) ──────────────────────────────────────────────────────
 # A person browsing never meets these; a script does. Free behavior is otherwise unchanged (Item 57: free sees
 # every dot and every preview).
 
@@ -289,7 +289,7 @@ def site_limit(bucket: str, rules: tuple[tuple[int, int], ...], error: str):
     return dep
 
 
-# Discovery (Item 165): a dot's preview 200 an hour + 60 a minute; a search (``/search`` and ``/search/pins``
+# Discovery (Item 169): a dot's preview 200 an hour + 60 a minute; a search (``/search`` and ``/search/pins``
 # together) 120 a minute: zoomed in, the map asks one search per settled pan (350 ms debounce, aborted ones still
 # arrive), so a person panning steadily can reach 40-60 a minute. A row's details come only from previews.
 DISCOVERY_PREVIEW_RULES = ((60, 60), (200, 3600))
