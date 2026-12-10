@@ -22,16 +22,26 @@ Status = Literal["ok", "partial", "building", "multiple", "approximate", "not_fo
 IdentityStatus = Literal["verified", "multiple", "approximate", "not_found"]
 
 
-class Identity(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+def _open_schema(schema: dict) -> None:
+    """Publish no ``additionalProperties: false``. A client keeps the tool list (and its output schemas) it fetched
+    when it connected, and checks every result against it; with the closed schema, one optional field added in a
+    deploy made every result fail for every connected client until it reconnected (``moe``, 2026-12-10, Item 172).
+    Our own code still can't build a model with an unknown field (``extra="forbid"`` stays)."""
+    schema.pop("additionalProperties", None)
+
+
+class _Out(BaseModel):
+    model_config = ConfigDict(extra="forbid", json_schema_extra=_open_schema)
+
+
+class Identity(_Out):
     status: IdentityStatus
     pin: str | None = None
     candidates: list[str] = Field(default_factory=list)
     multiple_parcels: bool = False
 
 
-class Fact(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class Fact(_Out):
     # ai_read: read from the code text by a model offline (the zoning cache), not checked by a person (Item 161).
     kind: Literal["record", "code_rule", "calculation", "ai_read", "unknown"]
     id: str
@@ -47,29 +57,25 @@ class Fact(BaseModel):
     reason: str | None = None
 
 
-class Warning(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class Warning(_Out):
     code: str
     must_say: str
 
 
-class Source(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class Source(_Out):
     label: str
     url: str
     section: str | None = None
     as_of: str | None = None
 
 
-class CodeCurrency(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class CodeCurrency(_Out):
     date: str | None = None
     title17_amendments_since: int | None = None
 
 
-class Amendment(BaseModel):
+class Amendment(_Out):
     """An ordinance City Council passed after the code text's date that touches a section (``amended_since``)."""
-    model_config = ConfigDict(extra="forbid")
     record: str | None = None
     passed_on: str | None = None
     title: str | None = None
@@ -79,9 +85,8 @@ class Amendment(BaseModel):
     codified: bool | None = None
 
 
-class CodeText(BaseModel):
+class CodeText(_Out):
     """Municipal Code text, quoted as indexed (``search_code``, ``get_code_section``)."""
-    model_config = ConfigDict(extra="forbid")
     section: str
     title: str | None = None
     subsection: str | None = None
@@ -93,9 +98,8 @@ class CodeText(BaseModel):
     url: str | None = None
 
 
-class ScreenRow(BaseModel):
+class ScreenRow(_Out):
     """One address of a ``screen_parcels`` call, in the order given."""
-    model_config = ConfigDict(extra="forbid")
     index: int
     address: str | None = None
     status: Status
@@ -105,8 +109,7 @@ class ScreenRow(BaseModel):
     view_on_urbanlayer: str | None = None
 
 
-class Envelope(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class Envelope(_Out):
     schema_version: int = SCHEMA_VERSION
     status: Status
     identity: Identity | None = None
