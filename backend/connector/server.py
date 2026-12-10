@@ -49,7 +49,8 @@ INSTRUCTIONS = (
     "record, a code rule, a calculation, an AI reading (ai_read: read from the code text by AI, not checked by a "
     "person) or an unknown: keep those apart in your answer, treat unknowns as unknown (never fill them in), repeat "
     "each warnings[].must_say line, cite the sources given with their sections, and never state a number that isn't "
-    "in a result. Results are a screening analysis, not a zoning determination: say so, and point to the City's "
+    "in a result. A fact's moe is a survey estimate's 90% margin of error in the figure's own unit: give it with "
+    "the figure. Results are a screening analysis, not a zoning determination: say so, and point to the City's "
     "Zoning Verification Letter for an official answer."
 )
 

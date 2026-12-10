@@ -30,8 +30,10 @@ def _entries(summary, *, ca: int | None, ca_name: str | None) -> dict[str, dict]
 
     ctx = ContextObject(neighborhood=summary, community_area=ca, community_area_name=ca_name)
     prov = build_provenance(context=ctx, zone_definition=None, resolved_pin=None, resolved_confidence=None)
-    return {k: v for k, v in prov.items()
-            if k.startswith(_PREFIXES) and not k.startswith(F.WALK_SCORE_PREFIXES)}
+    entries = {k: v for k, v in prov.items()
+               if k.startswith(_PREFIXES) and not k.startswith(F.WALK_SCORE_PREFIXES)}
+    st = getattr(getattr(summary, "rent", None), "sales_trend", None)
+    return F.with_sales_series(entries, st.model_dump() if st is not None else None)
 
 
 def envelope_for(entries: dict[str, dict], *, data_gaps: list[str], approximate: bool, pin: str | None,
@@ -54,10 +56,10 @@ def envelope_for(entries: dict[str, dict], *, data_gaps: list[str], approximate:
     if low:
         warnings.append(Warning(code="low_confidence", must_say=(
             "These figures are low-confidence estimates; say so when you use them: " + ", ".join(low) + ".")))
-    if any(k.startswith(("area.tract.", "area.rent.")) for k in entries):
+    if any(f.moe is not None for f in facts):
         warnings.append(Warning(code="survey_estimates", must_say=(
-            "Census tract and rent figures are American Community Survey 5-year estimates with margins of error "
-            "(90%); give the margin with a figure when you compare places.")))
+            "Figures with a moe field are American Community Survey 5-year estimates; moe is the margin of error "
+            "(90%) in the figure's own unit. Give it with the figure when you compare places.")))
     if data_gaps:
         warnings.append(Warning(code="unchecked", must_say=(
             "UrbanLayer couldn't check these sources today, so they are unknown, not none: "

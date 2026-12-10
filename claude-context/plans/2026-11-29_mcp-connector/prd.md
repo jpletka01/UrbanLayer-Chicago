@@ -1,6 +1,6 @@
 # PRD: the UrbanLayer MCP connector (Claude first, ChatGPT tested)
 
-- **Status:** approved for writing 2026-11-29 after two red-team passes (one by Claude, then a correction pass from Codex that Claude checked against the official docs). **As of 2026-12-05: Phase 0 (#286), ChatGPT's `private_key_jwt` (#289, Item 148) and the whole MVP (#290 tools and limits, #291 Connected apps, `/connect` and privacy, #292-#293 fixes, #295 refresh race, Item 159) are merged. The connector runs in production for the allowlist (Jack) only; Claude Code is connected and answers (§11). Phase 2's `get_deep_analysis` and `neighborhood_snapshot` are built (Items 160-162, §11 "Phase 2"), not yet tried from a real client. The other clients in the checklist and the 3-flat test are open.** Decisions: Items 139, 141-162 in `claude-context/decisions/2026-11_mcp-connector.md`.
+- **Status:** approved for writing 2026-11-29 after two red-team passes (one by Claude, then a correction pass from Codex that Claude checked against the official docs). **As of 2026-12-05: Phase 0 (#286), ChatGPT's `private_key_jwt` (#289, Item 148) and the whole MVP (#290 tools and limits, #291 Connected apps, `/connect` and privacy, #292-#293 fixes, #295 refresh race, Item 159) are merged. The connector runs in production for the allowlist (Jack) only; Claude Code is connected and answers (§11). Phase 2's `get_deep_analysis` and `neighborhood_snapshot` are built (Items 160-162, §11 "Phase 2") and were tried from Claude on 2026-12-10; the data problems that test found are fixed (Items 164-167). The other clients in the checklist and the 3-flat test are open.** Decisions: Items 139, 141-167 in `claude-context/decisions/2026-11_mcp-connector.md`.
 - **Owner's answers (2026-11-29):**
   - UrbanLayer Pro only.
   - Jack is the only user for now; voucher testers are a later decision.
@@ -448,6 +448,12 @@ It **fails** if the answer:
 - **Tests:** `backend/tests/test_mcp_tools.py` `TestDeepAnalysis` (14) and `TestNeighborhood` (5): the AI-read labels and warning, table-only standards, no Walk Score request and no model client on either path, the MCP Socrata token, units cold/warm, one lot shared with `get_parcel_profile`, the 61st lot, the deadline and the cached retry, the shared cold-build slots, unchecked overlays as unknowns, the unknown building area, and the recorded sizes. `test_tools_list` now lists seven tools.
 - **Not yet:** a real-client run of either tool (Jack, from Claude once deployed).
 
+**Data fixes from the live test (2026-12-10, Items 164-167),** run from Claude against PIN 14313320180000 (1601 N Milwaukee, an address covering 3 PINs):
+- **A sale of several parcels on one deed is never the lot's price** (Item 164): the $18,350,000 sale of 2008 sold 5 parcels (the County's `num_parcels_sale`). `deep.last_sale` is now the lot's own sale (or unknown), the group sale is `deep.multi_parcel_sale` with a `must_say`, and the site's Deep analysis tab no longer starts its land price from it.
+- **No median below 3 sales** (Item 165): `deep.nearby_sales` follows the Profile's withheld rule; from 3 sales up it names its basis (the class family includes commercial condominium units, §12 item 9).
+- **Margins, sales medians, caveats, size** (Item 166): survey figures carry `moe` (90%, the figure's unit) and the warning asks for it only then; `area.sales.trend` is the series (group → year, median, n) or absent; caveats are joined as sentences; all four Deep analysis sections 15,781 characters (was 18,223), the default 10,428, `neighborhood_snapshot` 8,868, with a compact rebuild for a lot still over the cap.
+- **AI notes read the right district** (Item 167): 42 lines in 19 zones of `zoning_cache.json` corrected by hand against Title 17 (B3-2 "refers to B-2", C3-1 and B3-1 read as dash 3, ...), no rebuild; a test guards them.
+
 ## 12. Related work (separate from this PRD)
 
 All of these are existing issues found during the review. None blocks the MVP unless noted.
@@ -459,6 +465,7 @@ All of these are existing issues found during the review. None blocks the MVP un
 6. **`semantic_search` returns `[]` on a Qdrant error.**
 7. **`frontend-redesign-vision.md`** described connecting your own AI as a way past the chat limit; it's now Pro-only (Item 139).
 8. **The report's synthesis reads a missing building area as 0.** `_compute_far_utilization` and the "Vacant lot with full development capacity" signal use `bldg_sqft or 0`, so a lot whose building area isn't on record (1601 N Milwaukee: two stories, no floor area) reads as vacant on the site's Deep analysis tab and in the PDF. The connector guards it (Item 160); the site needs its own fix. **Fixed 2026-12-05 (Item 163):** one rule, `report_builder.bldg_area_unknown`, used by the report, the tab's payload, the PDF and the connector.
+9. **Comparable sales mix unit PINs with whole buildings.** `nearby_comparable_sales` filters by the class family's first digit, so a commercial lot's comps include class 599 commercial condominium units (a 2026-12-10 run near 1601 N Milwaukee returned a $455,000 unit PIN beside a $1,175,000 building). Feeds the Profile, the PDF and chat; the connector withholds the median below 3 sales and says "any size" (Item 165). A fix would drop unit PINs (or 599) for a whole-lot subject, and re-measure the Profile's comps.
 
 ## 13. Measurement
 

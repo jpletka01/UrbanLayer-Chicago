@@ -668,7 +668,7 @@
   "permitted_uses": [],
   "special_uses": [],
   "notes": [
-   "B3-2 refers to B-2 district (dash 2 designation) in Business and Commercial Districts",
+   "B3-2 is the B3 district with dash-2 bulk and density standards (Sec. 17-3-0401)",
    "Minimum lot area per unit: 1,000 sq ft for dwelling units; 700 sq ft for efficiency units; 700 sq ft for SRO units",
    "Maximum FAR: 2.2 (base standard)",
    "Front setback: 0 feet except when abutting R-zoned lots (50% of adjacent R-lot front yard required)",
@@ -857,10 +857,12 @@
    "data_limited": true
   }
  },
- "last_sale": {
+ "last_sale": null,
+ "multi_parcel_sale": {
   "price": 18350000.0,
   "date": "2008-03-01",
-  "deed_type": "Warranty"
+  "deed_type": "Warranty",
+  "parcels": 5
  },
  "area_sales": {
   "condo": {

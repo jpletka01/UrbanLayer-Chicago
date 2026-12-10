@@ -40,6 +40,9 @@ class Fact(BaseModel):
     as_of: str | None = None
     section: str | None = None
     arithmetic: str | None = None
+    # A survey estimate's margin of error at 90%, in the value's own unit (percentage points for a percent): the
+    # Profile's ACS figures carry it, and the result asks for it beside the figure (Item 166).
+    moe: float | None = None
     caveat: str | None = None
     reason: str | None = None
 
