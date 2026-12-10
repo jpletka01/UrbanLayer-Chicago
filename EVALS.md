@@ -355,6 +355,11 @@ Stated plainly, since these limit what the numbers above can claim:
   about 15 zoning questions with gold answers drawn from the parity-tested
   tables, a separate correctness dimension, and a hand-graded sample to
   measure judge agreement.
+- **The judge samples at the default temperature (since 2026-12-10).** It used
+  to send `temperature=0`; anthropic 1.0 removed the keyword and API version
+  2026-10-21 rejects any sampling setting, so each judged answer can get a
+  slightly different grade between runs. No judge result is in
+  `eval/results/history.csv`, so no recorded baseline changes.
 - **Small n per category.** 44 router questions across ~30 categories means
   one question moves a category's rate a lot. Totals are meaningful;
   per-category rates mostly aren't.

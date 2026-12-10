@@ -48,3 +48,33 @@ Format: see `README.md` in this folder.
 - **Gates on this branch:** backend `pytest -m "not integration"` 3,330 passed, 5 skipped, run with Pillow 13.0.0, pytest 9.2.0 and python-multipart 0.0.34 on top of the shared `.venv`; frontend `npm run build` ok, `npm run lint` 0 errors / 45 warnings (cap 65), vitest 87 files / 798 tests passed.
 - **Not measured:** MapLibre 6.18 in a real browser (vitest and the build only; the post-deploy `sweep:live` is the check); a production Docker image built locally.
 - **Reproduce the i18next failure:** `cd frontend && npm install i18next@^27.2.1 react-i18next@^18.0.2 && npx tsc -b`.
+
+## Item 4: the 2026-12 Dependabot batch as one PR; Tailwind 4 held (2026-12-10)
+
+**Decision:** take #294 (the frontend group, 17 minor/patch updates: Sentry 11.20, maplibre-gl 6.20, lucide-react 1.83, Vite 8.4, vitest 5.1.2, eslint 10.16, typescript-eslint 8.74, …), the transitive #299 (dompurify 3.5.1), #300 (minimatch; the lockfile resolved 11.0.12), #301 (cross-spawn 7.1.2), the dev major #269 (jsdom 27 → 31) and the Python floors #268 (`anthropic>=2.8.0`), #267 (`pytest-asyncio>=1.5.0`), #265 (`python-dotenv>=1.2.4`) in one PR (#302, merged as `ff774ce`), and close them. Hold #270 (Tailwind 3.4 → 4.3) open with a comment.
+
+**Why:** one tested change is one deploy (Item 1). jsdom's breaking changes are a Node minimum (`^22.22.2 || ^24.15.0 || >=26`; CI runs `.nvmrc` = 24) and parsing that pauses at blocking scripts, which no test uses; vitest passed unchanged. The anthropic floor jumps two majors, but the floors have no upper bound, so CI already installed anthropic 2.17 on `main` and the production image installs the newest on every rebuild of its pip layer; the floor only names what already runs. The backend passes only `model`, `max_tokens`, `system`, `messages` and `cache_control`, reads `content[].text`, `usage.*`, `stop_reason`, `text_stream` and `get_final_message()`, and catches `APIStatusError`, `AuthenticationError`, `PermissionDeniedError` and `RateLimitError`, all unchanged in 2.x. Of API version 2026-10-21's breaking items it hits none: no sampling settings, PDFs (`vision.py`) only in user turns, no `citations` sent back, no Admin API, Bedrock or custom `http_client`. Tailwind 4 is a migration of its own (new config and CSS entry, utility renames), not a version bump.
+
+**Alternatives:** leave out #268 because the SDK jumped two majors; rejected, it would not change what CI and production install. Merge the PRs one by one; rejected, nine deploys.
+
+**Revisit if:** the backend starts sending `temperature`/`top_p`/`top_k`, a document in an assistant turn, or citations in a user turn (all 400 on 2026-10-21); a Tailwind v4 migration is planned (then take #270's successor).
+
+**Numbers**
+- **Gates (2026-12-10):** `make check` exit 0 with anthropic 2.20.0, pytest-asyncio 1.5.0 and python-dotenv 1.2.4 layered over the shared `.venv`: ruff clean; backend 3,584 passed, 5 skipped; eval 264 passed; vitest 89 files / 826 tests; `npm run build` ok; `npm run lint` 45 warnings (cap 65). CI `test` + `lint` green; deploy job green; `sweep:live` clean on 13 routes × desktop and phone.
+- **Not measured:** a production Docker image built locally; which anthropic version the running image holds (no server access from the session); chat against the live API (no model spend during build work).
+- **Reproduce:** `make check PY=<venv with anthropic==2.20.0 pytest-asyncio==1.5.0 python-dotenv==1.2.4>/bin/python`.
+
+## Item 5: the eval judge drops `temperature=0` (2026-12-10)
+
+**Decision:** `eval/run_eval.py`'s LLM judge no longer sends `temperature=0`; it samples at the API default. `eval/test_judge.py` gains a test that binds the judge's request to the installed SDK's `AsyncMessages.create` and checks no sampling setting is sent.
+
+**Why:** found while checking Item 4. anthropic 1.0 removed `temperature`/`top_p`/`top_k` from `messages.create`, so the judge raised `TypeError`, which its `except` turned into an F on every dimension of every query; on API version 2026-10-21 any sampling setting is a 400 anyway. Every fresh install since anthropic 1.0 had this. The existing tests mocked the whole client, so none saw it. Owner's call (Jack, 2026-12-10): fix it.
+
+**Alternatives:** `extra_body={"temperature": 0}`; rejected, the SDK sends API version 2026-10-21, which returns 400 for it. Pin the request to the old API version with a header override to keep temperature 0; rejected, it holds the judge on a retiring version for a determinism the judge never measured. Pass@3 to absorb the sampling noise; deferred, it triples judge cost and belongs with the judge calibration work in EVALS.md.
+
+**Revisit if:** judge grades for the same answer vary enough between runs to flip a pass (then run it n times and take the median, or move the judge to structured outputs with a rubric that leaves less room).
+
+**Numbers**
+- **Before → after:** judge request under anthropic 2.20: `TypeError` (every grade F) → binds to the SDK signature. `eval/test_judge.py`: 25 → 26 tests, all passing; the new test fails on the old code.
+- **Not measured:** grade variance at the default temperature (would need paid judge runs); no judge result was ever recorded in `eval/results/history.csv`, so there is no baseline to compare.
+- **Reproduce:** `python -m pytest eval/test_judge.py -q -k fits`.

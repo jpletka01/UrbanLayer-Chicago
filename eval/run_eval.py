@@ -438,7 +438,8 @@ async def _run_judge(result: Result, model: str) -> JudgeResult:
         response = await client.messages.create(
             model=model,
             max_tokens=800,
-            temperature=0,
+            # No temperature/top_p/top_k: anthropic>=1.0 rejects them and API version
+            # 2026-10-21 returns 400 for any value, so the judge samples at the default.
             system=JUDGE_SYSTEM,
             messages=[{"role": "user", "content": user_prompt}],
         )

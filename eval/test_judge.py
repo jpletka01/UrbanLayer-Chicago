@@ -288,6 +288,32 @@ class TestRunJudge:
         assert "failed" in jr.overall_reasoning.lower()
 
     @pytest.mark.asyncio
+    async def test_request_fits_the_installed_sdk(self, sample_result):
+        """The judge's request must bind to the real SDK's messages.create.
+
+        The other tests mock the whole client, so a keyword the SDK no longer takes
+        (temperature, removed in anthropic 1.0) turned every grade into an F unnoticed.
+        """
+        import inspect
+
+        from anthropic.resources.messages import AsyncMessages
+
+        mock_response = MagicMock()
+        mock_block = MagicMock()
+        mock_block.type = "text"
+        mock_block.text = json.dumps({"dimensions": [], "overall_grade": "A", "overall_reasoning": "ok"})
+        mock_response.content = [mock_block]
+
+        with patch("anthropic.AsyncAnthropic") as MockClient:
+            create = AsyncMock(return_value=mock_response)
+            MockClient.return_value.messages.create = create
+            await _run_judge(sample_result, "claude-sonnet-4-6")
+
+        kwargs = create.call_args.kwargs
+        inspect.signature(AsyncMessages.create).bind(None, **kwargs)  # raises TypeError on an unknown keyword
+        assert not {"temperature", "top_p", "top_k"} & kwargs.keys()
+
+    @pytest.mark.asyncio
     async def test_missing_dimension_filled(self, sample_result):
         mock_response = MagicMock()
         mock_block = MagicMock()
