@@ -66,6 +66,61 @@ def _is_code_rule(entry: dict) -> bool:
         entry.get("kind") == "code_text" or entry.get("method_key") in ("code_table", "published_text"))
 
 
+# The Profile's confidence reasons in words (``provenance.confidence_state``), for a low-confidence caveat.
+_REASON_WORDS = {
+    "high_cv": "the margin of error is large next to the estimate",
+    "small_sample": "few cases",
+    "low_coverage": "few of the area's records are covered",
+    "old_source": "the source is old",
+    "bracket_median": "a median rebuilt from brackets",
+    "ai_extracted": "read by AI",
+}
+
+
+def join_caveats(*parts: str | None) -> str | None:
+    """Caveat parts as sentences: "… percentage points. Low confidence: …." never "points.; low" (Item 166)."""
+    out = []
+    for p in parts:
+        p = (p or "").strip()
+        if not p:
+            continue
+        p = p[0].upper() + p[1:]
+        out.append(p if p.endswith((".", "!", "?", "…")) else p + ".")
+    return " ".join(out) or None
+
+
+def margin_of_error(entry: dict) -> float | None:
+    """The 90% margin of a survey estimate in the value's own unit, when the entry is one (it carries a coefficient of
+    variation or a stated margin method). A change's margin (the rent trend's dollars beside a percent) is left out."""
+    prec = entry.get("precision") or {}
+    moe = prec.get("moe")
+    if not isinstance(moe, (int, float)) or (prec.get("cv") is None and not prec.get("moe_method")):
+        return None
+    return moe
+
+
+SALES_TREND_ID = "area.sales.trend"
+SALES_YEAR_MIN_N = 30  # the trend artifact's own floor: a year with fewer sales is not shown (Item 62)
+
+
+def with_sales_series(entries: dict[str, dict], sales_trend: dict | None) -> dict[str, dict]:
+    """``area.sales.trend`` carries the number of years as its value (6); the result gives the medians themselves
+    (group → [{year, median, n}]), or drops the fact when the series isn't at hand (Item 166). Returns a copy."""
+    if SALES_TREND_ID not in entries:
+        return entries
+    out = dict(entries)
+    groups = (sales_trend or {}).get("groups") or {}
+    series = {g: [{"year": c["year"], "median": c["median"], "n": c.get("n")} for c in cells
+                  if c.get("median") is not None and (c.get("n") or 0) >= SALES_YEAR_MIN_N]
+              for g, cells in groups.items()}
+    series = {g: rows for g, rows in series.items() if rows}
+    if not series:
+        del out[SALES_TREND_ID]
+    else:
+        out[SALES_TREND_ID] = {**out[SALES_TREND_ID], "value": series}
+    return out
+
+
 # A figure the provenance carries as a bare number, with the words that give it its unit.
 _UNIT_WORDS = {"zoning.tod_benefits": "Transit-served: required parking can be cut by up to {}%."}
 
@@ -79,9 +134,11 @@ def fact_from_entry(fact_id: str, entry: dict, *, arithmetic: str | None = None,
     note = entry.get("note")
     if fact_id in _UNIT_WORDS and isinstance(entry.get("value"), (int, float)) and not note:
         note = _UNIT_WORDS[fact_id].format(entry["value"])
-    parts = [p for p in (caveat or note, f"low confidence ({reasons})" if confidence == "low" else None) if p]
+    words = ", ".join(_REASON_WORDS.get(r, r) for r in entry.get("confidence_reasons") or []) or None
+    low = f"low confidence: {words}" if confidence == "low" and words else ("low confidence" if confidence == "low"
+                                                                             else None)
     common = dict(id=fact_id, value=entry.get("value"), source_id=entry.get("source_id"), as_of=entry.get("as_of"),
-                  caveat="; ".join(parts) or None)
+                  moe=margin_of_error(entry), caveat=join_caveats(caveat or note, low))
     if entry.get("tier") == "our_calculation" or entry.get("kind") == "derived":
         return Fact(kind="calculation", arithmetic=arithmetic, **common)
     if _is_code_rule(entry):

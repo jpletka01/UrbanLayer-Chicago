@@ -23,7 +23,7 @@ from fastapi import HTTPException
 from backend import inflight, lot_opens
 from backend.connector import facts as F
 from backend.connector import limits
-from backend.connector.envelope import CodeCurrency, Envelope, Fact, Identity, Source, Warning
+from backend.connector.envelope import MAX_CHARS, CodeCurrency, Envelope, Fact, Identity, Source, Warning
 from backend.connector.find_parcel import BadInput, profile_link
 from backend.connector.profile import clean_pin, not_found_envelope
 from backend.retrieval.cache import TTLCache
@@ -34,7 +34,10 @@ DEADLINE_S = 40.0
 RETRY_AFTER_S = 15
 NOTES_MAX = 12
 USES_MAX = 15
-SIGNAL_DETAIL_MAX = 400
+SIGNAL_DETAIL_MAX = 200
+NOTE_MAX = 200
+# A result still over the 16k cap is rebuilt with these (Item 166): fewer, shorter AI notes and signal details.
+COMPACT_NOTES_MAX, COMPACT_NOTE_MAX, COMPACT_DETAIL_MAX, COMPACT_SIGNALS_MAX = 6, 140, 120, 5
 
 _cache = TTLCache(ttl_seconds=1800, maxsize=64, name="mcp_deep")
 _cache_partial = TTLCache(ttl_seconds=300, maxsize=32, name="mcp_deep_partial")
@@ -48,11 +51,10 @@ _MONEY_IDS = ("property.assessed_value", "property.implied_market_value", "prope
 _MARKET_PREFIXES = ("area.rent.",)
 
 _CHECKS_TODO = {
-    "title": "Title: who owns it, liens and easements. Not checked by UrbanLayer; the buyer's own step (a title search).",
-    "survey": "Survey: the lot's exact lines and encroachments. Not checked; the outline here is the County's map.",
-    "utilities": "Utilities: water, sewer and power capacity. Not checked by UrbanLayer.",
-    "soil": "Soil and environmental condition on the lot itself. Not checked; the brownfield list is nearby "
-            "registered facilities only.",
+    "title": "title (owner, liens, easements: a title search)",
+    "survey": "a survey (exact lines, encroachments: the outline here is the County's map)",
+    "utilities": "utility capacity (water, sewer, power)",
+    "soil": "the lot's own soil and environmental condition (the brownfield list is nearby registered facilities only)",
 }
 _CHECKS_UNCHECKED = {
     "flood_unchecked": "The flood map couldn't be checked today, so flood status is unknown, not 'none'.",
@@ -180,6 +182,7 @@ def keep(report, *, pin: str) -> dict:
         "unchecked_overlays": list((payload.get("rules") or {}).get("unchecked") or []),
         "money": payload.get("money") or {},
         "last_sale": inputs.get("last_sale"),
+        "multi_parcel_sale": inputs.get("multi_parcel_sale"),
         "area_sales": inputs.get("area_sales") or {},
         "new_construction": inputs.get("new_construction"),
         "inputs_unchecked": list(inputs.get("unchecked") or []),
@@ -216,6 +219,10 @@ async def _build(pin: str) -> dict:
 # --- the envelope (pure) --------------------------------------------------------------------------------------
 
 
+def _whole(v: Any) -> Any:
+    return int(v) if isinstance(v, float) and v.is_integer() else v
+
+
 def _n(v: Any) -> str:
     return f"{v:,}" if isinstance(v, (int, float)) else str(v)
 
@@ -227,11 +234,20 @@ def _clip(text: Any, n: int = SIGNAL_DETAIL_MAX) -> str | None:
     return text if len(text) <= n else text[: n - 1].rstrip() + "…"
 
 
+_CODE_DATE_NOTE = "Code text current through "
+
+
 def _prov_facts(kept: dict, ids, *, arith: dict | None = None) -> tuple[list[Fact], dict[str, dict]]:
     prov = kept["provenance"]
     used = {k: prov[k] for k in ids if k in prov}
-    out = [F.fact_from_entry(k, e, arithmetic=(arith or {}).get(k, (None, None))[0],
-                             caveat=(arith or {}).get(k, (None, None))[1]) for k, e in used.items()]
+    out = []
+    for k, e in used.items():
+        # The code text's date rides once, as code_current_through, not on every code rule (Item 166).
+        if str(e.get("note") or "").startswith(_CODE_DATE_NOTE) and (kept.get("code_currency") or {}).get(
+                "current_through"):
+            e = {**e, "note": None}
+        out.append(F.fact_from_entry(k, e, arithmetic=(arith or {}).get(k, (None, None))[0],
+                                     caveat=(arith or {}).get(k, (None, None))[1]))
     return out, used
 
 
@@ -241,7 +257,7 @@ def _unit_yield_arith(uy: dict | None) -> tuple[str | None, str | None]:
     return _unit_yield_arithmetic(uy)
 
 
-def _build_section(kept: dict) -> tuple[list[Fact], dict[str, dict], list[Source]]:
+def _build_section(kept: dict, compact: bool = False) -> tuple[list[Fact], dict[str, dict], list[Source]]:
     facts, used = _prov_facts(kept, _BUILD_IDS, arith={"zoning.unit_yield": _unit_yield_arith(kept.get("unit_yield"))})
     sources: list[Source] = []
     lot = kept.get("lot") or {}
@@ -298,9 +314,13 @@ def _build_section(kept: dict) -> tuple[list[Fact], dict[str, dict], list[Source
                                   as_of=ai["as_of"], source_id="artifact.zoning_cache",
                                   caveat=f"Read by AI; {len(uses)} in all." if len(uses) > USES_MAX else "Read by AI."))
         if ai["notes"]:
-            facts.append(Fact(kind="ai_read", id="zoning.notes", value=[_clip(n, 300) for n in ai["notes"][:NOTES_MAX]],
+            most, width = (COMPACT_NOTES_MAX, COMPACT_NOTE_MAX) if compact else (NOTES_MAX, NOTE_MAX)
+            shown = ai["notes"][:most]
+            facts.append(Fact(kind="ai_read", id="zoning.notes", value=[_clip(n, width) for n in shown],
                               section=ai["section"], as_of=ai["as_of"], source_id="artifact.zoning_cache",
-                              caveat="Read by AI from the district's bulk section."))
+                              caveat="Read by AI from the district's bulk section." + (
+                                  f" {len(shown)} of {len(ai['notes'])} shown." if len(ai["notes"]) > len(shown)
+                                  else "")))
         if ai["section"]:
             sources.append(F.code_source(ai["section"], ai["as_of"]))
     else:
@@ -330,7 +350,7 @@ def _build_section(kept: dict) -> tuple[list[Fact], dict[str, dict], list[Source
     return facts, used, sources
 
 
-def _approval_section(kept: dict) -> tuple[list[Fact], dict[str, dict], list[Source]]:
+def _approval_section(kept: dict, compact: bool = False) -> tuple[list[Fact], dict[str, dict], list[Source]]:
     facts, used = _prov_facts(kept, _APPROVAL_IDS)
     sources: list[Source] = []
     ap = (kept.get("approval") or {})
@@ -355,12 +375,15 @@ def _approval_section(kept: dict) -> tuple[list[Fact], dict[str, dict], list[Sou
                           source_id="chi.zoning.overlay.landmark_building",
                           caveat="A Chicago Landmark building or district, or a historic district."))
     for key, fid in (("for", "deep.for"), ("against", "deep.against")):
-        items = [{"signal": _clip(i.get("signal"), 200), "detail": _clip(i.get("detail")),
-                  "category": i.get("category")} for i in kept.get(key) or []]
+        width = COMPACT_DETAIL_MAX if compact else SIGNAL_DETAIL_MAX
+        every = kept.get(key) or []
+        shown = every[:COMPACT_SIGNALS_MAX] if compact else every
+        items = [{"signal": _clip(i.get("signal"), 200), "detail": _clip(i.get("detail"), width)} for i in shown]
         if items:
             facts.append(Fact(kind="calculation", id=fid, value=items,
                               caveat="UrbanLayer's rule-based reading of this lot's records; each signal rests on the "
-                                     "facts in this result and the Profile, not on a person's review."))
+                                     "facts in this result and the Profile, not on a person's review." + (
+                                         f" {len(shown)} of {len(every)} shown." if len(every) > len(shown) else "")))
     ov = kept.get("open_violations")
     if ov is None:
         facts.append(Fact(kind="unknown", id="deep.open_violations",
@@ -371,25 +394,42 @@ def _approval_section(kept: dict) -> tuple[list[Fact], dict[str, dict], list[Sou
         src = F.source_for("chi.violations")
         if src:
             sources.append(src)
-    for item in kept.get("checklist") or []:
-        k = item.get("key")
-        if k in _CHECKS_TODO:
-            facts.append(Fact(kind="unknown", id=f"deep.check.{k}", reason=_CHECKS_TODO[k]))
-        elif k in _CHECKS_UNCHECKED:
+    keys = [i.get("key") for i in kept.get("checklist") or []]
+    todo = [_CHECKS_TODO[k] for k in keys if k in _CHECKS_TODO]
+    if todo:
+        # One unknown for the buyer's own checks (Item 166): four facts carried the same "not checked" four times.
+        facts.append(Fact(kind="unknown", id="deep.not_checked",
+                          reason="Not checked by UrbanLayer, the buyer's own steps: " + "; ".join(todo) + "."))
+    for k in keys:
+        if k in _CHECKS_UNCHECKED:
             facts.append(Fact(kind="unknown", id=f"deep.check.{k}", reason=_CHECKS_UNCHECKED[k]))
     return facts, used, sources
 
 
-def _money_section(kept: dict) -> tuple[list[Fact], dict[str, dict], list[Source]]:
+def _money_section(kept: dict, compact: bool = False) -> tuple[list[Fact], dict[str, dict], list[Source]]:
     facts, used = _prov_facts(kept, _MONEY_IDS)
     sources: list[Source] = []
     m = kept.get("money") or {}
     nominal = kept.get("nominal_assessment")
     ls = kept.get("last_sale")
+    multi = kept.get("multi_parcel_sale")
     if ls:
         facts.append(Fact(kind="record", id="deep.last_sale", value={"price": ls.get("price"), "date": ls.get("date")},
                           source_id="cook.assessor.sales", as_of=ls.get("date"),
-                          caveat=f"The newest recorded sale of $10,000 or more (deed: {ls.get('deed_type') or 'not given'})."))
+                          caveat=f"The newest recorded sale of this lot alone of $10,000 or more (deed: "
+                                 f"{ls.get('deed_type') or 'not given'})."))
+    elif multi:
+        facts.append(Fact(kind="unknown", id="deep.last_sale",
+                          reason="no sale of this lot alone on record (see deep.multi_parcel_sale)"))
+    if multi:
+        # One deed for several parcels: the price is the whole group's, never this lot's (Item 164).
+        facts.append(Fact(kind="record", id="deep.multi_parcel_sale",
+                          value={"price": multi.get("price"), "date": multi.get("date"),
+                                 "parcels": multi.get("parcels")},
+                          source_id="cook.assessor.sales", as_of=multi.get("date"),
+                          caveat=f"One price for {multi.get('parcels')} parcels sold together on one deed, not this "
+                                 "lot's own price."))
+    if ls or multi:
         src = F.source_for("cook.assessor.sales")
         if src:
             sources.append(src)
@@ -402,14 +442,19 @@ def _money_section(kept: dict) -> tuple[list[Fact], dict[str, dict], list[Source
                                       "the lot area"),
                           caveat="From nearby vacant-land sales only; not an appraisal."))
     cv = m.get("comp_valuation")
-    if cv and cv.get("sample_size"):
+    comps = used.get("property.comps.median_price") or {}
+    # The Profile's rule decides (Item 165): below 3 sales the median is withheld there (property.comps.median_price
+    # is then unknown), so no summary of those sales is given here either.
+    if cv and (cv.get("sample_size") or 0) >= 3 and comps.get("confidence") != "withheld":
+        low = comps.get("confidence") == "low"
         facts.append(Fact(kind="calculation", id="deep.nearby_sales",
                           value={k: cv.get(k) for k in ("median_sale_price", "median_price_per_bldg_sqft",
                                                         "price_range_min", "price_range_max", "sample_size")
                                  if cv.get(k) is not None},
-                          caveat="Nearby comparable sales as market context, not a valuation of this lot"
-                                 + ("; fewer than 3 sales, so no median is meaningful" if cv["sample_size"] < 3 else "")
-                                 + "."))
+                          caveat=F.join_caveats(
+                              f"{cv.get('comp_basis') or 'Nearby sales'}: same Assessor class family, any size (a "
+                              "commercial condominium unit counts), so market context, not a valuation of this lot",
+                              "low confidence (few sales)" if low else None)))
     facts.append(Fact(kind="unknown", id="deep.costs",
                       reason="Build cost, soft costs, financing, cap rates and a profit target are not returned: "
                              "UrbanLayer's calculator starts from stated industry assumptions the builder replaces. "
@@ -417,10 +462,15 @@ def _money_section(kept: dict) -> tuple[list[Fact], dict[str, dict], list[Source
     return facts, used, sources
 
 
-def _market_section(kept: dict) -> tuple[list[Fact], dict[str, dict], list[Source]]:
+def _market_section(kept: dict, compact: bool = False) -> tuple[list[Fact], dict[str, dict], list[Source]]:
     prov = kept["provenance"]
-    ids = [k for k in prov if k.startswith(_MARKET_PREFIXES)]
+    ids = [k for k in prov if k.startswith(_MARKET_PREFIXES) and not k.startswith(_HUD)]
     facts, used = _prov_facts(kept, ids)
+    hud = _hud_fact(prov)
+    if hud is not None:
+        fact, hud_used = hud
+        facts.append(fact)
+        used.update(hud_used)
     ca = kept.get("community_area_name")
     for group, row in (kept.get("area_sales") or {}).items():
         if row and row.get("median"):
@@ -451,19 +501,36 @@ def _market_section(kept: dict) -> tuple[list[Fact], dict[str, dict], list[Sourc
     return facts, used, []
 
 
+_HUD = "area.rent.hud_safmr."
+_BEDROOMS = {"0": "studio", "1": "1_bedroom", "2": "2_bedrooms", "3": "3_bedrooms", "4": "4_bedrooms"}
+
+
+def _hud_fact(prov: dict[str, dict]) -> tuple[Fact, dict[str, dict]] | None:
+    """HUD's five ZIP rents as one fact: the five entries carry the same 300-character caveat (Item 166)."""
+    rows = {k: e for k, e in prov.items() if k.startswith(_HUD)}
+    shown = {k: e for k, e in rows.items() if e.get("confidence") != "withheld" and e.get("value") is not None}
+    if not shown:
+        return None
+    first = next(iter(shown.values()))
+    value = {_BEDROOMS.get(k.rsplit(".", 1)[1], k.rsplit(".", 1)[1]): e["value"] for k, e in shown.items()}
+    fact = F.fact_from_entry("area.rent.hud_safmr", {**first, "value": value})
+    return fact, rows
+
+
 _SECTION_FNS = {"build": _build_section, "approval": _approval_section, "money": _money_section,
                 "market": _market_section}
 
 
-def envelope_for(kept: dict, sections: list[str]) -> Envelope:
-    """The envelope for a kept analysis and the sections asked for. Pure."""
+def envelope_for(kept: dict, sections: list[str], *, compact: bool = False) -> Envelope:
+    """The envelope for a kept analysis and the sections asked for. Pure. A result over the 16k cap is rebuilt
+    compact (fewer, shorter AI notes and signal details); warnings are never trimmed (Item 166)."""
     pin = kept.get("pin")
     approximate = bool(kept.get("approximate"))
     facts: list[Fact] = []
     used: dict[str, dict] = {}
     extra_sources: list[Source] = []
     for s in sections:
-        f, u, src = _SECTION_FNS[s](kept)
+        f, u, src = _SECTION_FNS[s](kept, compact)
         facts += f
         used.update(u)
         extra_sources += src
@@ -493,6 +560,11 @@ def envelope_for(kept: dict, sections: list[str]) -> Envelope:
     if low:
         warnings.append(Warning(code="low_confidence", must_say=(
             "These figures are low-confidence estimates; say so when you use them: " + ", ".join(low) + ".")))
+    multi = kept.get("multi_parcel_sale")
+    if multi and "money" in sections:
+        warnings.append(Warning(code="multi_parcel_sale", must_say=(
+            f"The ${_n(_whole(multi.get('price')))} sale on {multi.get('date')} was one price for {multi.get('parcels')} "
+            "parcels sold together, not this lot alone; don't present it as this lot's price or value.")))
     if kept.get("nominal_assessment") and "money" in sections:
         warnings.append(Warning(code="nominal_assessment", must_say=(
             "The Assessor's value for this parcel is nominal (a placeholder, e.g. common area), so no market value "
@@ -512,6 +584,7 @@ def envelope_for(kept: dict, sections: list[str]) -> Envelope:
     for n in kept.get("coverage_notes") or []:
         if n.get("section") and all(s.section != n["section"] for s in sources):
             sources.append(F.code_source(n["section"]))
+    sources = _one_code_source(sources)
     view = profile_link(pin=pin if not approximate else None, address=None) if pin else None
     if view:
         sources.append(Source(label="This lot's Property Profile and Deep analysis on UrbanLayer", url=view))
@@ -522,8 +595,31 @@ def envelope_for(kept: dict, sections: list[str]) -> Envelope:
     status = "approximate" if approximate else ("partial" if kept.get("partial_failures") else "ok")
     ident = Identity(status="approximate" if approximate else "verified", pin=None if approximate else pin,
                      candidates=[pin] if pin else [])
-    return Envelope(status=status, identity=ident, facts=facts, warnings=warnings, sources=sources,
-                    code_current_through=currency, view_on_urbanlayer=view, sections=sections)
+    env = Envelope(status=status, identity=ident, facts=facts, warnings=warnings, sources=sources,
+                   code_current_through=currency, view_on_urbanlayer=view, sections=sections)
+    if not compact and env.size(summary_text(env)) > MAX_CHARS:
+        return envelope_for(kept, sections, compact=True)
+    return env
+
+
+def _one_code_source(sources: list[Source]) -> list[Source]:
+    """The code's sections as one source: each section was its own entry with the same American Legal link (Item 166).
+    Each fact still names its own section."""
+    code = [s for s in sources if s.url == F.AMERICAN_LEGAL and s.section]
+    if len(code) < 2:
+        return sources
+    sections = list(dict.fromkeys(s.section for s in code))
+    as_of = next((s.as_of for s in code if s.as_of), None)
+    merged = Source(label="Municipal Code of Chicago", url=F.AMERICAN_LEGAL, section=", ".join(sections), as_of=as_of)
+    out, placed = [], False
+    for s in sources:
+        if s in code:
+            if not placed:
+                out.append(merged)
+                placed = True
+        else:
+            out.append(s)
+    return out
 
 
 def building_envelope(pin: str, sections: list[str]) -> Envelope:

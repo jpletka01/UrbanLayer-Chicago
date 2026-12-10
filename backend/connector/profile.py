@@ -104,11 +104,13 @@ def slim(data: dict) -> dict:
     ctx = data.get("context") or {}
     prop = ctx.get("property") or {}
     cc = ctx.get("code_currency") or {}
+    sales_trend = ((ctx.get("neighborhood") or {}).get("rent") or {}).get("sales_trend")
+    prov = {k: v for k, v in (data.get("provenance") or {}).items() if section_of(k)}
     return {
         "pin": data.get("resolved_pin"),
         "confidence": data.get("resolved_confidence"),
         "unverified": bool(data.get("nearest_parcel_unverified")),
-        "provenance": {k: v for k, v in (data.get("provenance") or {}).items() if section_of(k)},
+        "provenance": F.with_sales_series(prov, sales_trend),
         "partial_failures": list(data.get("partial_failures") or []),
         "coverage_notes": [{"id": n.get("id"), "text": n.get("text"), "section": n.get("section")}
                            for n in ctx.get("coverage_notes") or [] if n.get("applies") == "parcel"],

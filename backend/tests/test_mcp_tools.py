@@ -144,7 +144,7 @@ class TestProfile:
         facts = {f["id"]: f for f in env["facts"]}
         withheld = facts["property.comps.median_price"]
         assert withheld["kind"] == "unknown" and "value" not in withheld and "withheld" in withheld["reason"]
-        assert "low confidence" in facts["area.tract.vacancy_rate"]["caveat"]
+        assert "low confidence" in facts["area.tract.vacancy_rate"]["caveat"].lower()
         codes = {w["code"] for w in env["warnings"]}
         assert {"withheld", "low_confidence"} <= codes
 
@@ -750,11 +750,11 @@ class TestDeepAnalysis:
         assert facts["deep.for"]["value"][0]["signal"] == "Underbuilt for its district"
         assert facts["deep.against"]["kind"] == "calculation"
         assert facts["neighborhood.ward"]["value"] == 1 and facts["deep.planned_development"]["value"] is False
-        assert {f"deep.check.{k}" for k in ("title", "survey", "utilities", "soil")} <= set(facts)
-        assert all(facts[f"deep.check.{k}"]["kind"] == "unknown" for k in ("title", "soil"))
+        todo = facts["deep.not_checked"]  # the buyer's own checks, one unknown (Item 166)
+        assert todo["kind"] == "unknown" and all(w in todo["reason"] for w in ("title", "survey", "utility", "soil"))
         assert facts["section.money"]["kind"] == "unknown" and "deep.last_sale" not in facts
         assert facts["building_code"]["kind"] == "unknown"
-        assert any(s.get("section") == "17-3-0400" for s in env["sources"])
+        assert any("17-3-0400" in (s.get("section") or "").split(", ") for s in env["sources"])
         assert all(s["url"].startswith("https://") for s in env["sources"])
         assert env["view_on_urbanlayer"] == f"{ORIGIN}/scorecard?pin={PIN}&utm_source=mcp"
         assert "AI reading" in r["content"][0]["text"]
@@ -961,7 +961,7 @@ class TestNeighborhood:
         assert "survey_estimates" in codes
         # The high-CV vacancy rate is treated as the Profile treats it (withheld or captioned), never plain.
         vac = facts.get("area.tract.vacancy_rate")
-        assert vac is None or vac["kind"] == "unknown" or "low confidence" in (vac.get("caveat") or "")
+        assert vac is None or vac["kind"] == "unknown" or "low confidence" in (vac.get("caveat") or "").lower()
         assert "walkscore" not in json.dumps(env).lower()
         assert "West Town" in r["content"][0]["text"]
         assert _rows("SELECT units, tool FROM mcp_calls") == [{"units": 2, "tool": "neighborhood_snapshot"}]
@@ -997,3 +997,227 @@ class TestNeighborhood:
                                         address="1601 N Milwaukee Ave")
         assert env.size(neighborhood.summary_text(env)) < MAX_CHARS
         assert not [k for k in rec["entries"] if "walkscore" in k]
+
+
+# --- Phase 2 data fixes from the live test of 2026-12-10 (Items 164-167) ---------------------------------------
+
+
+def _kept_1601() -> dict:
+    return json.loads((FIXTURES / "deep_kept_1601_milwaukee_2026-12-05.json").read_text())
+
+
+def _neighborhood_1601() -> dict:
+    return json.loads((FIXTURES / "neighborhood_1601_milwaukee_2026-12-05.json").read_text())
+
+
+# The County's sales row for PIN 14313320180000 (Assessor - Parcel Sales wvhk-k5uv, read 2026-12-10): one deed sold
+# 5 parcels (160000, 170000, 180000 and two more) for $18,350,000.
+_MULTI_SALE_ROW = {"pin": "14313320180000", "sale_date": "2008-03-01T00:00:00.000", "sale_price": "18350000",
+                   "deed_type": "Warranty", "is_multisale": True, "num_parcels_sale": "5.0",
+                   "sale_filter_less_than_10k": False, "sale_filter_deed_type": False}
+
+
+class TestPhase2DataFixes:
+    def test_county_row_says_how_many_parcels_one_deed_sold(self):
+        from backend.retrieval.property import arms_length, parcels_in_sale
+
+        assert parcels_in_sale(_MULTI_SALE_ROW) == 5 and arms_length(_MULTI_SALE_ROW) is False
+        assert parcels_in_sale({"is_multisale": "false"}) == 1
+        assert parcels_in_sale({"is_multisale": "true"}) == 2  # several, count not given
+        assert parcels_in_sale({}) is None
+
+    def test_site_inputs_never_take_a_multi_parcel_price_as_the_lots(self):
+        """The Deep analysis tab's starting land price (``inputs.last_sale``) is this lot's own sale; the group sale
+        rides beside it (Item 164)."""
+        from backend import deep_inputs
+        from backend.models import PropertySummary, SaleRecord
+
+        multi = SaleRecord(date="2008-03-01", price=18_350_000, deed_type="Warranty", parcels_in_sale=5)
+        own = SaleRecord(date="2001-05-01", price=400_000, deed_type="Warranty", parcels_in_sale=1)
+        prop = PropertySummary(pin14=PIN, sales_history=[multi, own])
+        last = deep_inputs._last_sale(prop)
+        assert last == {"price": 400_000, "date": "2001-05-01", "deed_type": "Warranty"}
+        assert deep_inputs._multi_parcel_sale(prop, last)["parcels"] == 5
+        only = PropertySummary(pin14=PIN, sales_history=[multi])
+        assert deep_inputs._last_sale(only) is None and deep_inputs._multi_parcel_sale(only, None)["price"] == 18_350_000
+        newer_own = PropertySummary(pin14=PIN, sales_history=[multi, SaleRecord(date="2015-01-01", price=900_000)])
+        assert deep_inputs._multi_parcel_sale(newer_own, deep_inputs._last_sale(newer_own)) is None
+
+    def test_multi_parcel_sale_through_the_tool(self, client, deep_path):
+        from backend.models import SaleRecord
+
+        def report():
+            r = _deep_report()
+            r.context.property.sales_history = [
+                SaleRecord(date="2008-03-01", price=18_350_000, deed_type="Warranty", parcels_in_sale=5),
+                SaleRecord(date="2001-05-01", price=400_000, deed_type="Warranty", parcels_in_sale=1)]
+            return r
+        deep_path["report"] = report
+        t = tokens(client)
+        env = _structured(call_tool(client, t["access_token"], "get_deep_analysis", {"pin": PIN, "sections": ["money"]}))
+        facts = {f["id"]: f for f in env["facts"]}
+        assert facts["deep.last_sale"]["value"] == {"price": 400_000, "date": "2001-05-01"}
+        assert facts["deep.multi_parcel_sale"]["value"] == {"price": 18_350_000, "date": "2008-03-01", "parcels": 5}
+        say = next(w for w in env["warnings"] if w["code"] == "multi_parcel_sale")["must_say"]
+        assert "$18,350,000 sale on 2008-03-01" in say and "5 parcels" in say and "not this lot alone" in say
+
+    def test_recorded_1601_milwaukee_last_sale(self):
+        from backend.connector import deep
+
+        env = deep.envelope_for(_kept_1601(), ["money"]).dump()
+        facts = {f["id"]: f for f in env["facts"]}
+        assert facts["deep.last_sale"]["kind"] == "unknown"
+        assert facts["deep.multi_parcel_sale"]["kind"] == "record" and facts["deep.multi_parcel_sale"]["value"][
+            "parcels"] == 5
+        assert any(w["code"] == "multi_parcel_sale" for w in env["warnings"])
+
+    @pytest.mark.parametrize("n", [1, 2])
+    def test_no_median_below_three_sales(self, n):
+        """Below 3 sales the Profile withholds the comps median; the Deep analysis gives no summary either (the live
+        result gave a $310,000 median of 2 sales while saying no median is meaningful, Item 165)."""
+        from backend.connector import deep
+
+        kept = _kept_1601()
+        kept["money"]["comp_valuation"].update(sample_size=n, median_sale_price=310_000, price_range_min=290_000,
+                                               price_range_max=330_000)
+        env = deep.envelope_for(kept, ["money"]).dump()
+        facts = {f["id"]: f for f in env["facts"]}
+        assert "deep.nearby_sales" not in facts and "310000" not in json.dumps(env)
+        assert facts["property.comps.median_price"]["kind"] == "unknown"
+        assert "withheld" in facts["property.comps.median_price"]["reason"]
+
+    def test_median_from_three_sales_names_its_basis(self):
+        from backend.connector import deep
+
+        kept = _kept_1601()
+        kept["money"]["comp_valuation"].update(sample_size=5, median_sale_price=815_000,
+                                               comp_basis="Class 5xx sales within 0.55 mi, last 3 yr (n=5)")
+        kept["provenance"]["property.comps.median_price"].update(confidence="standard", confidence_reasons=[])
+        facts = {f["id"]: f for f in deep.envelope_for(kept, ["money"]).dump()["facts"]}
+        ns = facts["deep.nearby_sales"]
+        assert ns["value"]["median_sale_price"] == 815_000 and ns["caveat"].startswith("Class 5xx sales within 0.55 mi")
+        assert "commercial condominium unit" in ns["caveat"]
+
+    def test_neighborhood_facts_carry_their_margins(self):
+        """The warning asks for the margin with a figure, so each survey figure carries it (Item 166)."""
+        from backend.connector import neighborhood
+
+        rec = _neighborhood_1601()
+        env = neighborhood.envelope_for(rec["entries"], data_gaps=[], approximate=False, pin=PIN, address=None)
+        facts = {f.id: f for f in env.facts}
+        assert facts["area.tract.median_household_income"].moe == 26074
+        assert facts["area.tract.vacancy_rate"].moe == 5.7
+        assert facts["area.rent.community_area"].moe == 159
+        assert facts["area.rent.2_bedrooms"].moe == 530
+        assert facts["area.rent.trend"].moe is None  # a change's dollar margin beside a percent: left out
+        assert all(facts[k].moe is not None for k in facts if k.startswith("area.tract.") and facts[k].kind != "unknown")
+        say = next(w for w in env.warnings if w.code == "survey_estimates").must_say
+        assert "moe" in say and "90%" in say
+        # No survey figure, no request for a margin.
+        env = neighborhood.envelope_for({k: v for k, v in rec["entries"].items() if k.startswith("geo.")},
+                                        data_gaps=[], approximate=False, pin=PIN, address=None)
+        assert not any(w.code == "survey_estimates" for w in env.warnings)
+
+    def test_sales_trend_is_the_series_or_nothing(self):
+        from backend.connector import facts as F
+        from backend.connector import neighborhood
+
+        rec = _neighborhood_1601()
+        # The recorded entries carry only the number of years (6): with no series at hand the fact is dropped.
+        env = neighborhood.envelope_for(F.with_sales_series(rec["entries"], None), data_gaps=[], approximate=False,
+                                        pin=PIN, address=None)
+        assert "area.sales.trend" not in {f.id for f in env.facts}
+        trend = {"groups": {"condo": [{"year": "2024", "median": 560000, "n": 801},
+                                      {"year": "2025", "median": 585000, "n": 779}],
+                            "two_to_six": [{"year": "2024", "median": None, "n": 12},
+                                           {"year": "2025", "median": 960000, "n": 265}],
+                            "single_family": [{"year": "2025", "median": 1_100_000, "n": 20}]}}
+        out = F.with_sales_series(rec["entries"], trend)
+        assert out["area.sales.trend"]["value"] == {
+            "condo": [{"year": "2024", "median": 560000, "n": 801}, {"year": "2025", "median": 585000, "n": 779}],
+            "two_to_six": [{"year": "2025", "median": 960000, "n": 265}]}  # a withheld or under-30 year is left out
+        assert rec["entries"]["area.sales.trend"]["value"] == 6  # the input is not changed
+
+    def test_sales_trend_through_the_tool_and_the_profile(self, client, area):
+        from backend.models import RentEvidence, SalesTrend, SaleYear
+
+        st = SalesTrend(community_area=24, years=["2024", "2025"],
+                        groups={"condo": [SaleYear(year="2024", median=560000, n=801),
+                                          SaleYear(year="2025", median=585000, n=779)]})
+        area["summary"] = lambda: _neighborhood_summary(rent=RentEvidence(sales_trend=st))
+        t = tokens(client)
+        env = _structured(call_tool(client, t["access_token"], "neighborhood_snapshot", {"pin": PIN}))
+        fact = next(f for f in env["facts"] if f["id"] == "area.sales.trend")
+        assert fact["value"]["condo"][1] == {"year": "2025", "median": 585000, "n": 779}
+        kept = profile.slim({"provenance": {"area.sales.trend": {"value": 2, "tier": "official_record"}},
+                             "context": {"neighborhood": {"rent": {"sales_trend": st.model_dump()}}}})
+        assert kept["provenance"]["area.sales.trend"]["value"]["condo"][0]["median"] == 560000
+
+    def test_caveats_are_joined_as_sentences(self):
+        from backend.connector import deep, neighborhood
+        from backend.connector.facts import join_caveats
+
+        rec = _neighborhood_1601()
+        env = neighborhood.envelope_for(rec["entries"], data_gaps=[], approximate=False, pin=PIN, address=None)
+        vac = next(f for f in env.facts if f.id == "area.tract.vacancy_rate")
+        assert vac.caveat == ("ACS 2020–2024 5-year (acs2024_5yr); margin of error is in percentage points. Low "
+                              "confidence: the margin of error is large next to the estimate.")
+        for e in (env, deep.envelope_for(_kept_1601(), list(deep.SECTIONS))):
+            assert ".;" not in json.dumps(e.dump(), ensure_ascii=False)
+        assert join_caveats("a.", None, "low confidence") == "A. Low confidence."
+        assert join_caveats(None, "") is None
+
+    def test_zoning_cache_notes_read_the_right_district(self):
+        """Hand corrections to the AI-read notes (Item 167): no district is said to be another, and the B/C notes
+        give their own dash row of §17-3-0400 (lot area per unit, efficiency share), never dash 3's transit-served
+        increases on another dash."""
+        import re
+
+        cache = json.loads((Path(__file__).parents[2] / "ingestion/data/zoning_cache.json").read_text())["entries"]
+        assert cache["B3-2"]["standards"]["notes"][0].startswith("B3-2 is the B3 district with dash-2")
+        mla = {"1": "2,500", "1.5": "1,350", "2": "1,000", "3": "400", "5": "200"}
+        eff = {"1": 10, "1.5": 15, "2": 20, "3": 20, "5": 30}
+        for zone, entry in cache.items():
+            for note in entry["standards"].get("notes") or []:
+                assert not re.search(r"\brefers to\b|not found in provided text", note), (zone, note)
+                if not re.match(r"^[BC]\d-", zone):
+                    continue
+                dash = zone.split("-", 1)[1]
+                m = re.search(r"lot area per (?:dwelling )?unit(?!s? for (?:efficiency|SRO))\D*?([\d,]+) sq", note, re.I)
+                if m and "reduced" not in note.lower():
+                    assert m.group(1) == mla[dash], (zone, note)
+                e = re.search(r"(\d+)% of total (?:residential )?units", note)
+                if e and "efficiency" in note.lower():
+                    assert int(e.group(1)) == eff[dash], (zone, note)
+                if dash != "3" and re.search(r"increase (?:FAR|to 3\.5)|height increases available", note):
+                    assert "dash-3 districts only" in note, (zone, note)
+
+    def test_all_four_sections_under_the_cap(self):
+        """All four sections of 1601 N Milwaukee came to 18.2k on 2026-12-10; now under 16k, every must_say kept."""
+        from backend.connector import deep
+
+        kept = _kept_1601()
+        env = deep.envelope_for(kept, list(deep.SECTIONS))
+        assert env.size(deep.summary_text(env)) < MAX_CHARS
+        notes = next(f for f in env.facts if f.id == "zoning.notes")
+        assert len(notes.value) == len(kept["ai"]["notes"])  # this lot fits without the compact fallback
+        hud = next(f for f in env.facts if f.id == "area.rent.hud_safmr")
+        assert set(hud.value) == {"studio", "1_bedroom", "2_bedrooms", "3_bedrooms", "4_bedrooms"}
+        assert not [f for f in env.facts if f.id.startswith("area.rent.hud_safmr.")]
+        code = [s for s in env.sources if s.section]
+        assert len(code) == 1 and "17-3-0400" in code[0].section and "2-120-740" in code[0].section
+
+    def test_an_oversized_result_is_rebuilt_compact_never_losing_a_warning(self):
+        from backend.connector import deep
+
+        kept = _kept_1601()
+        kept["ai"]["notes"] = [f"Note {i}: " + "a long reading of the code text " * 12 for i in range(30)]
+        kept["against"] = [{"signal": f"Constraint {i}", "detail": "x" * 400} for i in range(12)]
+        kept["for"] = [{"signal": f"Signal {i}", "detail": "y" * 400} for i in range(12)]
+        full = deep.envelope_for(kept, list(deep.SECTIONS), compact=True)
+        env = deep.envelope_for(kept, list(deep.SECTIONS))
+        assert env.size(deep.summary_text(env)) < MAX_CHARS
+        notes = next(f for f in env.facts if f.id == "zoning.notes")
+        assert len(notes.value) == deep.COMPACT_NOTES_MAX and "6 of 30 shown" in notes.caveat
+        assert [w.must_say for w in env.warnings] == [w.must_say for w in full.warnings]
+        assert {w.code for w in env.warnings} >= {"ai_read", "multi_parcel_sale", "withheld", "note.landmark"}

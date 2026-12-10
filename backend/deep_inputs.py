@@ -101,13 +101,34 @@ def _new_construction_for(community_area: int | None) -> dict | None:
 FLOOR_FT = 11
 
 
+def _priced_sales(prop: Any) -> list:
+    return [s for s in (getattr(prop, "sales_history", None) or []) if s.price and s.price >= 10_000 and s.date]
+
+
+def _several_parcels(s: Any) -> bool:
+    return (getattr(s, "parcels_in_sale", None) or 1) > 1
+
+
 def _last_sale(prop: Any) -> dict | None:
-    """The newest recorded sale with a price a market sale could have (not a $1 or under-$10,000 transfer)."""
-    sales = [s for s in (getattr(prop, "sales_history", None) or []) if s.price and s.price >= 10_000 and s.date]
+    """The newest recorded sale of this lot alone with a price a market sale could have (not a $1 or under-$10,000
+    transfer, and not one price for several parcels sold together: that price isn't this lot's, Item 164)."""
+    sales = [s for s in _priced_sales(prop) if not _several_parcels(s)]
     if not sales:
         return None
     s = max(sales, key=lambda r: r.date)
     return {"price": s.price, "date": s.date[:10], "deed_type": s.deed_type}
+
+
+def _multi_parcel_sale(prop: Any, last: dict | None) -> dict | None:
+    """The newest sale of several parcels together, when it is newer than this lot's own last sale (or there is none):
+    said beside it so it is never read as the lot's price (1601 N Milwaukee: $18.35M in 2008 for 5 parcels)."""
+    multi = [s for s in _priced_sales(prop) if _several_parcels(s)]
+    if not multi:
+        return None
+    s = max(multi, key=lambda r: r.date)
+    if last and last["date"] >= s.date[:10]:
+        return None
+    return {"price": s.price, "date": s.date[:10], "deed_type": s.deed_type, "parcels": s.parcels_in_sale}
 
 
 def _area_sales(rent: Any) -> dict:
@@ -155,6 +176,7 @@ def build_inputs(report: Any) -> dict:
     except NewConstructionArtifactError as exc:
         log.warning("Deep analysis: %s", exc)
         new_construction, unchecked = None, ["new_construction"]
+    last_sale = _last_sale(prop) if prop else None
     return {
         "lot": {
             "land_sqft": prop.land_sqft if prop else None,
@@ -164,7 +186,8 @@ def build_inputs(report: Any) -> dict:
             "lot_area_per_unit": unit_yield.get("mla_per_unit"),
             "footprint_sqft": report.buildable_footprint_sqft,
         },
-        "last_sale": _last_sale(prop) if prop else None,
+        "last_sale": last_sale,
+        "multi_parcel_sale": _multi_parcel_sale(prop, last_sale) if prop else None,
         "area_sales": _area_sales(rent),
         "new_construction": new_construction,
         "rents": _rents(rent, getattr(prop, "zip_code", None) if prop else None),

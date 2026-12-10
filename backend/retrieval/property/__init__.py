@@ -573,6 +573,21 @@ def arms_length(row: dict) -> bool | None:
     return True if seen_all else None
 
 
+def parcels_in_sale(row: dict) -> int | None:
+    """How many parcels one deed sold together (Item 164): the County's ``num_parcels_sale`` ("5.0"), else 2 when
+    ``is_multisale`` is set without a count, 1 when it is false, None when the row says neither."""
+    n = row.get("num_parcels_sale")
+    try:
+        if n not in (None, ""):
+            return max(1, int(float(n)))
+    except (TypeError, ValueError):
+        pass
+    multi = row.get("is_multisale")
+    if multi is None or multi == "":
+        return None
+    return 2 if multi is True or str(multi).strip().lower() == "true" else 1
+
+
 def _zip5(value) -> str | None:
     """A five-digit ZIP from the parcel record ("60622", "60622-1234", 60622.0), else None."""
     if value is None:
@@ -697,6 +712,7 @@ def _build_summary(
             price=_safe_float(row.get("sale_price")),
             deed_type=row.get("deed_type"),
             arms_length=arms_length(row),
+            parcels_in_sale=parcels_in_sale(row),
         )
         sales_history.append(rec)
 

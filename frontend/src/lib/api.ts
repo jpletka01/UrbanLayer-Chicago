@@ -307,6 +307,8 @@ export interface DeepInputs {
   lot: { land_sqft: number | null; far: number | null; max_height_ft: number | null; units_allowed: number | null;
     lot_area_per_unit: number | null; footprint_sqft: number | null };
   last_sale: { price: number; date: string; deed_type: string | null } | null;
+  /** The newest sale of several parcels together, when newer than this lot's own (never this lot's price, Item 164). */
+  multi_parcel_sale?: { price: number; date: string; deed_type: string | null; parcels: number } | null;
   area_sales: Partial<Record<"condo" | "two_to_six" | "single_family", { median: number; n: number; year: string }>>;
   /** What a new condo sells for per GROSS sq ft here (Item 124): the area's condo median per gross sq ft (any age;
       nearby areas pooled when thin) x the citywide new-construction premium, with its band. Optional: an analysis

@@ -295,6 +295,9 @@ class SaleRecord(BaseModel):
     # Excluded from every dump, so the full Profile, chat context and the report are unchanged; the Profile's
     # parts add it explicitly (backend/profile_parts.py).
     arms_length: bool | None = Field(default=None, exclude=True)
+    # How many parcels the deed sold together (the County's ``num_parcels_sale``; > 1 = one price for all of them,
+    # not this lot's own, Item 164). None when the row doesn't say. Excluded from dumps like ``arms_length``.
+    parcels_in_sale: int | None = Field(default=None, exclude=True)
 
 
 class TaxLineItem(BaseModel):
