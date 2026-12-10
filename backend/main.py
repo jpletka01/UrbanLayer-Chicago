@@ -2263,22 +2263,44 @@ async def _fetch_scorecard_data(
     return data
 
 
+async def _resolve_counted(request: Request | None, address, lat, lon, pin) -> ResolvedLocation | None:
+    """The site's Profile limits for one route (Items 164, 166): the burst guard, then the parcel resolved (shared
+    with the page's other first request through ``inflight``), then this visitor's distinct lots today. Returns the
+    resolution for the payload to reuse; None for an internal call (no request), which is never limited."""
+    if request is None:
+        return None
+    from backend import inflight, site_limits
+
+    user = await site_limits.guard_resolving(request)
+    with _timing.span("resolution"):
+        rl = await inflight.shared(
+            ("resolve", address, lat, lon, pin), lambda: _resolve_location(address, lat, lon, pin),
+        )
+    _require_chicago(rl)
+    await site_limits.count_lot(request, user, rl)
+    return rl
+
+
 @app.get("/api/scorecard")
 async def scorecard(
     address: str | None = None,
     lat: float | None = None,
     lon: float | None = None,
     pin: str | None = None,
+    request: Request = None,  # type: ignore[assignment]  # FastAPI always passes it; direct calls don't
 ) -> dict:
     """Non-AI instant-load property dashboard. Zero LLM cost.
 
     Every request is timed per retrieval task (``backend/timing.py``, decision Item 81) and logged as one
     ``scorecard timings`` line. The breakdown rides the response as ``_timings`` only when the dev switch
-    ``PROFILE_TIMINGS=true`` is set (ignored in production), so today's payload is unchanged."""
+    ``PROFILE_TIMINGS=true`` is set (ignored in production), so today's payload is unchanged.
+
+    The site's limits (Items 164, 166) apply here, in the route, never in ``_scorecard_payload``."""
     with _timing.collect() as timer:
         ok = False
         try:
-            data = await _scorecard_payload(address, lat, lon, pin)
+            rl = await _resolve_counted(request, address, lat, lon, pin)
+            data = await _scorecard_payload(address, lat, lon, pin, rl=rl)
             ok = True
         finally:
             total_ms = timer.now_ms()
@@ -2304,6 +2326,7 @@ async def scorecard_first(
     lat: float | None = None,
     lon: float | None = None,
     pin: str | None = None,
+    request: Request = None,  # type: ignore[assignment]  # FastAPI always passes it; direct calls don't
 ) -> dict:
     """The Profile's first screen, ahead of the full response (decision Item 82; same parameters, same
     resolution): the parcel identity and point, the zoning district at the point with its Title 17 row, and
@@ -2317,7 +2340,8 @@ async def scorecard_first(
     with _timing.collect() as timer:
         ok = False
         try:
-            data = await _scorecard_first_payload(address, lat, lon, pin)
+            rl = await _resolve_counted(request, address, lat, lon, pin)
+            data = await _scorecard_first_payload(address, lat, lon, pin, rl=rl)
             ok = True
         finally:
             log.info("scorecard first timings ok=%s total_ms=%.0f", ok, timer.now_ms())
@@ -2326,6 +2350,7 @@ async def scorecard_first(
 
 async def _scorecard_first_payload(
     address: str | None, lat: float | None, lon: float | None, pin: str | None,
+    *, rl: ResolvedLocation | None = None,
 ) -> dict:
     from dataclasses import asdict
 
@@ -2334,11 +2359,12 @@ async def _scorecard_first_payload(
 
     from backend import inflight
 
-    with _timing.span("resolution"):
-        # Shared with the Overview part the page starts at the same moment (decision Item 89): one resolution.
-        rl = await inflight.shared(
-            ("resolve", address, lat, lon, pin), lambda: _resolve_location(address, lat, lon, pin),
-        )
+    if rl is None:
+        with _timing.span("resolution"):
+            # Shared with the Overview part the page starts at the same moment (decision Item 89): one resolution.
+            rl = await inflight.shared(
+                ("resolve", address, lat, lon, pin), lambda: _resolve_location(address, lat, lon, pin),
+            )
     _require_chicago(rl)
     lot_coro = _timing.timed("first.lot", first_lot_facts(rl.pin)) if rl.pin else None
     zoning_res, lot_res = await asyncio.gather(
@@ -2446,10 +2472,13 @@ async def _scorecard_payload(
     pin: str | None,
     *,
     walkscore: bool = True,
+    rl: ResolvedLocation | None = None,
 ) -> dict:
+    """``rl`` = a resolution the route already made (to count the lot, Item 166); None resolves here."""
     cand_task = await _address_candidates(address, lat, lon, pin)
-    with _timing.span("resolution"):
-        rl = await _resolve_location(address, lat, lon, pin)
+    if rl is None:
+        with _timing.span("resolution"):
+            rl = await _resolve_location(address, lat, lon, pin)
     _require_chicago(rl)
     with _timing.span("fetch"):
         data = await _fetch_scorecard_data(rl.lat, rl.lon, rl.address, pin=rl.pin, walkscore=walkscore)
@@ -2597,15 +2626,21 @@ async def profile_overview(
     ``/api/scorecard``, which stays the source for today's Profile, chat and the report."""
     from backend import profile_parts
 
-    return await profile_parts.overview(address, lat, lon, pin, request)
+    # The route's own limits (Items 164, 166), run inside the Overview's timing and disconnect watch.
+    return await profile_parts.overview(
+        address, lat, lon, pin, request, resolve=lambda: _resolve_counted(request, address, lat, lon, pin),
+    )
 
 
 @app.get("/api/profile/part/{name}")
 async def profile_part(request: Request, name: str, lookup: str, have: str | None = None) -> dict:
     """One late part of the new Profile (decision Item 89): ``history``, ``money``, ``incentives``,
     ``neighborhood``, ``activity`` or ``block_face``, for the lookup the Overview signed. ``have`` = the parts the
-    page already holds (used only when the server has to rebuild a lookup it lost). A 409 = an expired lookup."""
-    from backend import profile_parts
+    page already holds (used only when the server has to rebuild a lookup it lost). A 409 = an expired lookup.
+    Burst guard 120 a minute (Item 164); a part never counts a lot (its Overview did)."""
+    from backend import profile_parts, site_limits
+
+    await site_limits.guard_part(request)
 
     return await profile_parts.part(name, lookup, have, request)
 

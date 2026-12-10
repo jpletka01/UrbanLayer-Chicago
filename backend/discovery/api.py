@@ -21,6 +21,7 @@ from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from backend.auth import get_current_user, require_tier
+from backend.rate_limit import discovery_preview_limit, discovery_search_limit
 from backend.discovery import parcel as parcel_mod
 from backend.discovery import parcel_source
 from backend.discovery.compile_merge import merge
@@ -51,6 +52,9 @@ MAX_PAGE_LIMIT = 200
 # upside) + the TRUE total + a gated flag — then the upgrade wall. Enforced server-side so
 # devtools can't page past it. The full ranked list / map intelligence / export are Pro.
 FREE_ROW_CAP = 10
+# Pro paging stops here (Item 165): past 10,000 rows the export is the way, so the list can't be walked page by
+# page into the whole index. Past it = 400; the page's last window says there is no next page.
+MAX_OFFSET = 10_000
 
 
 def _is_pro(user: dict | None) -> bool:
@@ -422,10 +426,15 @@ def _pins_payload(result: EvalResult, data_version: str) -> PinsResponse:
     )
 
 
-@router.post("/search", response_model=SearchResponse)
+@router.post("/search", response_model=SearchResponse, dependencies=[Depends(discovery_search_limit)])
 def search(req: SearchRequest, user: dict | None = Depends(get_current_user)) -> SearchResponse:
     # Defined sync so FastAPI runs the (CPU-bound) evaluation in a worker thread
     # rather than blocking the event loop.
+    if _is_pro(user) and req.offset > MAX_OFFSET:
+        raise HTTPException(status_code=400, detail={
+            "error": "offset_too_large", "max_offset": MAX_OFFSET,
+            "message": f"The list pages up to {MAX_OFFSET:,} rows. Export the search for the rest.",
+        })
     cqs, result, dropped, data_version = _resolve(req)
     diagnostics = build(cqs, data_version, cached_evaluate, result=result, dropped=dropped)
 
@@ -433,6 +442,8 @@ def search(req: SearchRequest, user: dict | None = Depends(get_current_user)) ->
         limit = min(req.limit or DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT)
         offset = max(req.offset, 0)
         next_offset = offset + limit if offset + limit < result.total else None
+        if next_offset is not None and next_offset > MAX_OFFSET:
+            next_offset = None
         gated = False
     else:
         # Free teaser (server-enforced): top FREE_ROW_CAP, no paging past it, real total.
@@ -636,7 +647,7 @@ def _areas_geojson() -> bytes:
     return _json.dumps({"type": "FeatureCollection", "features": feats}, separators=(",", ":")).encode()
 
 
-@router.get("/parcel", response_model=ResultRow)
+@router.get("/parcel", response_model=ResultRow, dependencies=[Depends(discovery_preview_limit)])
 def parcel_row(pin: str, sort: str = Query("lot_size")) -> ResultRow:
     """One result row by PIN, for the map's dot preview (decision Item 57): a dot outside the loaded list
     window still opens a preview. The same fields as a /search row, from the current snapshot; every
@@ -659,7 +670,7 @@ def parcel_row(pin: str, sort: str = Query("lot_size")) -> ResultRow:
     return _row_from_parcel(parcel, sort_field)
 
 
-@router.post("/search/pins", response_model=PinsResponse)
+@router.post("/search/pins", response_model=PinsResponse, dependencies=[Depends(discovery_search_limit)])
 def search_pins(req: SearchRequest) -> PinsResponse:
     # Same _resolve path as /search → identical ordered PIN sequence by construction (the
     # map prefix matches the list prefix; sort/scope/topicId can't drift between them).

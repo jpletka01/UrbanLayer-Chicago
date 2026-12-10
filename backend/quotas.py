@@ -246,7 +246,7 @@ async def prune(now: datetime | None = None) -> int:
     conn = db._get_db()
     cur = await conn.execute(
         "DELETE FROM usage_counters WHERE ((subject LIKE 'anon:%' OR subject LIKE 'ip:%' OR subject LIKE 'corr-%' "
-        "OR subject LIKE 'clar:%') "
+        "OR subject LIKE 'clar:%' OR subject LIKE 'svc:%') "
         "AND updated_at < ?) "
         "OR (subject LIKE 'idh:%' AND period < ?)",
         (cutoff, month_period(now)),

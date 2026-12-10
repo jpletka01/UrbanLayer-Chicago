@@ -622,6 +622,7 @@ function LotStatus({ picked }: { picked: Picked }) {
   if (!picked.lookup) return <p className="flex items-center gap-2 nx-muted"><LoaderCircle aria-hidden className="h-4 w-4 animate-spin" strokeWidth={STROKE} />{t("discovery.map.loading")}</p>;
   if (picked.lookup.status === "missing") return <p className="nx-muted">{t("discovery.map.missing")}</p>;
   if (picked.lookup.status === "failed") return <p className="nx-muted">{t("discovery.map.failed")}</p>;
+  if (picked.lookup.status === "limited") return <p className="nx-muted">{t("discovery.map.limited")}</p>;
   return null;
 }
 

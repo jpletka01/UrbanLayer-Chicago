@@ -2093,7 +2093,7 @@ async def delete_user_account(user_id: str) -> dict:
     await conn.execute("DELETE FROM oauth_tokens WHERE user_id = ?", (user_id,))
     await conn.execute("DELETE FROM mcp_calls WHERE user_id = ?", (user_id,))
     # Distinct lots opened today (Item 150): hashes only, but the account's.
-    await conn.execute("DELETE FROM lot_opens WHERE user_id = ?", (user_id,))
+    await conn.execute("DELETE FROM lot_opens WHERE user_id IN (?, ?)", (user_id, f"site:user:{user_id}"))
     await conn.execute("DELETE FROM events WHERE user_id = ?", (user_id,))
     await conn.execute("DELETE FROM request_logs WHERE user_id = ?", (user_id,))
     await conn.execute(

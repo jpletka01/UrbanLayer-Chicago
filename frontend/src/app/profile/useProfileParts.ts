@@ -13,6 +13,7 @@ import {
   fetchProfilePart,
   fetchScorecardFirst,
   type ProfileLatePart,
+  type ProfileLimit,
   type ProfilePartResponse,
   type ScorecardFirst,
   type ScorecardResponse,
@@ -23,8 +24,9 @@ export type PartStatus = "waiting" | "done" | "failed";
 
 export interface ProfileParts {
   /** idle: no lookup. loading: before the Overview. overview: the Overview is in, late parts on their way.
-      complete: every part answered (some sources may have run out of time). notFound / failed: no Profile. */
-  status: "idle" | "loading" | "overview" | "complete" | "notFound" | "failed";
+      complete: every part answered (some sources may have run out of time). notFound / failed: no Profile.
+      limited: the site's limit refused this lookup (`limit` says which, decision Items 164, 166). */
+  status: "idle" | "loading" | "overview" | "complete" | "notFound" | "failed" | "limited";
   first: ScorecardFirst | null;
   data: ScorecardResponse | null;
   parts: Partial<Record<ProfileLatePart, PartStatus>>;
@@ -32,6 +34,8 @@ export interface ProfileParts {
   timedOut: Partial<Record<ProfileLatePart, string[]>>;
   /** The Overview's record once it is in: the late parts start when this changes. */
   ready: string | null;
+  /** Set with status `limited`. */
+  limit?: ProfileLimit;
 }
 
 /** Every part has answered (done or failed): the Profile is as complete as it will get without a Retry. */
@@ -107,6 +111,10 @@ export function useProfileParts(
       if (c.signal.aborted) return;
       if (r === "notFound" || r === "failed") {
         update((s) => ({ ...s, status: s.first && r === "failed" ? "failed" : r }));
+        return;
+      }
+      if ("limited" in r) {
+        update((s) => ({ ...s, status: "limited", limit: r.limited, first: null }));
         return;
       }
       accept(r);

@@ -464,26 +464,31 @@ def _with_timings(out: dict, timer) -> dict:
 
 # ── The two operations ─────────────────────────────────────────────────────────────────────────────────
 
-async def overview(address, lat, lon, pin, request: Request | None = None) -> dict:
+async def overview(address, lat, lon, pin, request: Request | None = None, *, resolve=None) -> dict:
+    """``resolve`` = the route's resolver that also counts the lot (``main._resolve_counted``, Item 166); it may
+    answer None (an internal call), and then the parcel is resolved here."""
     with _timing.collect() as timer:
         ok = False
         try:
-            out = await _until_disconnected(request, _overview(address, lat, lon, pin))
+            out = await _until_disconnected(request, _overview(address, lat, lon, pin, resolve))
             ok = True
             return _with_timings(out, timer)
         finally:
             _log("overview", ok, timer)
 
 
-async def _overview(address, lat, lon, pin) -> dict:
+async def _overview(address, lat, lon, pin, resolve=None) -> dict:
     from backend import main
     from backend.retrieval.geo import community_area_by_point, community_area_name
 
     cand_task = await main._address_candidates(address, lat, lon, pin)
-    with _timing.span("resolution"):
-        # Shared with /api/scorecard/first, which the page starts at the same moment (Item 82 measured the
-        # duplicate): one resolution for the pair.
-        rl = await inflight.shared(("resolve", address, lat, lon, pin), lambda: main._resolve_location(address, lat, lon, pin))
+    rl = await resolve() if resolve is not None else None  # times its own resolution
+    if rl is None:
+        with _timing.span("resolution"):
+            # Shared with /api/scorecard/first, which the page starts at the same moment (Item 82 measured the
+            # duplicate): one resolution for the pair.
+            rl = await inflight.shared(("resolve", address, lat, lon, pin),
+                                       lambda: main._resolve_location(address, lat, lon, pin))
     main._require_chicago(rl)
     ca = community_area_by_point(rl.lat, rl.lon)
     rec = Record(
