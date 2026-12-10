@@ -116,6 +116,11 @@
       "placeholder": "1601 N Milwaukee Ave",
       "try": "Try:"
     },
+    "limited": {
+      "day": "You've looked at a lot of lots today. Try again tomorrow.",
+      "burst": "Too many lookups in a short time. Try again in a minute.",
+      "signIn": "Signing in raises the limit."
+    },
     "loading": {
       "at": "Looking up {{address}}…",
       "plain": "Looking up this property…"
@@ -1374,7 +1379,8 @@
       "close": "Close",
       "loading": "Loading the lot…",
       "missing": "This lot isn't in Discovery's index.",
-      "failed": "Couldn't load this lot. Try again."
+      "failed": "Couldn't load this lot. Try again.",
+      "limited": "Too many previews for now. Try again in a few minutes."
     },
     "place": {
       "profile": "Open its Profile",
@@ -1760,6 +1766,7 @@
       "openProfile": "Open its Profile",
       "notIndexed": "Lot {{pin}} isn't in our data yet",
       "failed": "Couldn't look up this lot. Try again.",
+      "limited": "Too many previews for now. Try again in a few minutes.",
       "district": "Zoning district {{zone}}",
       "ordinance": "Ordinance {{num}}, {{date}}",
       "districtSource": "From the City's zoning map",

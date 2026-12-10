@@ -116,6 +116,11 @@
       "placeholder": "1601 N Milwaukee Ave",
       "try": "Pruebe:"
     },
+    "limited": {
+      "day": "Ha consultado muchos terrenos hoy. Inténtelo de nuevo mañana.",
+      "burst": "Demasiadas consultas en poco tiempo. Inténtelo de nuevo en un minuto.",
+      "signIn": "Al iniciar sesión, el límite es más alto."
+    },
     "loading": {
       "at": "Buscando {{address}}…",
       "plain": "Buscando esta propiedad…"
@@ -1374,7 +1379,8 @@
       "close": "Cerrar",
       "loading": "Cargando el terreno…",
       "missing": "Este terreno no está en el índice de Discovery.",
-      "failed": "No se pudo cargar este terreno. Inténtelo de nuevo."
+      "failed": "No se pudo cargar este terreno. Inténtelo de nuevo.",
+      "limited": "Demasiadas vistas previas por ahora. Inténtelo de nuevo en unos minutos."
     },
     "place": {
       "profile": "Abrir su Ficha",
@@ -1760,6 +1766,7 @@
       "openProfile": "Abrir su ficha",
       "notIndexed": "El terreno {{pin}} aún no está en nuestros datos",
       "failed": "No se pudo buscar este terreno. Intente de nuevo.",
+      "limited": "Demasiadas vistas previas por ahora. Inténtelo de nuevo en unos minutos.",
       "district": "Distrito de zonificación {{zone}}",
       "ordinance": "Ordenanza {{num}}, {{date}}",
       "districtSource": "Del mapa de zonificación de la Ciudad",

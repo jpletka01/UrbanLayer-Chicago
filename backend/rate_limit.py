@@ -1,12 +1,17 @@
 """Per-user rate limiting + daily API budget cap.
 
-Limits are enforced only on the /chat endpoint. Uses in-memory sliding
-window counters keyed by user_id (or IP for anonymous users).
+The chat burst guard and spend cap, Saved's per-user limits, and the site's anti-scrape windows (decision Items
+163-166): Discovery previews and searches, and the Property Profile's burst guard. In-memory sliding windows (one
+uvicorn worker), so a deploy resets them, which is harmless for a burst guard. The site windows key on
+``subject_key``: ``user:<id>`` signed in, ``ip:<keyed hash of the /64-bucketed address>`` signed out, so no raw
+address is kept even in memory.
 """
 
 from __future__ import annotations
 
 import datetime
+import hashlib
+import hmac
 import ipaddress
 import logging
 import os
@@ -50,6 +55,7 @@ class _UserWindow:
 _windows: dict[str, _UserWindow] = defaultdict(_UserWindow)
 _changes_windows: dict[str, _UserWindow] = defaultdict(_UserWindow)
 _saved_windows: dict[str, _UserWindow] = defaultdict(_UserWindow)
+_site_windows: dict[str, _UserWindow] = defaultdict(_UserWindow)
 
 
 def clear_rate_limits() -> None:
@@ -57,6 +63,7 @@ def clear_rate_limits() -> None:
     _windows.clear()
     _changes_windows.clear()
     _saved_windows.clear()
+    _site_windows.clear()
 
 
 # Peers allowed to tell us the client's address via X-Real-IP: loopback and the
@@ -226,3 +233,66 @@ def check_saved_limit(user_id: str, bucket: str, limit: int, window_s: int = 60)
     if w.count_since(now - window_s) >= limit:
         raise HTTPException(status_code=429, detail="Too many requests.", headers={"Retry-After": str(window_s)})
     w.record()
+
+
+# ── The site's anti-scrape limits (decision Items 168-171) ──────────────────────────────────────────────────────
+# A person browsing never meets these; a script does. Free behavior is otherwise unchanged (Item 57: free sees
+# every dot and every preview).
+
+def _ip_subject_key() -> bytes:
+    from backend.auth import _jwt_secret
+
+    return hashlib.sha256(("site-limits-ip:" + _jwt_secret()).encode()).digest()
+
+
+def subject_key(request: Request, user: dict | None) -> str:
+    """Who a site limit counts: ``user:<id>`` signed in, else ``ip:<HMAC of the /64-bucketed address>`` under its
+    own key (the pattern of ``corrections.ip_hash``). Never a raw address. The development stand-in user counts by
+    network, like ``_get_client_key``."""
+    if user and user.get("id") and user.get("id") != "dev":
+        return f"user:{user['id']}"
+    mac = hmac.new(_ip_subject_key(), _ip_bucket(client_ip(request)).encode(), hashlib.sha256).hexdigest()[:32]
+    return f"ip:{mac}"
+
+
+def check_site_window(subject: str, bucket: str, rules: tuple[tuple[int, int], ...], error: str) -> None:
+    """Refuse with 429 when ``subject`` has made ``limit`` calls of ``bucket`` within any rule's ``window_s``;
+    otherwise record this call. The detail is ``{error, retry_after_s}``, with ``Retry-After`` to match."""
+    w = _site_windows[f"{bucket}:{subject}"]
+    now = time.time()
+    w.count_since(now - max(window_s for _, window_s in rules))  # trims to the longest window only
+    for limit, window_s in rules:
+        inside = [t for t in w.timestamps if t >= now - window_s]
+        if limit and len(inside) >= limit:
+            # Free again once the oldest call in this window leaves it.
+            retry = max(1, int(window_s - (now - inside[-limit])) + 1)
+            raise HTTPException(status_code=429, detail={"error": error, "retry_after_s": retry},
+                                headers={"Retry-After": str(retry)})
+    w.record()
+
+
+async def _user_or_none(request: Request) -> dict | None:
+    try:
+        return await get_current_user(request)
+    except RuntimeError:  # no database (unit tests): signed out
+        return None
+
+
+def site_limit(bucket: str, rules: tuple[tuple[int, int], ...], error: str):
+    """A FastAPI dependency for one site window; admins are exempt."""
+    async def dep(request: Request) -> None:
+        user = await _user_or_none(request)
+        if user and user.get("tier") == "admin" and user.get("id") != "dev":
+            return
+        check_site_window(subject_key(request, user), bucket, rules, error)
+
+    return dep
+
+
+# Discovery (Item 169): a dot's preview 200 an hour + 60 a minute; a search (``/search`` and ``/search/pins``
+# together) 120 a minute: zoomed in, the map asks one search per settled pan (350 ms debounce, aborted ones still
+# arrive), so a person panning steadily can reach 40-60 a minute. A row's details come only from previews.
+DISCOVERY_PREVIEW_RULES = ((60, 60), (200, 3600))
+DISCOVERY_SEARCH_RULES = ((120, 60),)
+discovery_preview_limit = site_limit("discovery_preview", DISCOVERY_PREVIEW_RULES, "too_many_previews")
+discovery_search_limit = site_limit("discovery_search", DISCOVERY_SEARCH_RULES, "too_many_searches")

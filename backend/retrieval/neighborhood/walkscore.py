@@ -8,9 +8,16 @@ score wasn't checked instead of dropping the tile (decision Item 65).
 Score content without its written consent, so every call asks the API (5,000 calls a day on the free key).
 A score used to be kept in memory for 48 hours. The Profile asks once per view: the Overview fetches it and
 the Neighborhood part keeps that answer instead of asking again (``profile_parts``).
+
+**A daily guard (Item 171):** each call first takes one from an atomic per-Chicago-day counter in SQLite
+(``usage_counters``, subject ``svc:walkscore``, the ``quotas`` upsert). Past ``WALKSCORE_DAILY_CAP`` (4,500 of the
+key's 5,000) it raises ``WalkScoreError`` without asking, so the score shows as "not checked", never a wrong value,
+and one script can't use the key up for everyone. Every caller goes through it. No database (unit tests, scripts)
+= no counting.
 """
 
 import logging
+import os
 
 import httpx
 
@@ -25,6 +32,25 @@ class WalkScoreError(RuntimeError):
 
 
 WALKSCORE_API_URL = "https://api.walkscore.com/score"
+GUARD_SUBJECT = "svc:walkscore"
+
+
+def daily_cap() -> int:
+    return int(os.environ.get("WALKSCORE_DAILY_CAP", "4500"))
+
+
+async def _take_call() -> bool:
+    """One call from today's allowance; True when taken (or when there is no database to count in)."""
+    from backend import quotas
+
+    cap = daily_cap()
+    try:
+        if cap <= 0:  # the upsert inserts a first row unchecked, so 0 is refused here
+            quotas.db._get_db()
+            return False
+        return await quotas._take(GUARD_SUBJECT, quotas.day_period(), cap)
+    except RuntimeError:  # no database
+        return True
 
 
 async def fetch_walkscore(
@@ -37,6 +63,9 @@ async def fetch_walkscore(
     api_key = get_settings().walkscore_api_key
     if not api_key:
         return None
+    if not await _take_call():
+        log.warning("walkscore daily cap reached (%d): not checked", daily_cap())
+        raise WalkScoreError("Walk Score daily cap reached")
 
     owns = client is None
     if owns:

@@ -64,7 +64,7 @@ async def test_scorecard_payload_carries_timings_only_behind_the_dev_switch(monk
     from backend import main
     from backend.config import get_settings
 
-    async def fake_payload(address, lat, lon, pin):
+    async def fake_payload(address, lat, lon, pin, **_kw):
         await timing.timed("zoning", _sleep_ok(1, None))
         return {"address": address}
 

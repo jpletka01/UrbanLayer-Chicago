@@ -727,7 +727,7 @@ function PickedCard({ picked, onClose, lang, boxH }: { picked: Picked; onClose: 
         </a>
       </>
     ) : (
-      <p>{l.status === "missing" ? t("map.card.notIndexed", { pin: picked.pin10 }) : t("map.card.failed")}</p>
+      <p>{l.status === "missing" ? t("map.card.notIndexed", { pin: picked.pin10 }) : l.status === "limited" ? t("map.card.limited") : t("map.card.failed")}</p>
     );
   } else if (picked.kind === "district") {
     const p = picked.props;

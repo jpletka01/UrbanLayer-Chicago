@@ -305,7 +305,7 @@ What tipped it: the security-critical parts (atomic codes, the rotation transact
 | Screened addresses | 200 a day per user, 10 per call | A 50-row sheet is 5 calls plus 5 Profiles, about 75 units. A 500-row list is Discovery export's job (site only) |
 | Global | 4 cold MCP builds at once | One worker serves the whole site; the 2.98 GB index rules out a second [V] |
 
-These limits matter because **[V] `/api/scorecard`, `/first` and `/api/profile/*` have no rate limit today**. MCP's limits sit in front of those paths, and the site's own gap is listed in §12.
+These limits matter because **[V] `/api/scorecard`, `/first` and `/api/profile/*` had no rate limit** (fixed 2026-12-10, Item 170). MCP's limits sit in front of those paths, and the site's own gap is listed in §12.
 
 ## 9. Data, licensing and privacy
 
@@ -458,8 +458,8 @@ It **fails** if the answer:
 
 All of these are existing issues found during the review. None blocks the MVP unless noted.
 1. **Walk Score caching vs its terms.** **Done:** the cache is gone (PR #285, Item 140, live 2026-11-29). Still open for Jack: copies held elsewhere (the Profile's 30-minute lookup record, the Deep analysis cache, saved chat contexts in `messages.context_json`, stored report PDFs), listed in Item 140.
-2. **Discovery's free-tier leak.** `/search/pins`, `includePins`, `includeMatchIds` and `/parcel` aren't capped by plan, and Pro paging has no offset cap. This blocks any MCP Discovery tool.
-3. **No rate limit on `/api/scorecard`, `/first` or `/api/profile/*`** for anonymous visitors on the site.
+2. **Discovery's free-tier leak.** `/search/pins`, `includePins`, `includeMatchIds` and `/parcel` aren't capped by plan, and Pro paging has no offset cap. This blocks any MCP Discovery tool. **Done 2026-12-10 (Items 168-169):** by the owner's choice the free UX stays (every dot and preview), with rate limits a person never meets: previews 60 a minute + 200 an hour, searches 120 a minute, Pro paging capped at offset 10,000 (`decisions/2026-12_site-limits.md`). An MCP Discovery tool would still need its own units.
+3. **No rate limit on `/api/scorecard`, `/first` or `/api/profile/*`** for anonymous visitors on the site. **Done 2026-12-10 (Items 168, 170-171):** distinct lots a Chicago day per visitor (100 signed out per network, 300 signed in, 1,000 Pro), burst guards on the routes, and a Walk Score daily guard at 4,500 calls; chat, the report and the connector are unaffected.
 4. **The unit-yield arithmetic string** shows "12.0 → 11" for 11.95.
 5. **An Address Points error falls back silently** to the geocoder (`approximate`), and a multi-PIN miss is cached for 24 h (`address_points.py:193-210`).
 6. **`semantic_search` returns `[]` on a Qdrant error.**

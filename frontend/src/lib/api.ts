@@ -1468,13 +1468,30 @@ function parcelQs(params: { address?: string; lat?: number; lon?: number; pin?: 
 }
 
 /** The Overview part. `notFound` = the address didn't resolve to a Chicago parcel (422); `failed` = anything else. */
+/** The site's Profile limits (decision Items 168, 170): `day` = this visitor opened their distinct lots for today
+    (`lots_per_day`), `burst` = too many lookups within a minute. Only a script meets either. */
+export interface ProfileLimit {
+  kind: "day" | "burst";
+  signedIn: boolean;
+}
+
+async function profileLimitOf(resp: Response): Promise<ProfileLimit> {
+  try {
+    const body = await resp.json();
+    const detail = body?.detail;
+    if (detail?.error === "lots_per_day") return { kind: "day", signedIn: !!detail.signed_in };
+  } catch { /* an unreadable body is still a refusal */ }
+  return { kind: "burst", signedIn: false };
+}
+
 export async function fetchProfileOverview(
   params: { address?: string; lat?: number; lon?: number; pin?: string },
   signal?: AbortSignal,
-): Promise<ProfilePartResponse | "notFound" | "failed"> {
+): Promise<ProfilePartResponse | "notFound" | "failed" | { limited: ProfileLimit }> {
   try {
     const resp = await authFetch(`${API_BASE}/api/profile/overview?${parcelQs(params)}`, { signal });
     if (resp.status === 422) return "notFound";
+    if (resp.status === 429) return { limited: await profileLimitOf(resp) };
     if (!resp.ok) return "failed";
     return await resp.json();
   } catch { return "failed"; }
@@ -1598,13 +1615,16 @@ export async function discoveryParcelRow(pin: string, sort: string, signal?: Abo
 export type DiscoveryOutlineLookup =
   | { status: "found"; row: DiscoveryResultRow }
   | { status: "missing" }
-  | { status: "failed" };
+  | { status: "failed" }
+  // Too many previews for now (429, decision Item 169): the map and the list keep working.
+  | { status: "limited" };
 
 export async function discoveryOutlineRow(pin10: string, sort: string, signal?: AbortSignal): Promise<DiscoveryOutlineLookup> {
   try {
     const qs = new URLSearchParams({ pin: pin10, sort });
     const resp = await authFetch(`${API_BASE}/api/discovery/parcel?${qs}`, { signal });
     if (resp.status === 404) return { status: "missing" };
+    if (resp.status === 429) return { status: "limited" };
     if (!resp.ok) return { status: "failed" };
     return { status: "found", row: await resp.json() };
   } catch { return { status: "failed" }; }

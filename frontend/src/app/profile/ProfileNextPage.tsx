@@ -38,6 +38,7 @@ import { NeighborhoodTab } from "./NeighborhoodTab";
 import { HistoryTab } from "./HistoryTab";
 import { DeepTab, type DeepProjectOnMap } from "./DeepTab";
 import { RecordsPanel } from "./RecordsPanel";
+import { ProfileLimited } from "./ProfileLimited";
 import type { BuildingFact } from "./historyModel";
 import { PermitPanel } from "./PermitPanel";
 import type { AddressPermit, ConstructionProject } from "../../lib/api";
@@ -194,7 +195,11 @@ export default function ProfileNextPage() {
       <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-10 sm:px-7 sm:py-16">
         <div className="flex flex-col gap-2">
           <h1 className="text-nx-figure">{t("profile.search.title")}</h1>
-          <p className="nx-muted">{status === "notFound" || status === "failed" ? t("profile.search.notFound") : t("profile.search.lead")}</p>
+          {status === "limited" && parts.limit ? (
+            <ProfileLimited limit={parts.limit} />
+          ) : (
+            <p className="nx-muted">{status === "notFound" || status === "failed" ? t("profile.search.notFound") : t("profile.search.lead")}</p>
+          )}
         </div>
         <AddressInput variant="page" onSubmit={search} defaultValue={params.get("address") ?? ""} placeholder={t("profile.search.placeholder")} />
         <p className="text-caption nx-muted">
