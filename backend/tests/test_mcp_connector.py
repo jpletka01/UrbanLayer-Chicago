@@ -651,6 +651,22 @@ class TestResourceServer:
             assert tool["outputSchema"]["properties"]["schema_version"]
             assert len(tool["description"]) > 100
 
+    def test_published_schema_takes_fields_added_later(self, client):
+        """A client checks results against the tool list it fetched when it connected. A field we add in a later
+        deploy must still pass that older schema (the closed schema broke every result on 2026-12-10, Item 172)."""
+        import jsonschema
+
+        t = tokens(client)
+        tools = rpc(client, "tools/list", token=t["access_token"]).json()["result"]["tools"]
+        for tool in tools:
+            schema = tool["outputSchema"]
+            assert "additionalProperties" not in json.dumps(schema), tool["name"]
+            later = {"schema_version": 1, "status": "ok", "added_later": True,
+                     "identity": {"status": "verified", "pin": "14313320180000", "added_later": 1},
+                     "facts": [{"kind": "record", "id": "x", "value": 1, "added_later": 0.5}],
+                     "warnings": [{"code": "c", "must_say": "m", "added_later": "x"}]}
+            jsonschema.validate(later, schema)
+
 
 class TestPhase0Aids:
     def test_size_probe_off_by_default(self, client):
