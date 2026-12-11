@@ -236,11 +236,14 @@ function SalesBody({ comps }: { comps: CompsModel }) {
               <li key={`${s.pin}-${s.sale_date}`} className="grid grid-cols-[4.75rem_minmax(0,1fr)_auto] items-center gap-x-3 text-caption sm:grid-cols-[5.5rem_minmax(0,1fr)_auto_5.5rem]">
                 <span className="nx-muted whitespace-nowrap">{monthYear(s.sale_date, lng)}</span>
                 <span className="relative h-5 rounded bg-nx-ink/5" role="img"
-                  aria-label={t("profile.money.sales.barLabel", { date: monthYear(s.sale_date, lng), price: usd(s.sale_price, lng), distance: s.distance_mi != null ? s.distance_mi.toFixed(2) : "—" })}>
+                  aria-label={t((s.parcels_in_sale ?? 1) > 1 ? "profile.money.sales.barLabelLots" : "profile.money.sales.barLabel", { date: monthYear(s.sale_date, lng), price: usd(s.sale_price, lng), distance: s.distance_mi != null ? s.distance_mi.toFixed(2) : "—", count: s.parcels_in_sale ?? 1 })}>
                   <span className="absolute inset-y-0 left-0 rounded bg-nx-chart-1" style={{ width: `${(s.sale_price / max) * 100}%` }} />
                   {median != null && <span aria-hidden className="absolute inset-y-[-3px] border-l-2 border-dashed border-nx-ink" style={{ left: `${(median / max) * 100}%` }} />}
                 </span>
-                <span className="font-semibold tabular-nums">{usdShort(s.sale_price, lng)}</span>
+                <span className="font-semibold tabular-nums">
+                  {usdShort(s.sale_price, lng)}
+                  {(s.parcels_in_sale ?? 1) > 1 && <span className="ml-1 font-normal nx-muted">{t("profile.money.sales.lots", { count: s.parcels_in_sale })}</span>}
+                </span>
                 <span className="hidden text-right tabular-nums nx-muted sm:block">
                   {s.distance_mi != null ? t("profile.money.miles", { mi: s.distance_mi.toFixed(2) }) : "—"}
                 </span>
@@ -278,7 +281,10 @@ function SalesList({ sales }: { sales: CompsModel["sales"] }) {
         {sales.map((s) => (
           <tr key={`${s.pin}-${s.sale_date}`} className="border-t border-nx-ink/5">
             <td className="py-2 pr-3 whitespace-nowrap">{monthYear(s.sale_date, lng)}</td>
-            <td className="py-2 pr-3 font-semibold tabular-nums">{usd(s.sale_price, lng)}</td>
+            <td className="py-2 pr-3 font-semibold tabular-nums">
+              {usd(s.sale_price, lng)}
+              {(s.parcels_in_sale ?? 1) > 1 && <span className="ml-1 font-normal nx-muted">{t("profile.money.sales.lots", { count: s.parcels_in_sale })}</span>}
+            </td>
             <td className="hidden py-2 pr-3 tabular-nums sm:table-cell">{s.price_per_buildable_sqft != null ? t("profile.money.perSqft", { value: usd(s.price_per_buildable_sqft, lng) }) : "—"}</td>
             <td className="hidden py-2 pr-3 sm:table-cell">{s.zone_class ?? "—"}</td>
             <td className="py-2 text-right tabular-nums whitespace-nowrap">{s.distance_mi != null ? t("profile.money.miles", { mi: s.distance_mi.toFixed(2) }) : "—"}</td>

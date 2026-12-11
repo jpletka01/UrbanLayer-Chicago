@@ -910,6 +910,10 @@ class ComparableSale(BaseModel):
     # "geometry" when land_sqft was backfilled from the ptaxsim parcel polygon
     # because CCAO characteristics (residential-only) had none. None = as-sourced.
     land_sqft_source: str | None = None
+    # Separate deeds of one purchase (same day, same buyer, consecutive documents) counted as one sale: how many
+    # parcels and which (Item 176). The price and land area are the group's sums.
+    parcels_in_sale: int | None = None
+    parcel_pins: list[str] | None = None
 
 
 class ComparablesSummary(BaseModel):
@@ -935,6 +939,8 @@ class ComparablesSummary(BaseModel):
     comp_widened: bool = False
     # True when the subject is a whole lot and condominium unit PINs were left out of the comps (Item 173).
     comp_units_excluded: bool = False
+    # How many purchases recorded as several deeds were each counted as one sale (Item 176).
+    comp_assemblages: int = 0
     sales: list[ComparableSale] = Field(default_factory=list)
 
 
