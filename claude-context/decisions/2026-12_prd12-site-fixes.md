@@ -107,3 +107,10 @@ fails in production (the data-health live counts would show it per source).
 - **Alternatives:** dropping the grouped deeds (loses real transactions); keeping them with a caveat only (the median still rests on an allocation); grouping by day + nearby parcels without the buyer (merges unrelated sales on busy days).
 - **Not done:** the report/PDF comps table shows the merged sale's first PIN and summed price without the "lots" label (the data carries `parcels_in_sale`).
 - **Revisit if:** a buyer's deeds of one closing are recorded more than 5 numbers apart, or a merge shows up where the buyers are unrelated.
+
+## Item 178: the site's unit math rounds down to two decimals (2026-12-10)
+
+- **Found (MCP PRD §12 #4):** the Build tab's "Unit math" read "11,951 sq ft ÷ 1,000 sq ft per unit = 12.0 → 11 units": the one-decimal rounding made 11.95 look like 12 and the answer look wrong. The connector already printed 11.95 (`connector.facts.floor2`).
+- **Decision:** `zoning_definitions.floor2` (two decimals, rounded down, so it never reaches the next whole number) for all three ratios in `unit_yield_from_lot_area` (base, the 606 rule, the block-face rule); the connector imports the same function. The About page's example now reads "4.55 → 4".
+- **Alternatives:** one decimal rounded down (11.9 reads as if more were lost than is); no ratio at all (hides why it is 11).
+- **Revisit if:** a lot's ratio needs more than two decimals to explain its answer.

@@ -40,8 +40,8 @@ def test_rs3_rule(lot, in_606, units, base, rule):
 
 def test_arithmetic_shows_both_rules_when_606_raises_the_number():
     uy = max_units_by_lot_area("RS-3", 3_750, in_606=True)
-    assert uy["arithmetic"].startswith("3,750 sq ft ÷ 2,500 sq ft per unit = 1.5 → 1 unit")
-    assert "3,750 ÷ 1,500 = 2.5 → 2 units (§17-2-0303-B.1)" in uy["arithmetic"]
+    assert uy["arithmetic"].startswith("3,750 sq ft ÷ 2,500 sq ft per unit = 1.50 → 1 unit")
+    assert "3,750 ÷ 1,500 = 2.50 → 2 units (§17-2-0303-B.1)" in uy["arithmetic"]
     assert uy["min_lot_area_per_unit"] == 1_500
 
 

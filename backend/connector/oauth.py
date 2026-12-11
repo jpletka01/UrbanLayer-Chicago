@@ -73,9 +73,16 @@ _pending: dict[str, dict] = {}
 
 
 def _park(req: dict) -> str:
+    """Park a request for the sign-in. The per-IP limit bounds one network; PENDING_MAX bounds them all, so many
+    networks starting sign-ins they never finish can't grow memory without end. Full = the oldest goes (its link
+    then says it expired), never a refusal of the newest (Item 177)."""
     now = time.time()
     for k in [k for k, v in _pending.items() if v["expires"] < now]:
         _pending.pop(k, None)
+    if len(_pending) >= config.PENDING_MAX:
+        log.warning("mcp authorize: %d sign-ins waiting, dropping the oldest", len(_pending))
+        while len(_pending) >= config.PENDING_MAX:
+            _pending.pop(next(iter(_pending)))
     rid = secrets.token_urlsafe(24)
     _pending[rid] = {**req, "expires": now + config.PENDING_TTL_S}
     return rid

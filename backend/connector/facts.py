@@ -18,6 +18,7 @@ hold, so a code source links the code and names the exact section beside it.
 from __future__ import annotations
 
 from backend.connector.envelope import Fact, Source
+from backend.retrieval.zoning_definitions import floor2  # noqa: F401  (re-exported; PRD §6, the site uses it too)
 
 AMERICAN_LEGAL = "https://codelibrary.amlegal.com/codes/chicago/latest/chicago_il"
 WALK_SCORE_PREFIXES = ("neighborhood.walkscore",)
@@ -166,9 +167,6 @@ def sources_for_entries(entries: dict[str, dict]) -> list[Source]:
     return out
 
 
-def floor2(x: float) -> str:
-    """Two decimals, rounded down, so 11,951 ÷ 1,000 reads 11.95 and never "12.0 → 11" (PRD §6)."""
-    return f"{int(x * 100) / 100:.2f}"
 
 
 def code_currency_now():

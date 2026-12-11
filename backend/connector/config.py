@@ -20,6 +20,8 @@ ACCESS_TTL_S = 3600
 REFRESH_IDLE_TTL_S = 90 * 24 * 3600
 # An authorization request parked while the visitor signs in (in memory; one worker in production).
 PENDING_TTL_S = 15 * 60
+# At most this many parked at once, for everyone (about 1 KB each): past it the oldest is dropped (Item 177).
+PENDING_MAX = 2000
 
 
 def public_origin() -> str:
