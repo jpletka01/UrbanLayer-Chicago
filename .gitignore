@@ -111,3 +111,6 @@ eval/.public_land_panel_blind.json
 # step 0.2: raw rows, the answer key and Jack's labels stay out of git (only continuity.json is committed)
 eval/results/2026-12-11-crime-categories/*
 !eval/results/2026-12-11-crime-categories/continuity.json
+# Crime patterns step 0.3 (Item 182): tables and caches stay local; only the summary numbers are committed.
+eval/results/2026-12-11-crime-exposure/*
+!eval/results/2026-12-11-crime-exposure/gates.json
