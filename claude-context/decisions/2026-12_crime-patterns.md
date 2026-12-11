@@ -44,7 +44,7 @@ With a ±6-month window nothing is flagged (category 5 has a CI below 0 but sits
 
 **Evidence.** `python -m eval.crime_categories continuity` (live Socrata aggregates, no raw rows); summary in `eval/results/2026-12-11-crime-categories/continuity.json`. The window, the placebo set and the 10% floor are my choices (the PRD says "significant"), made before reading the primary results but after seeing that the first attempt's placebo set (windows spanning 2020-21) was unusable; both are reported above.
 
-## Item 182: exposure tables, dasymetric allocation, the suppression rule and gates X1-X4 (2026-12-11, step 0.3)
+## Item 183: exposure tables, dasymetric allocation, the suppression rule and gates X1-X4 (2026-12-11, step 0.3)
 
 **Result.** Run on validation data only (incidents 2020-12-01 to 2024-12-31; the pull is capped before 2025 and the gate script asserts it). **Only category 1 (residential burglary) at H3 res 7 passes all four gates** (Census occupied units, Assessor units and the plan hybrid all pass; ~140 cells of ~5 km², coarse). **No candidate passes for categories 2, 3 and 5 at any resolution; category 4 can't be tested on validation data** (5 months, needs 36). The fallback for a category with no passing candidate (peer comparison only, or not shipped) is Jack's call at launch (PRD C3), not made here. The resolution is step 0.4's choice; the table below is the input to it.
 
