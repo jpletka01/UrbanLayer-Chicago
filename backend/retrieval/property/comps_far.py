@@ -101,26 +101,34 @@ async def _fill_missing_land_area(sales: list[dict]) -> None:
 
     Base PINs only: a condo unit-PIN shares its building's footprint, so filling it
     would hand every unit the whole lot and badly understate price per buildable foot.
+
+    A purchase of several parcels counted as one sale (``parcel_pins``, Item 176) gets the sum of every parcel's
+    area, or nothing when any one is missing: one parcel's area under the whole price would overstate it.
     """
+
+    def _pins(s: dict) -> list[str]:
+        return [str(p).replace("-", "") for p in (s.get("parcel_pins") or [s.get("pin") or ""])]
+
     targets = [
         s for s in sales
         if not _f(s.get("land_sqft"))
-        and (pin := str(s.get("pin") or "").replace("-", ""))
-        and pin.endswith("0000")
+        and (pins := _pins(s))
+        and all(p.endswith("0000") for p in pins)
     ]
     if not targets:
         return
 
-    results = await asyncio.gather(
-        *(get_parcel_geometry_facts(str(s["pin"])) for s in targets),
-        return_exceptions=True,
-    )
-    for sale, res in zip(targets, results):
-        if isinstance(res, Exception) or not res:
-            continue
-        area = res.get("land_sqft_geom")
-        if area and area > 0:
-            sale["land_sqft"] = int(area)
+    flat = [p for s in targets for p in _pins(s)]
+    results = await asyncio.gather(*(get_parcel_geometry_facts(p) for p in flat), return_exceptions=True)
+    by_pin = dict(zip(flat, results))
+    for sale in targets:
+        areas = []
+        for p in _pins(sale):
+            res = by_pin.get(p)
+            area = None if isinstance(res, Exception) or not res else res.get("land_sqft_geom")
+            areas.append(area if area and area > 0 else None)
+        if areas and all(areas):
+            sale["land_sqft"] = int(sum(areas))
             sale["land_sqft_source"] = "geometry"
 
 

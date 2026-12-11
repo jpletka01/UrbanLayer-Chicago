@@ -110,7 +110,7 @@ def test_rs3_note_carries_the_606_exemption_pinned_to_the_code():
 def test_rm45_yield_is_four_not_three_and_never_six():
     y = max_units_by_lot_area("RM-4.5", 3191)
     assert y["units"] == 4 and y["min_lot_area_per_unit"] == 700
-    assert y["arithmetic"] == "3,191 sq ft ÷ 700 sq ft per unit = 4.6 → 4 units"
+    assert y["arithmetic"] == "3,191 sq ft ÷ 700 sq ft per unit = 4.55 → 4 units"
     assert "Lot area per unit only" in y["caveat"]
     assert max_units_by_lot_area("RM-4.5", 3154)["units"] == 4  # the City's estimate for the kit parcel
     assert max_units_by_lot_area("RM-4.5", 4200)["units"] == 6  # six would need 4,200 sq ft

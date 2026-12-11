@@ -84,6 +84,98 @@ def subject_is_whole_lot(pin: str | None, bldg_class: str | None) -> bool:
     return not is_unit_pin(pin, bldg_class)
 
 
+# Separate deeds recorded together: same day, same buyer, document numbers at most this far apart (Item 176).
+ASSEMBLAGE_DOC_GAP = 5
+
+
+_ENTITY_SUFFIXES = {"LLC", "INC", "CORP", "LP", "LLP", "LTD"}
+
+
+def _buyer_key(name: str | None) -> str:
+    """A buyer's name for grouping only: upper case, letters and digits, cut at the first comma (", AN ILLINOIS
+    LIMITED LIABILITY COMPANY"), a trailing company suffix dropped ("NM STORES LLC" = "NM Stores, LLC"). Never
+    returned or logged."""
+    head = (name or "").split(",")[0].upper()
+    words = "".join(ch if ch.isalnum() else " " for ch in head).split()
+    while words and words[-1] in _ENTITY_SUFFIXES:
+        words.pop()
+    return " ".join(words)
+
+
+def _doc_number(doc_no: str | None) -> int | None:
+    digits = "".join(ch for ch in str(doc_no or "") if ch.isdigit())
+    return int(digits) if digits else None
+
+
+def group_assemblages(comps: list[dict]) -> tuple[list[dict], int]:
+    """One buyer buying neighboring parcels on one day records one deed per parcel, each with a share of the price.
+    The County flags none of them as a multi-parcel sale (each deed names one parcel), so they read as several comps
+    whose odd prices are allocations ($1,144,444 + $2,225,309 + $1,780,247 near 1601 N Milwaukee, documents
+    2607227001-003, 2026-03-05). Merge such deeds into one comp: the summed price, the summed land area (only when
+    every parcel's is known), ``parcels_in_sale`` and ``parcel_pins``. Grouped by sale day + buyer, chained by
+    document number within ``ASSEMBLAGE_DOC_GAP`` so a common trustee buying unrelated lots the same day stays apart.
+    Returns the comps (each group at its first member's place) and how many groups were merged. Each comp's private
+    ``_buyer`` / ``_doc`` keys are removed."""
+    groups: dict[tuple[str, str], list[dict]] = {}
+    for c in comps:
+        buyer, doc = c.get("_buyer") or "", c.get("_doc")
+        if buyer and doc is not None and c.get("sale_date"):
+            groups.setdefault((str(c["sale_date"])[:10], buyer), []).append(c)
+
+    merged_into: dict[int, list[dict]] = {}  # id(first member) -> members
+    absorbed: set[int] = set()
+    for members in groups.values():
+        if len(members) < 2:
+            continue
+        members.sort(key=lambda c: c["_doc"])
+        chain = [members[0]]
+        for c in members[1:] + [None]:
+            if c is not None and c["_doc"] - chain[-1]["_doc"] <= ASSEMBLAGE_DOC_GAP:
+                chain.append(c)
+                continue
+            if len(chain) >= 2:
+                first = min(chain, key=comps.index)
+                merged_into[id(first)] = chain
+                absorbed.update(id(m) for m in chain if m is not first)
+            if c is not None:
+                chain = [c]
+
+    out: list[dict] = []
+    for c in comps:
+        if id(c) in absorbed:
+            continue
+        chain = merged_into.get(id(c))
+        if chain:
+            c = _merge_assemblage(c, chain)
+        c.pop("_buyer", None)
+        c.pop("_doc", None)
+        out.append(c)
+    return out, len(merged_into)
+
+
+def _merge_assemblage(first: dict, chain: list[dict]) -> dict:
+    price = sum(m["sale_price"] for m in chain)
+    lands = [m.get("land_sqft") for m in chain]
+    land = sum(lands) if all(lands) else None
+    bldgs = [m.get("bldg_sqft") for m in chain]
+    bldg = sum(bldgs) if all(b is not None for b in bldgs) else None
+    dists = [m["distance_mi"] for m in chain if m.get("distance_mi") is not None]
+    types = {m.get("sale_type") for m in chain}
+    merged = dict(first)
+    merged.update({
+        "sale_price": price,
+        "land_sqft": land,
+        "bldg_sqft": bldg,
+        "price_per_land_sqft": round(price / land, 2) if land else None,
+        "price_per_bldg_sqft": round(price / bldg, 2) if bldg else None,
+        "sale_type": types.pop() if len(types) == 1 else None,
+        "distance_mi": min(dists) if dists else first.get("distance_mi"),
+        "parcels_in_sale": len(chain),
+        "parcel_pins": [m["pin"] for m in chain],
+    })
+    return merged
+
+
 def _distance_order_expr(lat: float, lon: float) -> str:
     """Nearest-first ``$order`` for Parcel Universe rows (squared planar distance; lon is negative in Chicago)."""
     return f"(lat-{lat})*(lat-{lat})+(lon-({lon}))*(lon-({lon}))"
@@ -157,6 +249,11 @@ async def nearby_comparable_sales(
                 f"Class {class_prefix}xx {kind} within {_deg_to_mi(rad)} mi, last {yrs} yr "
                 f"(n={len(result['sales'])})"
             )
+            if merged := result["summary"].get("comp_assemblages"):
+                # Item 176: said, so a reader doesn't count the deeds back up.
+                result["summary"]["comp_basis"] += (
+                    "; 1 purchase of several parcels on separate deeds counted once" if merged == 1
+                    else f"; {merged} purchases of several parcels on separate deeds each counted once")
             break
 
     _comps_cache.set(key, result)
@@ -229,7 +326,7 @@ async def _query_comps(
             settings.dataset_ccao_sales,
             {
                 "$where": sales_where,
-                "$select": "pin,sale_date,sale_price,deed_type,class",
+                "$select": "pin,sale_date,sale_price,deed_type,class,buyer_name,doc_no",
                 "$order": "sale_date DESC",
                 "$limit": limit * 3,
             },
@@ -326,10 +423,15 @@ async def _query_comps(
                 "distance_mi": round(dist, 2) if dist is not None else None,
                 "lat": coords[0] if coords[0] else None,
                 "lon": coords[1] if coords[1] else None,
+                # Grouping only (group_assemblages removes them): never returned.
+                "_buyer": _buyer_key(s.get("buyer_name")),
+                "_doc": _doc_number(s.get("doc_no")),
             }
             comps.append(comp)
-            if len(comps) >= limit:
-                break
+
+        # Separate deeds of one purchase count once (Item 176); then the limit, so n counts transactions.
+        comps, merged = group_assemblages(comps)
+        comps = comps[:limit]
 
         # Summary statistics
         prices = [c["sale_price"] for c in comps if c["sale_price"]]
@@ -343,6 +445,7 @@ async def _query_comps(
             "price_range_min": min(prices) if prices else None,
             "price_range_max": max(prices) if prices else None,
             "sales_volume": len(comps),
+            "comp_assemblages": merged,
         }
 
         return {"summary": summary, "sales": comps}

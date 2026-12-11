@@ -213,6 +213,12 @@ ZONE_CLASS_DATA: dict[str, ZoneDefinition] = {
 # Lookup functions
 # ---------------------------------------------------------------------------
 
+
+def floor2(x: float) -> str:
+    """Two decimals, rounded down, so 11,951 ÷ 1,000 reads 11.95 → 11 and never "12.0 → 11", where the rounding
+    looked like a wrong answer (MCP PRD §12 #4). Shared with the connector (``connector.facts.floor2``)."""
+    return f"{int(x * 100) / 100:.2f}"
+
 def _parse_zone_prefix(zone_class: str) -> tuple[str, str | None]:
     """Parse a zone class into (sub-category prefix, dash number).
 
@@ -576,7 +582,7 @@ def max_units_by_lot_area(
     base_units = lot // mla
     units = base_units
     ratio = lot / mla
-    arithmetic = f"{lot:,} sq ft ÷ {mla:,} sq ft per unit = {ratio:.1f} → {_units_word(base_units)}"
+    arithmetic = f"{lot:,} sq ft ÷ {mla:,} sq ft per unit = {floor2(ratio)} → {_units_word(base_units)}"
     caveat = _UNIT_YIELD_CAVEAT
     note = _lot_area_note(zone)
     rule_606: str | None = None
@@ -588,7 +594,7 @@ def max_units_by_lot_area(
             if via_606 > base_units:
                 units = via_606
                 arithmetic += (f"; in the Predominance of the Block (606) district a two-unit building needs "
-                               f"{RULE_606_MLA:,} sq ft per unit: {lot:,} ÷ {RULE_606_MLA:,} = {lot / RULE_606_MLA:.1f} "
+                               f"{RULE_606_MLA:,} sq ft per unit: {lot:,} ÷ {RULE_606_MLA:,} = {floor2(lot / RULE_606_MLA)} "
                                f"→ {_units_word(units)} (§17-2-0303-B.1)")
             else:
                 arithmetic += "; the parcel is in the Predominance of the Block (606) district, whose two-unit rule does not raise this number"
@@ -609,7 +615,7 @@ def max_units_by_lot_area(
                            f"Assessor's records (60% or more), so a two-unit building may use {RULE_606_MLA:,} sq ft per unit "
                            "(§17-2-0303-B.1; whether each was lawfully improved is not on record)")
             if via_face > units:
-                arithmetic += f": {lot:,} ÷ {RULE_606_MLA:,} = {lot / RULE_606_MLA:.1f} → {_units_word(via_face)}"
+                arithmetic += f": {lot:,} ÷ {RULE_606_MLA:,} = {floor2(lot / RULE_606_MLA)} → {_units_word(via_face)}"
                 units = via_face
         elif block_face.state == "not_met":
             arithmetic += f"; {face}: {block_face.two_plus} of {block_face.lots} lots hold two or more units, under the 60% the block-face rule needs"

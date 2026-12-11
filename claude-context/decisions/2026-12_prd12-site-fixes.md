@@ -96,3 +96,21 @@ fails in production (the data-health live counts would show it per source).
 - **Revisit if:** the prompt sentence needs a chat check (not run: no Anthropic spend during build work).
 
 **Numbers:** none measured. **Not measured:** chat answers with Qdrant down (would need model calls).
+
+## Item 176: separate deeds of one purchase count as one comparable sale (2026-12-10)
+
+- **Found (live, after Item 173):** 1601 N Milwaukee's comps were 5 whole-lot sales with a median of $2,225,309, but 3 of them were one purchase: three neighboring parcels sold to one buyer on 2026-03-05 on three deeds (documents 2607227001, -002, -003), priced $1,780,247, $1,144,444 and $2,225,309. Each deed names one parcel, so the County's own flags (`is_multisale` false, `num_parcels_sale` 1) don't catch it, and the median was one of three price allocations.
+- **Decision:** `sales.group_assemblages` merges deeds with the same sale day, the same buyer and document numbers chained within 5 (`ASSEMBLAGE_DOC_GAP`) into one comp: the summed price, the summed land and building areas (only when every parcel's is known, else unknown), `parcels_in_sale`, `parcel_pins`, the nearest member's distance, no `sale_type` when the members differ. It runs before the comp limit, so n counts transactions. `ComparablesSummary.comp_assemblages` counts the merges and `comp_basis` says so ("1 purchase of several parcels on separate deeds counted once"). `comps_far` backfills a merged comp's land from every parcel's outline or leaves it unknown. The Money tab labels a merged sale "3 lots, one purchase" (en/es).
+- **Buyer names** come from the County's public sales records and are read only to group: `_buyer_key` (upper case, cut at the first comma, a trailing LLC/INC/CORP/LP/LLP/LTD dropped, so "NM STORES LLC" = "NM Stores, LLC") lives in a private key that is removed before anything is cached or returned; never logged.
+- **Why the document-number chain:** a land trustee (e.g. a title company's land trust) buys unrelated lots for different beneficiaries on the same day; their deeds are recorded far apart. Consecutive recording is what marks one closing.
+- **Measured 2026-12-10 against the County's live data (no model calls):** 1601 N Milwaukee n 5 → 3, median $2,225,309 → $5,150,000 (1 purchase merged); 642 W Belden (n 10) and a Logan Square 2-flat (n 10) unchanged; the 100-address lot panel: 79 lots resolved, 0 with a merged purchase (the panel is mostly homes; this is a commercial pattern).
+- **Alternatives:** dropping the grouped deeds (loses real transactions); keeping them with a caveat only (the median still rests on an allocation); grouping by day + nearby parcels without the buyer (merges unrelated sales on busy days).
+- **Not done:** the report/PDF comps table shows the merged sale's first PIN and summed price without the "lots" label (the data carries `parcels_in_sale`).
+- **Revisit if:** a buyer's deeds of one closing are recorded more than 5 numbers apart, or a merge shows up where the buyers are unrelated.
+
+## Item 178: the site's unit math rounds down to two decimals (2026-12-10)
+
+- **Found (MCP PRD §12 #4):** the Build tab's "Unit math" read "11,951 sq ft ÷ 1,000 sq ft per unit = 12.0 → 11 units": the one-decimal rounding made 11.95 look like 12 and the answer look wrong. The connector already printed 11.95 (`connector.facts.floor2`).
+- **Decision:** `zoning_definitions.floor2` (two decimals, rounded down, so it never reaches the next whole number) for all three ratios in `unit_yield_from_lot_area` (base, the 606 rule, the block-face rule); the connector imports the same function. The About page's example now reads "4.55 → 4".
+- **Alternatives:** one decimal rounded down (11.9 reads as if more were lost than is); no ratio at all (hides why it is 11).
+- **Revisit if:** a lot's ratio needs more than two decimals to explain its answer.

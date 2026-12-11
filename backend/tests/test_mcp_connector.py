@@ -1406,3 +1406,17 @@ class TestBoot:
         assert out["codes"]["/oauth/revoke"] == 400
         assert out["codes"]["/oauth/authorize"] == 400  # no client: an error page
         assert out["codes"]["/mcp"] in (401, 500)  # 500 only because this probe doesn't run the lifespan
+
+
+def test_parked_sign_ins_are_capped_oldest_first(monkeypatch):
+    """Many networks starting sign-ins they never finish can't grow memory without end (Item 177)."""
+    from backend.connector import config as mcp_config
+    from backend.connector import oauth
+
+    oauth.clear_limits()
+    monkeypatch.setattr(mcp_config, "PENDING_MAX", 3)
+    rids = [oauth._park({"client_name": f"c{i}"}) for i in range(5)]
+    assert len(oauth._pending) == 3
+    assert oauth._parked(rids[0]) is None and oauth._parked(rids[1]) is None  # the oldest went
+    assert oauth._parked(rids[4])["client_name"] == "c4"  # the newest is kept
+    oauth.clear_limits()

@@ -1158,7 +1158,7 @@ Consumers → Property Profile (renders pin + confidence badge)
             unit — the number a unit count turns on — and chat filled it in from memory. On a vacant RM-4.5 lot it said 1,000 sq ft,
             FAR 2.2 and "3 units"; the zoning table says 700 sq ft, FAR 1.7 and 4 units. The zone table now rides into the model's
             context on every parcel-resolved turn, a prompt rule forbids quoting a standard that isn't in the data, and the Profile
-            shows "max units by lot area" with its arithmetic ("3,191 ÷ 700 = 4.6 → 4") and an explicit label that it is
+            shows "max units by lot area" with its arithmetic ("3,191 ÷ 700 = 4.55 → 4") and an explicit label that it is
             lot-area-per-unit only, since FAR, height and parking can bind first. Not done yet: setbacks, and applying the 606
             reduction to the yield.
           </P>

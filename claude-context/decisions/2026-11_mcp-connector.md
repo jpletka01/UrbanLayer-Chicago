@@ -405,3 +405,11 @@
 - **Alternatives:** dropping `extra="forbid"` entirely (loses the guard on our own code); bumping `schema_version` on every added field (clients don't refetch on it, so it wouldn't have helped).
 - **Evidence:** `test_published_schema_takes_fields_added_later` validates a result with an added field at every level against each tool's published schema with `jsonschema`; it fails on the old closed schema.
 - **Revisit if:** the MCP spec or a client starts refetching tool lists on a version signal; then a closed schema plus a bump would be the stricter choice.
+
+## Item 177: parked sign-ins are capped for everyone (2026-12-10, built)
+
+- **Found:** `oauth._pending` (an authorization request parked for 15 minutes while the visitor signs in) dropped only expired entries. The per-IP limit (60 a minute) bounds one network at about 900 entries, but many networks starting sign-ins they never finish could grow memory without end.
+- **Decision:** `config.PENDING_MAX` = 2,000 parked at once (about 1 KB each). When full, the oldest is dropped (its link then says it expired) and a warning is logged; the newest is never refused.
+- **Alternatives:** refuse new sign-ins when full (an attacker then locks everyone out of starting one; dropping the oldest at least lets a person retry); move parking to SQLite (persistent, but one worker runs in production and the 15-minute state doesn't need to survive a restart).
+- **Numbers:** none measured; production has one allowlisted account, so normal use is a handful.
+- **Revisit if:** the warning shows up in the logs, or the connector opens beyond the allowlist.

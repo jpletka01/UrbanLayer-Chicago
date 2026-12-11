@@ -2205,6 +2205,7 @@ async def _scorecard_comparables(ctx, resolved_lat: float, resolved_lon: float):
             comp_window_years=s.get("comp_window_years"),
             comp_widened=bool(s.get("comp_widened")),
             comp_units_excluded=bool(s.get("comp_units_excluded")),
+            comp_assemblages=int(s.get("comp_assemblages") or 0),
             sales=[ComparableSale(**sale) for sale in comps_data["sales"]],
         )
     except Exception as exc:

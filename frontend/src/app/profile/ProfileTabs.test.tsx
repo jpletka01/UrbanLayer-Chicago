@@ -117,6 +117,15 @@ describe("Money", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it("labels a purchase of several lots on separate deeds as one sale (Item 176)", () => {
+    const data = moneyData() as unknown as { comparables: { sales: Array<Record<string, unknown>> } };
+    data.comparables.sales[0] = { ...data.comparables.sales[0], parcels_in_sale: 3, parcel_pins: ["1", "4", "5"] };
+    render(<div className="ui-next"><MoneyTab data={data as never} late={ready} onRetry={vi.fn()} /></div>);
+    const bars = within(screen.getByTestId("sales-bars"));
+    expect(bars.getByText("3 lots, one purchase")).toBeTruthy();
+    expect(bars.getAllByRole("img").some((img) => /^3 lots bought together on /.test(img.getAttribute("aria-label") ?? ""))).toBe(true);
+  });
+
   it("defines a title in a popover whose Ask writes a question about this lot, without sending it", () => {
     const open = vi.fn();
     render(

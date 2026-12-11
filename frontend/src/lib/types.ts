@@ -740,6 +740,9 @@ export interface ComparableSale {
   distance_mi: number | null;
   lat: number | null;
   lon: number | null;
+  /** Separate deeds of one purchase counted as one sale (Item 176): the price is the group's sum. */
+  parcels_in_sale?: number | null;
+  parcel_pins?: string[] | null;
 }
 
 export interface ComparablesSummary {
