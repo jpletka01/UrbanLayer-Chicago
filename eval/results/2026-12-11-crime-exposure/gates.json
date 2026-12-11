@@ -1,0 +1,4101 @@
+{
+ "windows": {
+  "x1": [
+   "2022-01-01",
+   "2024-12-31"
+  ],
+  "folds": [
+   {
+    "name": "fold1",
+    "fit": [
+     "2020-12-01",
+     "2022-11-30"
+    ],
+    "score": [
+     "2022-12-29",
+     "2023-12-28"
+    ],
+    "vintage": "fold1"
+   },
+   {
+    "name": "fold2",
+    "fit": [
+     "2021-12-01",
+     "2023-11-30"
+    ],
+    "score": [
+     "2023-12-29",
+     "2024-12-28"
+    ],
+    "vintage": "fold2"
+   }
+  ],
+  "cat4": [
+   "2024-08-01",
+   "2024-12-31"
+  ]
+ },
+ "alloc": {
+  "blocks": 38786,
+  "parcels": 605074,
+  "parcel_standin_polygons": 609,
+  "units_sources": {
+   "condo_unit": 14394,
+   "characteristics": 425587,
+   "commercial_valuation": 11031,
+   "multi_member": 3442,
+   "class_default": 2446
+  },
+  "residential_lots_with_units": 0.9492,
+  "drive_factor": 0.4943,
+  "res": {
+   "7": {
+    "blocks_whole": 0.8777,
+    "housing_in_whole_blocks": 0.8611,
+    "by_step": {
+     "housing_units": {
+      "whole": 0.8611,
+      "assessor": 0.1344,
+      "area": 0.0039,
+      "footprint": 0.0004,
+      "land_use": 0.0002
+     },
+     "jobs": {
+      "whole": 0.8367,
+      "area": 0.0277,
+      "assessor": 0.0908,
+      "footprint": 0.0435,
+      "land_use": 0.0013
+     }
+    },
+    "parcels_crossing_cells": 0.0269,
+    "vehicle_tracts_without_housing_weight": 5
+   },
+   "8": {
+    "blocks_whole": 0.6923,
+    "housing_in_whole_blocks": 0.6608,
+    "by_step": {
+     "housing_units": {
+      "area": 0.0099,
+      "whole": 0.6608,
+      "assessor": 0.3265,
+      "footprint": 0.0026,
+      "land_use": 0.0003
+     },
+     "jobs": {
+      "area": 0.0792,
+      "whole": 0.5997,
+      "assessor": 0.2431,
+      "footprint": 0.0684,
+      "land_use": 0.0095
+     }
+    },
+    "parcels_crossing_cells": 0.0684,
+    "vehicle_tracts_without_housing_weight": 5
+   },
+   "9": {
+    "blocks_whole": 0.3223,
+    "housing_in_whole_blocks": 0.2705,
+    "by_step": {
+     "housing_units": {
+      "whole": 0.2705,
+      "assessor": 0.7045,
+      "area": 0.0178,
+      "footprint": 0.0057,
+      "land_use": 0.0016
+     },
+     "jobs": {
+      "whole": 0.2671,
+      "area": 0.1195,
+      "assessor": 0.4602,
+      "footprint": 0.1352,
+      "land_use": 0.0179
+     }
+    },
+    "parcels_crossing_cells": 0.1758,
+    "vehicle_tracts_without_housing_weight": 5
+   }
+  }
+ },
+ "incidents": {
+  "kept": 134720,
+  "skipped": {
+   "unassigned_location": 1604,
+   "hijacking": 5892,
+   "no_coordinates:5": 106,
+   "other_family": 11764,
+   "no_coordinates:1": 122,
+   "no_coordinates:3": 374,
+   "no_coordinates:2": 36,
+   "no_coordinates:4": 15
+  }
+ },
+ "x4": {
+  "7": {
+   "cells": 146,
+   "pearson": 0.9625,
+   "pearson_vs_occupied": 0.9533,
+   "spearman": 0.9917,
+   "pass": true,
+   "totals": {
+    "census_total": 1262619,
+    "census_occupied": 1142732,
+    "assessor_units": 1300769
+   },
+   "cells_above_floor": 137,
+   "cells_gap_gt_30": 8,
+   "gap_resolved_new_construction": 0,
+   "gap_assessor_higher": 5,
+   "gap_census_higher": 3,
+   "largest_gaps": [
+    {
+     "cell": "872664c1effffff",
+     "ca": 8,
+     "census_total": 68444,
+     "assessor": 104595
+    },
+    {
+     "cell": "872664c1affffff",
+     "ca": 32,
+     "census_total": 26395,
+     "assessor": 47828
+    },
+    {
+     "cell": "872664cadffffff",
+     "ca": 24,
+     "census_total": 22813,
+     "assessor": 34897
+    },
+    {
+     "cell": "872664c1bffffff",
+     "ca": 33,
+     "census_total": 16034,
+     "assessor": 26242
+    },
+    {
+     "cell": "872664c18ffffff",
+     "ca": 32,
+     "census_total": 3756,
+     "assessor": 7450
+    },
+    {
+     "cell": "87266456cffffff",
+     "ca": 54,
+     "census_total": 1448,
+     "assessor": 6
+    },
+    {
+     "cell": "872664ccbffffff",
+     "ca": 50,
+     "census_total": 2712,
+     "assessor": 1898
+    },
+    {
+     "cell": "872664196ffffff",
+     "ca": 51,
+     "census_total": 424,
+     "assessor": 154
+    }
+   ]
+  },
+  "8": {
+   "cells": 822,
+   "pearson": 0.9378,
+   "pearson_vs_occupied": 0.9289,
+   "spearman": 0.9876,
+   "pass": true,
+   "totals": {
+    "census_total": 1262618,
+    "census_occupied": 1142731,
+    "assessor_units": 1300768
+   },
+   "cells_above_floor": 757,
+   "cells_gap_gt_30": 46,
+   "gap_resolved_new_construction": 1,
+   "gap_assessor_higher": 26,
+   "gap_census_higher": 20,
+   "largest_gaps": [
+    {
+     "cell": "882664c1e1fffff",
+     "ca": 8,
+     "census_total": 13585,
+     "assessor": 25741
+    },
+    {
+     "cell": "882664c1e3fffff",
+     "ca": 32,
+     "census_total": 11145,
+     "assessor": 23044
+    },
+    {
+     "cell": "882664c1a9fffff",
+     "ca": 32,
+     "census_total": 3087,
+     "assessor": 10661
+    },
+    {
+     "cell": "882664c1abfffff",
+     "ca": 32,
+     "census_total": 3833,
+     "assessor": 10057
+    },
+    {
+     "cell": "882664cad3fffff",
+     "ca": 28,
+     "census_total": 4909,
+     "assessor": 10593
+    },
+    {
+     "cell": "882664c1e5fffff",
+     "ca": 8,
+     "census_total": 6830,
+     "assessor": 11629
+    },
+    {
+     "cell": "882664c1b5fffff",
+     "ca": 33,
+     "census_total": 6669,
+     "assessor": 11450
+    },
+    {
+     "cell": "882664c1e7fffff",
+     "ca": 8,
+     "census_total": 8020,
+     "assessor": 12075
+    }
+   ]
+  },
+  "9": {
+   "cells": 4974,
+   "pearson": 0.925,
+   "pearson_vs_occupied": 0.915,
+   "spearman": 0.9581,
+   "pass": true,
+   "totals": {
+    "census_total": 1262610,
+    "census_occupied": 1142723,
+    "assessor_units": 1300509
+   },
+   "cells_above_floor": 4111,
+   "cells_gap_gt_30": 368,
+   "gap_resolved_new_construction": 16,
+   "gap_assessor_higher": 195,
+   "gap_census_higher": 173,
+   "largest_gaps": [
+    {
+     "cell": "892664c1e2bffff",
+     "ca": 32,
+     "census_total": 632,
+     "assessor": 3813
+    },
+    {
+     "cell": "892664c1e0fffff",
+     "ca": 8,
+     "census_total": 2001,
+     "assessor": 5139
+    },
+    {
+     "cell": "892664c1aafffff",
+     "ca": 32,
+     "census_total": 1783,
+     "assessor": 4559
+    },
+    {
+     "cell": "892664c1e07ffff",
+     "ca": 8,
+     "census_total": 1140,
+     "assessor": 3578
+    },
+    {
+     "cell": "892664c1bcbffff",
+     "ca": 33,
+     "census_total": 4273,
+     "assessor": 6656
+    },
+    {
+     "cell": "892664c1e3bffff",
+     "ca": 8,
+     "census_total": 1118,
+     "assessor": 3224
+    },
+    {
+     "cell": "892664c1e27ffff",
+     "ca": 32,
+     "census_total": 2208,
+     "assessor": 4218
+    },
+    {
+     "cell": "892664c1e13ffff",
+     "ca": 8,
+     "census_total": 1745,
+     "assessor": 3676
+    }
+   ]
+  }
+ },
+ "res": {
+  "7": {
+   "1": {
+    "window": [
+     "2022-01-01",
+     "2024-12-31"
+    ],
+    "incidents": 15184,
+    "incidents_off_table": 0,
+    "area_only_cells_with_incidents": 135,
+    "floors": {
+     "h_census": 50.0,
+     "h_assessor": 50.0,
+     "h_plan": 50.0
+    },
+    "cands": {
+     "h_census": {
+      "x1": {
+       "n_cells": 137,
+       "incidents": 15184,
+       "coef": 1.027,
+       "ci": [
+        0.86,
+        1.194
+       ],
+       "alpha": 0.339,
+       "pass": true
+      },
+      "x3": {
+       "coverage": 1.0,
+       "coverage_in_table": 1.0,
+       "cells_with_incidents": 135,
+       "cells_off_table": 0,
+       "worst_ca": 1.0,
+       "cas_below_90": [],
+       "pass": true
+      },
+      "suppression": {
+       "cells_with_denominator": 143,
+       "suppressed": 18,
+       "suppressed_share": 0.1259,
+       "incident_share_suppressed": 0.0676,
+       "by_reason": {
+        "below_floor": 6,
+        "fallback_share": 5,
+        "sources_disagree": 13,
+        "band_depends_on_allocation": 4
+       },
+       "band_changed_cells": 4,
+       "band_changed_share_of_banded": 0.0292,
+       "fallback_share_ge_25": 5,
+       "fallback_share_mean_incident_weighted": 0.0047
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 137,
+        "scored_incidents": 4972,
+        "gain": 0.1468
+       },
+       "fold2_with_peer": {
+        "n_cells": 137,
+        "scored_incidents": 4736,
+        "gain": 0.0436
+       },
+       "pass": true,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 137,
+        "scored_incidents": 4972,
+        "gain": 0.1753
+       },
+       "fold2": {
+        "n_cells": 137,
+        "scored_incidents": 4736,
+        "gain": 0.0607
+       }
+      },
+      "passes": true
+     },
+     "h_assessor": {
+      "x1": {
+       "n_cells": 136,
+       "incidents": 15145,
+       "coef": 0.993,
+       "ci": [
+        0.812,
+        1.175
+       ],
+       "alpha": 0.347,
+       "pass": true
+      },
+      "x3": {
+       "coverage": 1.0,
+       "coverage_in_table": 1.0,
+       "cells_with_incidents": 135,
+       "cells_off_table": 0,
+       "worst_ca": 1.0,
+       "cas_below_90": [],
+       "pass": true
+      },
+      "suppression": {
+       "cells_with_denominator": 138,
+       "suppressed": 9,
+       "suppressed_share": 0.0652,
+       "incident_share_suppressed": 0.0425,
+       "by_reason": {
+        "below_floor": 2,
+        "sources_disagree": 8
+       },
+       "band_changed_cells": 0,
+       "band_changed_share_of_banded": 0.0,
+       "fallback_share_ge_25": 0,
+       "fallback_share_mean_incident_weighted": 0.0
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 136,
+        "scored_incidents": 4956,
+        "gain": 0.1673
+       },
+       "fold2_with_peer": {
+        "n_cells": 136,
+        "scored_incidents": 4726,
+        "gain": 0.0308
+       },
+       "pass": true,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 136,
+        "scored_incidents": 4956,
+        "gain": 0.1877
+       },
+       "fold2": {
+        "n_cells": 136,
+        "scored_incidents": 4726,
+        "gain": 0.0654
+       }
+      },
+      "passes": true
+     },
+     "h_plan": {
+      "x1": {
+       "n_cells": 137,
+       "incidents": 15184,
+       "coef": 1.027,
+       "ci": [
+        0.86,
+        1.194
+       ],
+       "alpha": 0.339,
+       "pass": true
+      },
+      "x3": {
+       "coverage": 1.0,
+       "coverage_in_table": 1.0,
+       "cells_with_incidents": 135,
+       "cells_off_table": 0,
+       "worst_ca": 1.0,
+       "cas_below_90": [],
+       "pass": true
+      },
+      "suppression": {
+       "cells_with_denominator": 143,
+       "suppressed": 18,
+       "suppressed_share": 0.1259,
+       "incident_share_suppressed": 0.0676,
+       "by_reason": {
+        "below_floor": 6,
+        "fallback_share": 5,
+        "sources_disagree": 13,
+        "band_depends_on_allocation": 4
+       },
+       "band_changed_cells": 4,
+       "band_changed_share_of_banded": 0.0292,
+       "fallback_share_ge_25": 5,
+       "fallback_share_mean_incident_weighted": 0.0047
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 137,
+        "scored_incidents": 4972,
+        "gain": 0.1468
+       },
+       "fold2_with_peer": {
+        "n_cells": 137,
+        "scored_incidents": 4736,
+        "gain": 0.0436
+       },
+       "pass": true,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 137,
+        "scored_incidents": 4972,
+        "gain": 0.1753
+       },
+       "fold2": {
+        "n_cells": 137,
+        "scored_incidents": 4736,
+        "gain": 0.0607
+       }
+      },
+      "passes": true
+     }
+    },
+    "floor_sensitivity": [
+     {
+      "floor_x": 0.0,
+      "floor": 0.0,
+      "cells_kept": 143,
+      "cells_dropped_with_incidents": 0,
+      "incident_share_kept": 1.0,
+      "x1_coef": 1.035,
+      "x1_ci": [
+       0.872,
+       1.199
+      ]
+     },
+     {
+      "floor_x": 0.5,
+      "floor": 25.0,
+      "cells_kept": 137,
+      "cells_dropped_with_incidents": 0,
+      "incident_share_kept": 1.0,
+      "x1_coef": 1.027,
+      "x1_ci": [
+       0.86,
+       1.194
+      ]
+     },
+     {
+      "floor_x": 1.0,
+      "floor": 50.0,
+      "cells_kept": 137,
+      "cells_dropped_with_incidents": 0,
+      "incident_share_kept": 1.0,
+      "x1_coef": 1.027,
+      "x1_ci": [
+       0.86,
+       1.194
+      ]
+     },
+     {
+      "floor_x": 2.0,
+      "floor": 100.0,
+      "cells_kept": 134,
+      "cells_dropped_with_incidents": 2,
+      "incident_share_kept": 0.9997,
+      "x1_coef": 1.04,
+      "x1_ci": [
+       0.856,
+       1.223
+      ]
+     },
+     {
+      "floor_x": 4.0,
+      "floor": 200.0,
+      "cells_kept": 134,
+      "cells_dropped_with_incidents": 2,
+      "incident_share_kept": 0.9997,
+      "x1_coef": 1.04,
+      "x1_ci": [
+       0.856,
+       1.223
+      ]
+     }
+    ]
+   },
+   "2": {
+    "window": [
+     "2022-01-01",
+     "2024-12-31"
+    ],
+    "incidents": 6229,
+    "incidents_off_table": 0,
+    "area_only_cells_with_incidents": 140,
+    "floors": {
+     "c_licenses": 10.0,
+     "c_bldg_area": 116638.84,
+     "c_jobs": 258.06
+    },
+    "cands": {
+     "c_licenses": {
+      "x1": {
+       "n_cells": 131,
+       "incidents": 6207,
+       "coef": 0.955,
+       "ci": [
+        0.869,
+        1.04
+       ],
+       "alpha": 0.175,
+       "pass": true
+      },
+      "x3": {
+       "coverage": 0.9929,
+       "coverage_in_table": 0.9929,
+       "cells_with_incidents": 140,
+       "cells_off_table": 0,
+       "worst_ca": 0.75,
+       "cas_below_90": [
+        46
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 146,
+       "suppressed": 15,
+       "suppressed_share": 0.1027,
+       "incident_share_suppressed": 0.0034,
+       "by_reason": {
+        "below_floor": 15
+       },
+       "band_changed_cells": 0,
+       "band_changed_share_of_banded": 0.0,
+       "fallback_share_ge_25": 0,
+       "fallback_share_mean_incident_weighted": 0.0
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 132,
+        "scored_incidents": 2053,
+        "gain": 0.138
+       },
+       "fold2_with_peer": {
+        "n_cells": 131,
+        "scored_incidents": 2459,
+        "gain": 0.912
+       },
+       "pass": false,
+       "pass_with_peer": true,
+       "fold1": {
+        "n_cells": 132,
+        "scored_incidents": 2053,
+        "gain": -1813837051614318.2
+       },
+       "fold2": {
+        "n_cells": 131,
+        "scored_incidents": 2459,
+        "gain": 0.126
+       }
+      },
+      "passes": false
+     },
+     "c_bldg_area": {
+      "x1": {
+       "n_cells": 124,
+       "incidents": 6173,
+       "coef": 0.681,
+       "ci": [
+        0.545,
+        0.816
+       ],
+       "alpha": 0.395,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.9857,
+       "coverage_in_table": 0.9857,
+       "cells_with_incidents": 140,
+       "cells_off_table": 0,
+       "worst_ca": 0.6667,
+       "cas_below_90": [
+        74,
+        76
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 142,
+       "suppressed": 18,
+       "suppressed_share": 0.1268,
+       "incident_share_suppressed": 0.0087,
+       "by_reason": {
+        "below_floor": 18
+       },
+       "band_changed_cells": 0,
+       "band_changed_share_of_banded": 0.0,
+       "fallback_share_ge_25": 0,
+       "fallback_share_mean_incident_weighted": 0.0
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 124,
+        "scored_incidents": 2040,
+        "gain": 0.0882
+       },
+       "fold2_with_peer": {
+        "n_cells": 124,
+        "scored_incidents": 2450,
+        "gain": 0.1172
+       },
+       "pass": true,
+       "pass_with_peer": true,
+       "fold1": {
+        "n_cells": 124,
+        "scored_incidents": 2040,
+        "gain": 0.1544
+       },
+       "fold2": {
+        "n_cells": 124,
+        "scored_incidents": 2450,
+        "gain": 0.0839
+       }
+      },
+      "passes": false
+     },
+     "c_jobs": {
+      "x1": {
+       "n_cells": 134,
+       "incidents": 6174,
+       "coef": 0.672,
+       "ci": [
+        0.557,
+        0.787
+       ],
+       "alpha": 0.599,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 1.0,
+       "coverage_in_table": 1.0,
+       "cells_with_incidents": 140,
+       "cells_off_table": 0,
+       "worst_ca": 1.0,
+       "cas_below_90": [],
+       "pass": true
+      },
+      "suppression": {
+       "cells_with_denominator": 155,
+       "suppressed": 39,
+       "suppressed_share": 0.2516,
+       "incident_share_suppressed": 0.1068,
+       "by_reason": {
+        "below_floor": 21,
+        "band_depends_on_allocation": 12,
+        "fallback_share": 14
+       },
+       "band_changed_cells": 11,
+       "band_changed_share_of_banded": 0.0821,
+       "fallback_share_ge_25": 14,
+       "fallback_share_mean_incident_weighted": 0.0313
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 134,
+        "scored_incidents": 2048,
+        "gain": 0.0691
+       },
+       "fold2_with_peer": {
+        "n_cells": 134,
+        "scored_incidents": 2448,
+        "gain": 0.0674
+       },
+       "pass": true,
+       "pass_with_peer": true,
+       "fold1": {
+        "n_cells": 134,
+        "scored_incidents": 2048,
+        "gain": 0.1285
+       },
+       "fold2": {
+        "n_cells": 134,
+        "scored_incidents": 2448,
+        "gain": 0.0561
+       }
+      },
+      "passes": false
+     }
+    }
+   },
+   "3": {
+    "window": [
+     "2022-01-01",
+     "2024-12-31"
+    ],
+    "incidents": 60586,
+    "incidents_off_table": 0,
+    "area_only_cells_with_incidents": 148,
+    "floors": {
+     "v_acs": 56.14,
+     "v_commuter": 56.14,
+     "v_parking": 56.14
+    },
+    "cands": {
+     "v_acs": {
+      "x1": {
+       "n_cells": 145,
+       "incidents": 60416,
+       "coef": 0.933,
+       "ci": [
+        0.724,
+        1.142
+       ],
+       "alpha": 0.861,
+       "pass": true
+      },
+      "x3": {
+       "coverage": 0.9662,
+       "coverage_in_table": 0.9662,
+       "cells_with_incidents": 148,
+       "cells_off_table": 0,
+       "worst_ca": 0.5,
+       "cas_below_90": [
+        8,
+        51,
+        74,
+        76
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 152,
+       "suppressed": 43,
+       "suppressed_share": 0.2829,
+       "incident_share_suppressed": 0.1548,
+       "by_reason": {
+        "below_floor": 7,
+        "band_depends_on_allocation": 36,
+        "fallback_share": 11
+       },
+       "band_changed_cells": 30,
+       "band_changed_share_of_banded": 0.2069,
+       "fallback_share_ge_25": 11,
+       "fallback_share_mean_incident_weighted": 0.0069
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 145,
+        "scored_incidents": 23246,
+        "gain": -0.0675
+       },
+       "fold2_with_peer": {
+        "n_cells": 145,
+        "scored_incidents": 18297,
+        "gain": 0.0622
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 145,
+        "scored_incidents": 23246,
+        "gain": -0.0542
+       },
+       "fold2": {
+        "n_cells": 145,
+        "scored_incidents": 18297,
+        "gain": 0.0723
+       }
+      },
+      "passes": false
+     },
+     "v_commuter": {
+      "x1": {
+       "n_cells": 151,
+       "incidents": 60585,
+       "coef": 0.792,
+       "ci": [
+        0.599,
+        0.986
+       ],
+       "alpha": 0.856,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.9932,
+       "coverage_in_table": 0.9932,
+       "cells_with_incidents": 148,
+       "cells_off_table": 0,
+       "worst_ca": 0.75,
+       "cas_below_90": [
+        74
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 157,
+       "suppressed": 46,
+       "suppressed_share": 0.293,
+       "incident_share_suppressed": 0.1777,
+       "by_reason": {
+        "band_depends_on_allocation": 38,
+        "fallback_share": 11,
+        "below_floor": 6
+       },
+       "band_changed_cells": 33,
+       "band_changed_share_of_banded": 0.2185,
+       "fallback_share_ge_25": 11,
+       "fallback_share_mean_incident_weighted": 0.0118
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 151,
+        "scored_incidents": 23303,
+        "gain": -0.0756
+       },
+       "fold2_with_peer": {
+        "n_cells": 151,
+        "scored_incidents": 18346,
+        "gain": 0.0881
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 151,
+        "scored_incidents": 23303,
+        "gain": -0.0852
+       },
+       "fold2": {
+        "n_cells": 151,
+        "scored_incidents": 18346,
+        "gain": 0.0887
+       }
+      },
+      "passes": false
+     },
+     "v_parking": {
+      "x1": {
+       "n_cells": 135,
+       "incidents": 60209,
+       "coef": 0.521,
+       "ci": [
+        0.308,
+        0.734
+       ],
+       "alpha": 0.926,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.9392,
+       "coverage_in_table": 0.9392,
+       "cells_with_incidents": 148,
+       "cells_off_table": 0,
+       "worst_ca": 0.375,
+       "cas_below_90": [
+        6,
+        7,
+        8,
+        12,
+        76
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 140,
+       "suppressed": 5,
+       "suppressed_share": 0.0357,
+       "incident_share_suppressed": 0.0008,
+       "by_reason": {
+        "below_floor": 5
+       },
+       "band_changed_cells": 0,
+       "band_changed_share_of_banded": 0.0,
+       "fallback_share_ge_25": 0,
+       "fallback_share_mean_incident_weighted": 0.0
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 135,
+        "scored_incidents": 23176,
+        "gain": 0.0
+       },
+       "fold2_with_peer": {
+        "n_cells": 135,
+        "scored_incidents": 18228,
+        "gain": -0.002
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 135,
+        "scored_incidents": 23176,
+        "gain": 0.0035
+       },
+       "fold2": {
+        "n_cells": 135,
+        "scored_incidents": 18228,
+        "gain": -0.0068
+       }
+      },
+      "passes": false
+     }
+    },
+    "floor_sensitivity": [
+     {
+      "floor_x": 0.0,
+      "floor": 0.0,
+      "cells_kept": 152,
+      "cells_dropped_with_incidents": 5,
+      "incident_share_kept": 0.9979,
+      "x1_coef": 0.73,
+      "x1_ci": [
+       0.569,
+       0.891
+      ]
+     },
+     {
+      "floor_x": 0.5,
+      "floor": 28.07,
+      "cells_kept": 147,
+      "cells_dropped_with_incidents": 7,
+      "incident_share_kept": 0.9972,
+      "x1_coef": 0.976,
+      "x1_ci": [
+       0.761,
+       1.191
+      ]
+     },
+     {
+      "floor_x": 1.0,
+      "floor": 56.14,
+      "cells_kept": 145,
+      "cells_dropped_with_incidents": 7,
+      "incident_share_kept": 0.9972,
+      "x1_coef": 0.933,
+      "x1_ci": [
+       0.724,
+       1.142
+      ]
+     },
+     {
+      "floor_x": 2.0,
+      "floor": 112.27,
+      "cells_kept": 143,
+      "cells_dropped_with_incidents": 9,
+      "incident_share_kept": 0.9968,
+      "x1_coef": 0.953,
+      "x1_ci": [
+       0.739,
+       1.167
+      ]
+     },
+     {
+      "floor_x": 4.0,
+      "floor": 224.54,
+      "cells_kept": 142,
+      "cells_dropped_with_incidents": 10,
+      "incident_share_kept": 0.9968,
+      "x1_coef": 0.924,
+      "x1_ci": [
+       0.701,
+       1.146
+      ]
+     }
+    ]
+   },
+   "4": {
+    "window": [
+     "2024-08-01",
+     "2024-12-31"
+    ],
+    "incidents": 3021,
+    "incidents_off_table": 0,
+    "area_only_cells_with_incidents": 135,
+    "floors": {
+     "v_acs": 56.14,
+     "v_commuter": 56.14,
+     "v_parking": 56.14
+    },
+    "cands": {
+     "v_acs": {
+      "x1": {
+       "n_cells": 145,
+       "incidents": 3018,
+       "coef": 1.148,
+       "ci": [
+        0.975,
+        1.32
+       ],
+       "alpha": 0.501,
+       "pass": null,
+       "note_window": "5 months only: exploratory, not a gate (Item 181)"
+      },
+      "x3": {
+       "coverage": 0.9926,
+       "coverage_in_table": 0.9926,
+       "cells_with_incidents": 135,
+       "cells_off_table": 0,
+       "worst_ca": 0.8,
+       "cas_below_90": [
+        76
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 152,
+       "suppressed": 44,
+       "suppressed_share": 0.2895,
+       "incident_share_suppressed": 0.1539,
+       "by_reason": {
+        "below_floor": 7,
+        "band_depends_on_allocation": 38,
+        "fallback_share": 11
+       },
+       "band_changed_cells": 32,
+       "band_changed_share_of_banded": 0.2207,
+       "fallback_share_ge_25": 11,
+       "fallback_share_mean_incident_weighted": 0.0051
+      },
+      "x2": {
+       "note": "not testable on validation data: category 4 has 5 months (needs 36)",
+       "pass": null
+      },
+      "passes": null
+     },
+     "v_commuter": {
+      "x1": {
+       "n_cells": 151,
+       "incidents": 3021,
+       "coef": 0.988,
+       "ci": [
+        0.836,
+        1.14
+       ],
+       "alpha": 0.501,
+       "pass": null,
+       "note_window": "5 months only: exploratory, not a gate (Item 181)"
+      },
+      "x3": {
+       "coverage": 1.0,
+       "coverage_in_table": 1.0,
+       "cells_with_incidents": 135,
+       "cells_off_table": 0,
+       "worst_ca": 1.0,
+       "cas_below_90": [],
+       "pass": true
+      },
+      "suppression": {
+       "cells_with_denominator": 157,
+       "suppressed": 40,
+       "suppressed_share": 0.2548,
+       "incident_share_suppressed": 0.147,
+       "by_reason": {
+        "band_depends_on_allocation": 33,
+        "fallback_share": 11,
+        "below_floor": 6
+       },
+       "band_changed_cells": 28,
+       "band_changed_share_of_banded": 0.1854,
+       "fallback_share_ge_25": 11,
+       "fallback_share_mean_incident_weighted": 0.0129
+      },
+      "x2": {
+       "note": "not testable on validation data: category 4 has 5 months (needs 36)",
+       "pass": null
+      },
+      "passes": null
+     },
+     "v_parking": {
+      "x1": {
+       "n_cells": 135,
+       "incidents": 3001,
+       "coef": 0.442,
+       "ci": [
+        0.202,
+        0.683
+       ],
+       "alpha": 0.925,
+       "pass": null,
+       "note_window": "5 months only: exploratory, not a gate (Item 181)"
+      },
+      "x3": {
+       "coverage": 0.9704,
+       "coverage_in_table": 0.9704,
+       "cells_with_incidents": 135,
+       "cells_off_table": 0,
+       "worst_ca": 0.5,
+       "cas_below_90": [
+        6,
+        7,
+        76
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 140,
+       "suppressed": 5,
+       "suppressed_share": 0.0357,
+       "incident_share_suppressed": 0.0013,
+       "by_reason": {
+        "below_floor": 5
+       },
+       "band_changed_cells": 0,
+       "band_changed_share_of_banded": 0.0,
+       "fallback_share_ge_25": 0,
+       "fallback_share_mean_incident_weighted": 0.0
+      },
+      "x2": {
+       "note": "not testable on validation data: category 4 has 5 months (needs 36)",
+       "pass": null
+      },
+      "passes": null
+     }
+    }
+   },
+   "5": {
+    "window": [
+     "2022-01-01",
+     "2024-12-31"
+    ],
+    "incidents": 25178,
+    "incidents_off_table": 1,
+    "area_only_cells_with_incidents": 139,
+    "floors": {
+     "p_resjobs": 120.17,
+     "p_transit": 120.17,
+     "pop_res": 120.17
+    },
+    "cands": {
+     "p_resjobs": {
+      "x1": {
+       "n_cells": 148,
+       "incidents": 25177,
+       "coef": 1.261,
+       "ci": [
+        1.077,
+        1.444
+       ],
+       "alpha": 0.779,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.9929,
+       "coverage_in_table": 1.0,
+       "cells_with_incidents": 140,
+       "cells_off_table": 1,
+       "worst_ca": 1.0,
+       "cas_below_90": [],
+       "pass": true
+      },
+      "suppression": {
+       "cells_with_denominator": 157,
+       "suppressed": 21,
+       "suppressed_share": 0.1338,
+       "incident_share_suppressed": 0.0336,
+       "by_reason": {
+        "fallback_share": 10,
+        "below_floor": 9,
+        "band_depends_on_allocation": 8
+       },
+       "band_changed_cells": 8,
+       "band_changed_share_of_banded": 0.0541,
+       "fallback_share_ge_25": 10,
+       "fallback_share_mean_incident_weighted": 0.0107
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 148,
+        "scored_incidents": 9715,
+        "gain": -0.0836
+       },
+       "fold2_with_peer": {
+        "n_cells": 148,
+        "scored_incidents": 8163,
+        "gain": -0.0056
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 148,
+        "scored_incidents": 9715,
+        "gain": -0.058
+       },
+       "fold2": {
+        "n_cells": 148,
+        "scored_incidents": 8163,
+        "gain": -0.0032
+       }
+      },
+      "passes": false
+     },
+     "p_transit": {
+      "x1": {
+       "n_cells": 149,
+       "incidents": 25177,
+       "coef": 1.255,
+       "ci": [
+        1.068,
+        1.441
+       ],
+       "alpha": 0.8,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.9929,
+       "coverage_in_table": 1.0,
+       "cells_with_incidents": 140,
+       "cells_off_table": 1,
+       "worst_ca": 1.0,
+       "cas_below_90": [],
+       "pass": true
+      },
+      "suppression": {
+       "cells_with_denominator": 157,
+       "suppressed": 17,
+       "suppressed_share": 0.1083,
+       "incident_share_suppressed": 0.022,
+       "by_reason": {
+        "fallback_share": 9,
+        "below_floor": 8,
+        "band_depends_on_allocation": 5
+       },
+       "band_changed_cells": 5,
+       "band_changed_share_of_banded": 0.0336,
+       "fallback_share_ge_25": 9,
+       "fallback_share_mean_incident_weighted": 0.0101
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 149,
+        "scored_incidents": 9715,
+        "gain": -0.0946
+       },
+       "fold2_with_peer": {
+        "n_cells": 149,
+        "scored_incidents": 8163,
+        "gain": -0.0048
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 149,
+        "scored_incidents": 9715,
+        "gain": -0.0687
+       },
+       "fold2": {
+        "n_cells": 149,
+        "scored_incidents": 8163,
+        "gain": -0.0019
+       }
+      },
+      "passes": false
+     },
+     "pop_res": {
+      "x1": {
+       "n_cells": 136,
+       "incidents": 25157,
+       "coef": 1.392,
+       "ci": [
+        1.208,
+        1.575
+       ],
+       "alpha": 0.609,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.9714,
+       "coverage_in_table": 0.9784,
+       "cells_with_incidents": 140,
+       "cells_off_table": 1,
+       "worst_ca": 0.4,
+       "cas_below_90": [
+        76
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 147,
+       "suppressed": 17,
+       "suppressed_share": 0.1156,
+       "incident_share_suppressed": 0.025,
+       "by_reason": {
+        "below_floor": 11,
+        "fallback_share": 9,
+        "band_depends_on_allocation": 5
+       },
+       "band_changed_cells": 5,
+       "band_changed_share_of_banded": 0.0368,
+       "fallback_share_ge_25": 9,
+       "fallback_share_mean_incident_weighted": 0.0063
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 136,
+        "scored_incidents": 9708,
+        "gain": -0.0649
+       },
+       "fold2_with_peer": {
+        "n_cells": 136,
+        "scored_incidents": 8154,
+        "gain": 0.0231
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 136,
+        "scored_incidents": 9708,
+        "gain": -0.1011
+       },
+       "fold2": {
+        "n_cells": 136,
+        "scored_incidents": 8154,
+        "gain": 0.0231
+       }
+      },
+      "passes": false
+     }
+    },
+    "floor_sensitivity": [
+     {
+      "floor_x": 0.0,
+      "floor": 0.0,
+      "cells_kept": 157,
+      "cells_dropped_with_incidents": 0,
+      "incident_share_kept": 1.0,
+      "x1_coef": 1.266,
+      "x1_ci": [
+       1.085,
+       1.446
+      ]
+     },
+     {
+      "floor_x": 0.5,
+      "floor": 60.08,
+      "cells_kept": 148,
+      "cells_dropped_with_incidents": 0,
+      "incident_share_kept": 1.0,
+      "x1_coef": 1.261,
+      "x1_ci": [
+       1.077,
+       1.444
+      ]
+     },
+     {
+      "floor_x": 1.0,
+      "floor": 120.17,
+      "cells_kept": 148,
+      "cells_dropped_with_incidents": 0,
+      "incident_share_kept": 1.0,
+      "x1_coef": 1.261,
+      "x1_ci": [
+       1.077,
+       1.444
+      ]
+     },
+     {
+      "floor_x": 2.0,
+      "floor": 240.34,
+      "cells_kept": 146,
+      "cells_dropped_with_incidents": 0,
+      "incident_share_kept": 1.0,
+      "x1_coef": 1.244,
+      "x1_ci": [
+       1.056,
+       1.431
+      ]
+     },
+     {
+      "floor_x": 4.0,
+      "floor": 480.67,
+      "cells_kept": 142,
+      "cells_dropped_with_incidents": 3,
+      "incident_share_kept": 0.9998,
+      "x1_coef": 1.314,
+      "x1_ci": [
+       1.089,
+       1.539
+      ]
+     }
+    ]
+   }
+  },
+  "8": {
+   "1": {
+    "window": [
+     "2022-01-01",
+     "2024-12-31"
+    ],
+    "incidents": 15184,
+    "incidents_off_table": 0,
+    "area_only_cells_with_incidents": 741,
+    "floors": {
+     "h_census": 50.0,
+     "h_assessor": 85.07,
+     "h_plan": 77.49
+    },
+    "cands": {
+     "h_census": {
+      "x1": {
+       "n_cells": 747,
+       "incidents": 15168,
+       "coef": 0.932,
+       "ci": [
+        0.754,
+        1.11
+       ],
+       "alpha": 0.325,
+       "pass": true
+      },
+      "x3": {
+       "coverage": 1.0,
+       "coverage_in_table": 1.0,
+       "cells_with_incidents": 741,
+       "cells_off_table": 0,
+       "worst_ca": 1.0,
+       "cas_below_90": [],
+       "pass": true
+      },
+      "suppression": {
+       "cells_with_denominator": 816,
+       "suppressed": 160,
+       "suppressed_share": 0.1961,
+       "incident_share_suppressed": 0.0869,
+       "by_reason": {
+        "below_floor": 69,
+        "fallback_share": 49,
+        "sources_disagree": 80,
+        "band_depends_on_allocation": 52
+       },
+       "band_changed_cells": 43,
+       "band_changed_share_of_banded": 0.0576,
+       "fallback_share_ge_25": 49,
+       "fallback_share_mean_incident_weighted": 0.0097
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 747,
+        "scored_incidents": 4967,
+        "gain": 0.0392
+       },
+       "fold2_with_peer": {
+        "n_cells": 747,
+        "scored_incidents": 4733,
+        "gain": 0.0235
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 747,
+        "scored_incidents": 4967,
+        "gain": 0.112
+       },
+       "fold2": {
+        "n_cells": 747,
+        "scored_incidents": 4733,
+        "gain": 0.0431
+       }
+      },
+      "passes": false
+     },
+     "h_assessor": {
+      "x1": {
+       "n_cells": 740,
+       "incidents": 15119,
+       "coef": 0.851,
+       "ci": [
+        0.63,
+        1.072
+       ],
+       "alpha": 0.326,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.9946,
+       "coverage_in_table": 0.9946,
+       "cells_with_incidents": 741,
+       "cells_off_table": 0,
+       "worst_ca": 0.7778,
+       "cas_below_90": [
+        50,
+        54,
+        59
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 783,
+       "suppressed": 82,
+       "suppressed_share": 0.1047,
+       "incident_share_suppressed": 0.036,
+       "by_reason": {
+        "below_floor": 43,
+        "sources_disagree": 46
+       },
+       "band_changed_cells": 0,
+       "band_changed_share_of_banded": 0.0,
+       "fallback_share_ge_25": 0,
+       "fallback_share_mean_incident_weighted": 0.0
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 740,
+        "scored_incidents": 4948,
+        "gain": 0.0428
+       },
+       "fold2_with_peer": {
+        "n_cells": 740,
+        "scored_incidents": 4722,
+        "gain": 0.0253
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 740,
+        "scored_incidents": 4948,
+        "gain": 0.1168
+       },
+       "fold2": {
+        "n_cells": 740,
+        "scored_incidents": 4722,
+        "gain": 0.0495
+       }
+      },
+      "passes": false
+     },
+     "h_plan": {
+      "x1": {
+       "n_cells": 743,
+       "incidents": 15164,
+       "coef": 0.918,
+       "ci": [
+        0.735,
+        1.1
+       ],
+       "alpha": 0.326,
+       "pass": true
+      },
+      "x3": {
+       "coverage": 1.0,
+       "coverage_in_table": 1.0,
+       "cells_with_incidents": 741,
+       "cells_off_table": 0,
+       "worst_ca": 1.0,
+       "cas_below_90": [],
+       "pass": true
+      },
+      "suppression": {
+       "cells_with_denominator": 816,
+       "suppressed": 161,
+       "suppressed_share": 0.1973,
+       "incident_share_suppressed": 0.0862,
+       "by_reason": {
+        "below_floor": 73,
+        "fallback_share": 48,
+        "sources_disagree": 79,
+        "band_depends_on_allocation": 46
+       },
+       "band_changed_cells": 40,
+       "band_changed_share_of_banded": 0.0538,
+       "fallback_share_ge_25": 48,
+       "fallback_share_mean_incident_weighted": 0.0097
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 743,
+        "scored_incidents": 4966,
+        "gain": 0.0372
+       },
+       "fold2_with_peer": {
+        "n_cells": 743,
+        "scored_incidents": 4731,
+        "gain": 0.0227
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 743,
+        "scored_incidents": 4966,
+        "gain": 0.1108
+       },
+       "fold2": {
+        "n_cells": 743,
+        "scored_incidents": 4731,
+        "gain": 0.0442
+       }
+      },
+      "passes": false
+     }
+    },
+    "floor_sensitivity": [
+     {
+      "floor_x": 0.0,
+      "floor": 0.0,
+      "cells_kept": 816,
+      "cells_dropped_with_incidents": 0,
+      "incident_share_kept": 1.0,
+      "x1_coef": 0.921,
+      "x1_ci": [
+       0.774,
+       1.067
+      ]
+     },
+     {
+      "floor_x": 0.5,
+      "floor": 25.0,
+      "cells_kept": 760,
+      "cells_dropped_with_incidents": 6,
+      "incident_share_kept": 0.9995,
+      "x1_coef": 0.936,
+      "x1_ci": [
+       0.768,
+       1.104
+      ]
+     },
+     {
+      "floor_x": 1.0,
+      "floor": 50.0,
+      "cells_kept": 747,
+      "cells_dropped_with_incidents": 12,
+      "incident_share_kept": 0.9989,
+      "x1_coef": 0.932,
+      "x1_ci": [
+       0.754,
+       1.11
+      ]
+     },
+     {
+      "floor_x": 2.0,
+      "floor": 100.0,
+      "cells_kept": 736,
+      "cells_dropped_with_incidents": 17,
+      "incident_share_kept": 0.9984,
+      "x1_coef": 0.905,
+      "x1_ci": [
+       0.714,
+       1.097
+      ]
+     },
+     {
+      "floor_x": 4.0,
+      "floor": 200.0,
+      "cells_kept": 708,
+      "cells_dropped_with_incidents": 40,
+      "incident_share_kept": 0.9947,
+      "x1_coef": 0.855,
+      "x1_ci": [
+       0.64,
+       1.07
+      ]
+     }
+    ]
+   },
+   "2": {
+    "window": [
+     "2022-01-01",
+     "2024-12-31"
+    ],
+    "incidents": 6229,
+    "incidents_off_table": 0,
+    "area_only_cells_with_incidents": 645,
+    "floors": {
+     "c_licenses": 10.0,
+     "c_bldg_area": 50697.28,
+     "c_jobs": 145.08
+    },
+    "cands": {
+     "c_licenses": {
+      "x1": {
+       "n_cells": 610,
+       "incidents": 6076,
+       "coef": 0.954,
+       "ci": [
+        0.844,
+        1.065
+       ],
+       "alpha": 0.283,
+       "pass": true
+      },
+      "x3": {
+       "coverage": 0.9953,
+       "coverage_in_table": 0.9953,
+       "cells_with_incidents": 645,
+       "cells_off_table": 0,
+       "worst_ca": 0.5,
+       "cas_below_90": [
+        3,
+        9,
+        37
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 807,
+       "suppressed": 197,
+       "suppressed_share": 0.2441,
+       "incident_share_suppressed": 0.0236,
+       "by_reason": {
+        "below_floor": 197
+       },
+       "band_changed_cells": 0,
+       "band_changed_share_of_banded": 0.0,
+       "fallback_share_ge_25": 0,
+       "fallback_share_mean_incident_weighted": 0.0
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 621,
+        "scored_incidents": 2019,
+        "gain": 0.0961
+       },
+       "fold2_with_peer": {
+        "n_cells": 610,
+        "scored_incidents": 2417,
+        "gain": -0.0118
+       },
+       "pass": true,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 621,
+        "scored_incidents": 2019,
+        "gain": 0.1881
+       },
+       "fold2": {
+        "n_cells": 610,
+        "scored_incidents": 2417,
+        "gain": 0.1042
+       }
+      },
+      "passes": false
+     },
+     "c_bldg_area": {
+      "x1": {
+       "n_cells": 567,
+       "incidents": 5822,
+       "coef": 0.393,
+       "ci": [
+        0.3,
+        0.485
+       ],
+       "alpha": 0.554,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.9829,
+       "coverage_in_table": 0.9829,
+       "cells_with_incidents": 645,
+       "cells_off_table": 0,
+       "worst_ca": 0.6,
+       "cas_below_90": [
+        1,
+        3,
+        33,
+        42,
+        54,
+        74,
+        76
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 764,
+       "suppressed": 197,
+       "suppressed_share": 0.2579,
+       "incident_share_suppressed": 0.0623,
+       "by_reason": {
+        "below_floor": 197
+       },
+       "band_changed_cells": 0,
+       "band_changed_share_of_banded": 0.0,
+       "fallback_share_ge_25": 0,
+       "fallback_share_mean_incident_weighted": 0.0
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 567,
+        "scored_incidents": 1942,
+        "gain": 0.0395
+       },
+       "fold2_with_peer": {
+        "n_cells": 567,
+        "scored_incidents": 2319,
+        "gain": -0.0096
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 567,
+        "scored_incidents": 1942,
+        "gain": 0.0535
+       },
+       "fold2": {
+        "n_cells": 567,
+        "scored_incidents": 2319,
+        "gain": 0.0386
+       }
+      },
+      "passes": false
+     },
+     "c_jobs": {
+      "x1": {
+       "n_cells": 618,
+       "incidents": 5745,
+       "coef": 0.38,
+       "ci": [
+        0.248,
+        0.512
+       ],
+       "alpha": 0.758,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.9969,
+       "coverage_in_table": 0.9969,
+       "cells_with_incidents": 645,
+       "cells_off_table": 0,
+       "worst_ca": 0.8,
+       "cas_below_90": [
+        3,
+        54
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 883,
+       "suppressed": 398,
+       "suppressed_share": 0.4507,
+       "incident_share_suppressed": 0.2206,
+       "by_reason": {
+        "below_floor": 265,
+        "band_depends_on_allocation": 88,
+        "fallback_share": 176
+       },
+       "band_changed_cells": 52,
+       "band_changed_share_of_banded": 0.0841,
+       "fallback_share_ge_25": 176,
+       "fallback_share_mean_incident_weighted": 0.0771
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 616,
+        "scored_incidents": 1918,
+        "gain": 0.0374
+       },
+       "fold2_with_peer": {
+        "n_cells": 618,
+        "scored_incidents": 2292,
+        "gain": 0.0095
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 616,
+        "scored_incidents": 1918,
+        "gain": 0.0624
+       },
+       "fold2": {
+        "n_cells": 618,
+        "scored_incidents": 2292,
+        "gain": 0.0449
+       }
+      },
+      "passes": false
+     }
+    }
+   },
+   "3": {
+    "window": [
+     "2022-01-01",
+     "2024-12-31"
+    ],
+    "incidents": 60586,
+    "incidents_off_table": 0,
+    "area_only_cells_with_incidents": 807,
+    "floors": {
+     "v_acs": 56.14,
+     "v_commuter": 153.03,
+     "v_parking": 2.45
+    },
+    "cands": {
+     "v_acs": {
+      "x1": {
+       "n_cells": 774,
+       "incidents": 59682,
+       "coef": 0.213,
+       "ci": [
+        -0.001,
+        0.426
+       ],
+       "alpha": 0.707,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.969,
+       "coverage_in_table": 0.969,
+       "cells_with_incidents": 807,
+       "cells_off_table": 0,
+       "worst_ca": 0.619,
+       "cas_below_90": [
+        3,
+        33,
+        39,
+        51,
+        55,
+        76
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 841,
+       "suppressed": 347,
+       "suppressed_share": 0.4126,
+       "incident_share_suppressed": 0.2994,
+       "by_reason": {
+        "below_floor": 67,
+        "band_depends_on_allocation": 306,
+        "fallback_share": 69
+       },
+       "band_changed_cells": 252,
+       "band_changed_share_of_banded": 0.3256,
+       "fallback_share_ge_25": 69,
+       "fallback_share_mean_incident_weighted": 0.0208
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 774,
+        "scored_incidents": 22964,
+        "gain": -0.023
+       },
+       "fold2_with_peer": {
+        "n_cells": 774,
+        "scored_incidents": 18029,
+        "gain": -0.0135
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 774,
+        "scored_incidents": 22964,
+        "gain": -0.0102
+       },
+       "fold2": {
+        "n_cells": 774,
+        "scored_incidents": 18029,
+        "gain": 0.0334
+       }
+      },
+      "passes": false
+     },
+     "v_commuter": {
+      "x1": {
+       "n_cells": 809,
+       "incidents": 60241,
+       "coef": 0.181,
+       "ci": [
+        0.004,
+        0.358
+       ],
+       "alpha": 0.799,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.9938,
+       "coverage_in_table": 0.9938,
+       "cells_with_incidents": 807,
+       "cells_off_table": 0,
+       "worst_ca": 0.8,
+       "cas_below_90": [
+        3,
+        39
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 906,
+       "suppressed": 306,
+       "suppressed_share": 0.3377,
+       "incident_share_suppressed": 0.1936,
+       "by_reason": {
+        "below_floor": 97,
+        "band_depends_on_allocation": 223,
+        "fallback_share": 77
+       },
+       "band_changed_cells": 175,
+       "band_changed_share_of_banded": 0.2163,
+       "fallback_share_ge_25": 77,
+       "fallback_share_mean_incident_weighted": 0.0341
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 810,
+        "scored_incidents": 23155,
+        "gain": -0.0089
+       },
+       "fold2_with_peer": {
+        "n_cells": 809,
+        "scored_incidents": 18231,
+        "gain": -0.0034
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 810,
+        "scored_incidents": 23155,
+        "gain": -0.0283
+       },
+       "fold2": {
+        "n_cells": 809,
+        "scored_incidents": 18231,
+        "gain": 0.0396
+       }
+      },
+      "passes": false
+     },
+     "v_parking": {
+      "x1": {
+       "n_cells": 722,
+       "incidents": 56749,
+       "coef": 0.112,
+       "ci": [
+        0.035,
+        0.19
+       ],
+       "alpha": 0.691,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.8625,
+       "coverage_in_table": 0.8625,
+       "cells_with_incidents": 807,
+       "cells_off_table": 0,
+       "worst_ca": 0.2857,
+       "cas_below_90": [
+        1,
+        3,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        17,
+        33,
+        35,
+        36,
+        39,
+        40,
+        41,
+        42,
+        43,
+        48,
+        49,
+        51,
+        53,
+        54,
+        55,
+        56,
+        63,
+        66,
+        70,
+        72,
+        74,
+        75,
+        76,
+        77
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 725,
+       "suppressed": 3,
+       "suppressed_share": 0.0041,
+       "incident_share_suppressed": 0.0026,
+       "by_reason": {
+        "below_floor": 3
+       },
+       "band_changed_cells": 0,
+       "band_changed_share_of_banded": 0.0,
+       "fallback_share_ge_25": 0,
+       "fallback_share_mean_incident_weighted": 0.0
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 722,
+        "scored_incidents": 21777,
+        "gain": -0.0134
+       },
+       "fold2_with_peer": {
+        "n_cells": 722,
+        "scored_incidents": 17205,
+        "gain": -0.0007
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 722,
+        "scored_incidents": 21777,
+        "gain": 0.003
+       },
+       "fold2": {
+        "n_cells": 722,
+        "scored_incidents": 17205,
+        "gain": -0.003
+       }
+      },
+      "passes": false
+     }
+    },
+    "floor_sensitivity": [
+     {
+      "floor_x": 0.0,
+      "floor": 0.0,
+      "cells_kept": 841,
+      "cells_dropped_with_incidents": 25,
+      "incident_share_kept": 0.9962,
+      "x1_coef": 0.11,
+      "x1_ci": [
+       -0.042,
+       0.263
+      ]
+     },
+     {
+      "floor_x": 0.5,
+      "floor": 28.07,
+      "cells_kept": 787,
+      "cells_dropped_with_incidents": 52,
+      "incident_share_kept": 0.9874,
+      "x1_coef": 0.235,
+      "x1_ci": [
+       0.005,
+       0.465
+      ]
+     },
+     {
+      "floor_x": 1.0,
+      "floor": 56.14,
+      "cells_kept": 774,
+      "cells_dropped_with_incidents": 60,
+      "incident_share_kept": 0.9851,
+      "x1_coef": 0.213,
+      "x1_ci": [
+       -0.001,
+       0.426
+      ]
+     },
+     {
+      "floor_x": 2.0,
+      "floor": 112.27,
+      "cells_kept": 757,
+      "cells_dropped_with_incidents": 72,
+      "incident_share_kept": 0.9829,
+      "x1_coef": 0.09,
+      "x1_ci": [
+       -0.109,
+       0.288
+      ]
+     },
+     {
+      "floor_x": 4.0,
+      "floor": 224.54,
+      "cells_kept": 722,
+      "cells_dropped_with_incidents": 96,
+      "incident_share_kept": 0.9736,
+      "x1_coef": -0.094,
+      "x1_ci": [
+       -0.289,
+       0.101
+      ]
+     }
+    ]
+   },
+   "4": {
+    "window": [
+     "2024-08-01",
+     "2024-12-31"
+    ],
+    "incidents": 3021,
+    "incidents_off_table": 0,
+    "area_only_cells_with_incidents": 641,
+    "floors": {
+     "v_acs": 56.14,
+     "v_commuter": 153.03,
+     "v_parking": 2.45
+    },
+    "cands": {
+     "v_acs": {
+      "x1": {
+       "n_cells": 774,
+       "incidents": 2974,
+       "coef": 0.285,
+       "ci": [
+        0.1,
+        0.469
+       ],
+       "alpha": 0.559,
+       "pass": null,
+       "note_window": "5 months only: exploratory, not a gate (Item 181)"
+      },
+      "x3": {
+       "coverage": 0.986,
+       "coverage_in_table": 0.986,
+       "cells_with_incidents": 641,
+       "cells_off_table": 0,
+       "worst_ca": 0.6667,
+       "cas_below_90": [
+        3,
+        33,
+        54,
+        55,
+        76
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 841,
+       "suppressed": 381,
+       "suppressed_share": 0.453,
+       "incident_share_suppressed": 0.1953,
+       "by_reason": {
+        "below_floor": 67,
+        "band_depends_on_allocation": 362,
+        "fallback_share": 69
+       },
+       "band_changed_cells": 308,
+       "band_changed_share_of_banded": 0.3979,
+       "fallback_share_ge_25": 69,
+       "fallback_share_mean_incident_weighted": 0.0165
+      },
+      "x2": {
+       "note": "not testable on validation data: category 4 has 5 months (needs 36)",
+       "pass": null
+      },
+      "passes": null
+     },
+     "v_commuter": {
+      "x1": {
+       "n_cells": 809,
+       "incidents": 2996,
+       "coef": 0.365,
+       "ci": [
+        0.166,
+        0.564
+       ],
+       "alpha": 0.573,
+       "pass": null,
+       "note_window": "5 months only: exploratory, not a gate (Item 181)"
+      },
+      "x3": {
+       "coverage": 0.9969,
+       "coverage_in_table": 0.9969,
+       "cells_with_incidents": 641,
+       "cells_off_table": 0,
+       "worst_ca": 0.8,
+       "cas_below_90": [
+        3
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 906,
+       "suppressed": 276,
+       "suppressed_share": 0.3046,
+       "incident_share_suppressed": 0.1701,
+       "by_reason": {
+        "below_floor": 97,
+        "band_depends_on_allocation": 186,
+        "fallback_share": 77
+       },
+       "band_changed_cells": 138,
+       "band_changed_share_of_banded": 0.1706,
+       "fallback_share_ge_25": 77,
+       "fallback_share_mean_incident_weighted": 0.0352
+      },
+      "x2": {
+       "note": "not testable on validation data: category 4 has 5 months (needs 36)",
+       "pass": null
+      },
+      "passes": null
+     },
+     "v_parking": {
+      "x1": {
+       "n_cells": 722,
+       "incidents": 2782,
+       "coef": 0.093,
+       "ci": [
+        0.01,
+        0.176
+       ],
+       "alpha": 0.536,
+       "pass": null,
+       "note_window": "5 months only: exploratory, not a gate (Item 181)"
+      },
+      "x3": {
+       "coverage": 0.9017,
+       "coverage_in_table": 0.9017,
+       "cells_with_incidents": 641,
+       "cells_off_table": 0,
+       "worst_ca": 0.1667,
+       "cas_below_90": [
+        3,
+        6,
+        7,
+        8,
+        9,
+        10,
+        12,
+        13,
+        17,
+        29,
+        33,
+        35,
+        36,
+        39,
+        40,
+        41,
+        42,
+        43,
+        48,
+        51,
+        53,
+        54,
+        55,
+        56,
+        63,
+        65,
+        66,
+        70,
+        72,
+        76
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 725,
+       "suppressed": 3,
+       "suppressed_share": 0.0041,
+       "incident_share_suppressed": 0.0007,
+       "by_reason": {
+        "below_floor": 3
+       },
+       "band_changed_cells": 0,
+       "band_changed_share_of_banded": 0.0,
+       "fallback_share_ge_25": 0,
+       "fallback_share_mean_incident_weighted": 0.0
+      },
+      "x2": {
+       "note": "not testable on validation data: category 4 has 5 months (needs 36)",
+       "pass": null
+      },
+      "passes": null
+     }
+    }
+   },
+   "5": {
+    "window": [
+     "2022-01-01",
+     "2024-12-31"
+    ],
+    "incidents": 25178,
+    "incidents_off_table": 1,
+    "area_only_cells_with_incidents": 733,
+    "floors": {
+     "p_resjobs": 120.17,
+     "p_transit": 161.03,
+     "pop_res": 2.68
+    },
+    "cands": {
+     "p_resjobs": {
+      "x1": {
+       "n_cells": 823,
+       "incidents": 25165,
+       "coef": 1.109,
+       "ci": [
+        0.895,
+        1.324
+       ],
+       "alpha": 1.026,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.9973,
+       "coverage_in_table": 0.9986,
+       "cells_with_incidents": 734,
+       "cells_off_table": 1,
+       "worst_ca": 0.8889,
+       "cas_below_90": [
+        76
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 901,
+       "suppressed": 145,
+       "suppressed_share": 0.1609,
+       "incident_share_suppressed": 0.0483,
+       "by_reason": {
+        "below_floor": 78,
+        "band_depends_on_allocation": 44,
+        "fallback_share": 70
+       },
+       "band_changed_cells": 33,
+       "band_changed_share_of_banded": 0.0401,
+       "fallback_share_ge_25": 70,
+       "fallback_share_mean_incident_weighted": 0.0271
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 822,
+        "scored_incidents": 9711,
+        "gain": -0.0041
+       },
+       "fold2_with_peer": {
+        "n_cells": 823,
+        "scored_incidents": 8157,
+        "gain": 0.0039
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 822,
+        "scored_incidents": 9711,
+        "gain": 0.0061
+       },
+       "fold2": {
+        "n_cells": 823,
+        "scored_incidents": 8157,
+        "gain": -0.0058
+       }
+      },
+      "passes": false
+     },
+     "p_transit": {
+      "x1": {
+       "n_cells": 816,
+       "incidents": 25158,
+       "coef": 1.125,
+       "ci": [
+        0.909,
+        1.342
+       ],
+       "alpha": 0.99,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.9973,
+       "coverage_in_table": 0.9986,
+       "cells_with_incidents": 734,
+       "cells_off_table": 1,
+       "worst_ca": 0.8889,
+       "cas_below_90": [
+        76
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 901,
+       "suppressed": 159,
+       "suppressed_share": 0.1765,
+       "incident_share_suppressed": 0.0491,
+       "by_reason": {
+        "below_floor": 85,
+        "band_depends_on_allocation": 52,
+        "fallback_share": 68
+       },
+       "band_changed_cells": 42,
+       "band_changed_share_of_banded": 0.0515,
+       "fallback_share_ge_25": 68,
+       "fallback_share_mean_incident_weighted": 0.0253
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 816,
+        "scored_incidents": 9708,
+        "gain": -0.026
+       },
+       "fold2_with_peer": {
+        "n_cells": 816,
+        "scored_incidents": 8153,
+        "gain": 0.0204
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 816,
+        "scored_incidents": 9708,
+        "gain": -0.0122
+       },
+       "fold2": {
+        "n_cells": 816,
+        "scored_incidents": 8153,
+        "gain": 1.0
+       }
+      },
+      "passes": false
+     },
+     "pop_res": {
+      "x1": {
+       "n_cells": 806,
+       "incidents": 25127,
+       "coef": 0.94,
+       "ci": [
+        0.736,
+        1.144
+       ],
+       "alpha": 0.948,
+       "pass": true
+      },
+      "x3": {
+       "coverage": 0.9891,
+       "coverage_in_table": 0.9905,
+       "cells_with_incidents": 734,
+       "cells_off_table": 1,
+       "worst_ca": 0.4444,
+       "cas_below_90": [
+        76
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 832,
+       "suppressed": 115,
+       "suppressed_share": 0.1382,
+       "incident_share_suppressed": 0.0587,
+       "by_reason": {
+        "below_floor": 26,
+        "band_depends_on_allocation": 51,
+        "fallback_share": 68
+       },
+       "band_changed_cells": 45,
+       "band_changed_share_of_banded": 0.0558,
+       "fallback_share_ge_25": 68,
+       "fallback_share_mean_incident_weighted": 0.0196
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 806,
+        "scored_incidents": 9701,
+        "gain": -0.0344
+       },
+       "fold2_with_peer": {
+        "n_cells": 806,
+        "scored_incidents": 8143,
+        "gain": -0.0025
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 806,
+        "scored_incidents": 9701,
+        "gain": -0.0415
+       },
+       "fold2": {
+        "n_cells": 806,
+        "scored_incidents": 8143,
+        "gain": -0.0289
+       }
+      },
+      "passes": false
+     }
+    },
+    "floor_sensitivity": [
+     {
+      "floor_x": 0.0,
+      "floor": 0.0,
+      "cells_kept": 901,
+      "cells_dropped_with_incidents": 1,
+      "incident_share_kept": 1.0,
+      "x1_coef": 1.022,
+      "x1_ci": [
+       0.816,
+       1.227
+      ]
+     },
+     {
+      "floor_x": 0.5,
+      "floor": 60.08,
+      "cells_kept": 833,
+      "cells_dropped_with_incidents": 8,
+      "incident_share_kept": 0.9996,
+      "x1_coef": 1.141,
+      "x1_ci": [
+       0.941,
+       1.342
+      ]
+     },
+     {
+      "floor_x": 1.0,
+      "floor": 120.17,
+      "cells_kept": 823,
+      "cells_dropped_with_incidents": 9,
+      "incident_share_kept": 0.9995,
+      "x1_coef": 1.109,
+      "x1_ci": [
+       0.895,
+       1.324
+      ]
+     },
+     {
+      "floor_x": 2.0,
+      "floor": 240.34,
+      "cells_kept": 807,
+      "cells_dropped_with_incidents": 14,
+      "incident_share_kept": 0.9987,
+      "x1_coef": 1.133,
+      "x1_ci": [
+       0.893,
+       1.373
+      ]
+     },
+     {
+      "floor_x": 4.0,
+      "floor": 480.67,
+      "cells_kept": 776,
+      "cells_dropped_with_incidents": 27,
+      "incident_share_kept": 0.9973,
+      "x1_coef": 1.005,
+      "x1_ci": [
+       0.749,
+       1.261
+      ]
+     }
+    ]
+   }
+  },
+  "9": {
+   "1": {
+    "window": [
+     "2022-01-01",
+     "2024-12-31"
+    ],
+    "incidents": 15184,
+    "incidents_off_table": 1,
+    "area_only_cells_with_incidents": 3523,
+    "floors": {
+     "h_census": 50.0,
+     "h_assessor": 82.81,
+     "h_plan": 77.33
+    },
+    "cands": {
+     "h_census": {
+      "x1": {
+       "n_cells": 4026,
+       "incidents": 14955,
+       "coef": 0.613,
+       "ci": [
+        0.471,
+        0.755
+       ],
+       "alpha": 0.454,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.9991,
+       "coverage_in_table": 0.9994,
+       "cells_with_incidents": 3524,
+       "cells_off_table": 1,
+       "worst_ca": 0.9722,
+       "cas_below_90": [],
+       "pass": true
+      },
+      "suppression": {
+       "cells_with_denominator": 4906,
+       "suppressed": 1570,
+       "suppressed_share": 0.32,
+       "incident_share_suppressed": 0.1672,
+       "by_reason": {
+        "below_floor": 880,
+        "fallback_share": 438,
+        "sources_disagree": 770,
+        "band_depends_on_allocation": 467
+       },
+       "band_changed_cells": 347,
+       "band_changed_share_of_banded": 0.0862,
+       "fallback_share_ge_25": 438,
+       "fallback_share_mean_incident_weighted": 0.0157
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 4026,
+        "scored_incidents": 4895,
+        "gain": 0.0137
+       },
+       "fold2_with_peer": {
+        "n_cells": 4026,
+        "scored_incidents": 4670,
+        "gain": 0.008
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 4026,
+        "scored_incidents": 4895,
+        "gain": 0.037
+       },
+       "fold2": {
+        "n_cells": 4026,
+        "scored_incidents": 4670,
+        "gain": 0.0231
+       }
+      },
+      "passes": false
+     },
+     "h_assessor": {
+      "x1": {
+       "n_cells": 3713,
+       "incidents": 14553,
+       "coef": 0.566,
+       "ci": [
+        0.408,
+        0.723
+       ],
+       "alpha": 0.432,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.9949,
+       "coverage_in_table": 0.9952,
+       "cells_with_incidents": 3524,
+       "cells_off_table": 1,
+       "worst_ca": 0.6667,
+       "cas_below_90": [
+        54
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 4590,
+       "suppressed": 1139,
+       "suppressed_share": 0.2481,
+       "incident_share_suppressed": 0.0964,
+       "by_reason": {
+        "below_floor": 877,
+        "sources_disagree": 435
+       },
+       "band_changed_cells": 0,
+       "band_changed_share_of_banded": 0.0,
+       "fallback_share_ge_25": 0,
+       "fallback_share_mean_incident_weighted": 0.0
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 3713,
+        "scored_incidents": 4768,
+        "gain": 0.0219
+       },
+       "fold2_with_peer": {
+        "n_cells": 3713,
+        "scored_incidents": 4550,
+        "gain": 0.0079
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 3713,
+        "scored_incidents": 4768,
+        "gain": 0.0424
+       },
+       "fold2": {
+        "n_cells": 3713,
+        "scored_incidents": 4550,
+        "gain": 0.0259
+       }
+      },
+      "passes": false
+     },
+     "h_plan": {
+      "x1": {
+       "n_cells": 3741,
+       "incidents": 14642,
+       "coef": 0.583,
+       "ci": [
+        0.446,
+        0.72
+       ],
+       "alpha": 0.447,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.9991,
+       "coverage_in_table": 0.9994,
+       "cells_with_incidents": 3524,
+       "cells_off_table": 1,
+       "worst_ca": 0.9722,
+       "cas_below_90": [],
+       "pass": true
+      },
+      "suppression": {
+       "cells_with_denominator": 4906,
+       "suppressed": 1787,
+       "suppressed_share": 0.3642,
+       "incident_share_suppressed": 0.1858,
+       "by_reason": {
+        "below_floor": 1165,
+        "fallback_share": 438,
+        "sources_disagree": 751,
+        "band_depends_on_allocation": 454
+       },
+       "band_changed_cells": 316,
+       "band_changed_share_of_banded": 0.0845,
+       "fallback_share_ge_25": 438,
+       "fallback_share_mean_incident_weighted": 0.0156
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 3741,
+        "scored_incidents": 4801,
+        "gain": 0.0136
+       },
+       "fold2_with_peer": {
+        "n_cells": 3741,
+        "scored_incidents": 4571,
+        "gain": 0.0086
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 3741,
+        "scored_incidents": 4801,
+        "gain": 0.0333
+       },
+       "fold2": {
+        "n_cells": 3741,
+        "scored_incidents": 4571,
+        "gain": 0.0237
+       }
+      },
+      "passes": false
+     }
+    },
+    "floor_sensitivity": [
+     {
+      "floor_x": 0.0,
+      "floor": 0.0,
+      "cells_kept": 4906,
+      "cells_dropped_with_incidents": 2,
+      "incident_share_kept": 0.9999,
+      "x1_coef": 0.569,
+      "x1_ci": [
+       0.45,
+       0.687
+      ]
+     },
+     {
+      "floor_x": 0.5,
+      "floor": 25.0,
+      "cells_kept": 4243,
+      "cells_dropped_with_incidents": 57,
+      "incident_share_kept": 0.9943,
+      "x1_coef": 0.65,
+      "x1_ci": [
+       0.506,
+       0.795
+      ]
+     },
+     {
+      "floor_x": 1.0,
+      "floor": 50.0,
+      "cells_kept": 4026,
+      "cells_dropped_with_incidents": 142,
+      "incident_share_kept": 0.985,
+      "x1_coef": 0.613,
+      "x1_ci": [
+       0.471,
+       0.755
+      ]
+     },
+     {
+      "floor_x": 2.0,
+      "floor": 100.0,
+      "cells_kept": 3452,
+      "cells_dropped_with_incidents": 481,
+      "incident_share_kept": 0.937,
+      "x1_coef": 0.552,
+      "x1_ci": [
+       0.408,
+       0.697
+      ]
+     },
+     {
+      "floor_x": 4.0,
+      "floor": 200.0,
+      "cells_kept": 1992,
+      "cells_dropped_with_incidents": 1635,
+      "incident_share_kept": 0.6982,
+      "x1_coef": 0.516,
+      "x1_ci": [
+       0.36,
+       0.672
+      ]
+     }
+    ]
+   },
+   "2": {
+    "window": [
+     "2022-01-01",
+     "2024-12-31"
+    ],
+    "incidents": 6229,
+    "incidents_off_table": 3,
+    "area_only_cells_with_incidents": 1849,
+    "floors": {
+     "c_licenses": 10.0,
+     "c_bldg_area": 39037.37,
+     "c_jobs": 115.92
+    },
+    "cands": {
+     "c_licenses": {
+      "x1": {
+       "n_cells": 1082,
+       "incidents": 4385,
+       "coef": 0.897,
+       "ci": [
+        0.753,
+        1.04
+       ],
+       "alpha": 0.374,
+       "pass": true
+      },
+      "x3": {
+       "coverage": 0.9697,
+       "coverage_in_table": 0.9703,
+       "cells_with_incidents": 1850,
+       "cells_off_table": 1,
+       "worst_ca": 0.4286,
+       "cas_below_90": [
+        33,
+        37,
+        46,
+        53,
+        54,
+        55,
+        71,
+        73
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 3978,
+       "suppressed": 2896,
+       "suppressed_share": 0.728,
+       "incident_share_suppressed": 0.2854,
+       "by_reason": {
+        "below_floor": 2896
+       },
+       "band_changed_cells": 0,
+       "band_changed_share_of_banded": 0.0,
+       "fallback_share_ge_25": 0,
+       "fallback_share_mean_incident_weighted": 0.0
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 1110,
+        "scored_incidents": 1474,
+        "gain": 0.034
+       },
+       "fold2_with_peer": {
+        "n_cells": 1082,
+        "scored_incidents": 1815,
+        "gain": 0.0481
+       },
+       "pass": true,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 1110,
+        "scored_incidents": 1474,
+        "gain": 0.0581
+       },
+       "fold2": {
+        "n_cells": 1082,
+        "scored_incidents": 1815,
+        "gain": 0.0583
+       }
+      },
+      "passes": false
+     },
+     "c_bldg_area": {
+      "x1": {
+       "n_cells": 1388,
+       "incidents": 3807,
+       "coef": 0.219,
+       "ci": [
+        0.124,
+        0.314
+       ],
+       "alpha": 1.184,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.9384,
+       "coverage_in_table": 0.9389,
+       "cells_with_incidents": 1850,
+       "cells_off_table": 1,
+       "worst_ca": 0.4286,
+       "cas_below_90": [
+        1,
+        28,
+        33,
+        38,
+        39,
+        41,
+        42,
+        46,
+        51,
+        53,
+        54,
+        55,
+        62,
+        68,
+        71,
+        72,
+        74,
+        76
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 3424,
+       "suppressed": 2036,
+       "suppressed_share": 0.5946,
+       "incident_share_suppressed": 0.3609,
+       "by_reason": {
+        "below_floor": 2036
+       },
+       "band_changed_cells": 0,
+       "band_changed_share_of_banded": 0.0,
+       "fallback_share_ge_25": 0,
+       "fallback_share_mean_incident_weighted": 0.0
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 1388,
+        "scored_incidents": 1281,
+        "gain": 0.0056
+       },
+       "fold2_with_peer": {
+        "n_cells": 1388,
+        "scored_incidents": 1545,
+        "gain": 0.0121
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 1388,
+        "scored_incidents": 1281,
+        "gain": 0.0037
+       },
+       "fold2": {
+        "n_cells": 1388,
+        "scored_incidents": 1545,
+        "gain": 0.013
+       }
+      },
+      "passes": false
+     },
+     "c_jobs": {
+      "x1": {
+       "n_cells": 1516,
+       "incidents": 3808,
+       "coef": 0.338,
+       "ci": [
+        0.188,
+        0.488
+       ],
+       "alpha": 1.405,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.9838,
+       "coverage_in_table": 0.9843,
+       "cells_with_incidents": 1850,
+       "cells_off_table": 1,
+       "worst_ca": 0.5714,
+       "cas_below_90": [
+        37,
+        42,
+        46,
+        53,
+        54
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 5113,
+       "suppressed": 4076,
+       "suppressed_share": 0.7972,
+       "incident_share_suppressed": 0.543,
+       "by_reason": {
+        "band_depends_on_allocation": 454,
+        "below_floor": 3597,
+        "fallback_share": 2138
+       },
+       "band_changed_cells": 118,
+       "band_changed_share_of_banded": 0.0778,
+       "fallback_share_ge_25": 2138,
+       "fallback_share_mean_incident_weighted": 0.1165
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 1492,
+        "scored_incidents": 1275,
+        "gain": 0.0022
+       },
+       "fold2_with_peer": {
+        "n_cells": 1516,
+        "scored_incidents": 1571,
+        "gain": 0.0193
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 1492,
+        "scored_incidents": 1275,
+        "gain": -0.0078
+       },
+       "fold2": {
+        "n_cells": 1516,
+        "scored_incidents": 1571,
+        "gain": 0.0198
+       }
+      },
+      "passes": false
+     }
+    }
+   },
+   "3": {
+    "window": [
+     "2022-01-01",
+     "2024-12-31"
+    ],
+    "incidents": 60586,
+    "incidents_off_table": 18,
+    "area_only_cells_with_incidents": 4546,
+    "floors": {
+     "v_acs": 56.14,
+     "v_commuter": 103.56,
+     "v_parking": 12.58
+    },
+    "cands": {
+     "v_acs": {
+      "x1": {
+       "n_cells": 4040,
+       "incidents": 55905,
+       "coef": -0.146,
+       "ci": [
+        -0.292,
+        -0.001
+       ],
+       "alpha": 0.598,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.955,
+       "coverage_in_table": 0.9567,
+       "cells_with_incidents": 4554,
+       "cells_off_table": 8,
+       "worst_ca": 0.5476,
+       "cas_below_90": [
+        3,
+        31,
+        32,
+        33,
+        40,
+        41,
+        51,
+        55,
+        56,
+        72,
+        76
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 4941,
+       "suppressed": 2598,
+       "suppressed_share": 0.5258,
+       "incident_share_suppressed": 0.4054,
+       "by_reason": {
+        "below_floor": 901,
+        "fallback_share": 508,
+        "band_depends_on_allocation": 2194
+       },
+       "band_changed_cells": 1497,
+       "band_changed_share_of_banded": 0.3705,
+       "fallback_share_ge_25": 508,
+       "fallback_share_mean_incident_weighted": 0.0362
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 4040,
+        "scored_incidents": 21493,
+        "gain": -0.0009
+       },
+       "fold2_with_peer": {
+        "n_cells": 4040,
+        "scored_incidents": 16866,
+        "gain": -0.0141
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 4040,
+        "scored_incidents": 21493,
+        "gain": -0.0041
+       },
+       "fold2": {
+        "n_cells": 4040,
+        "scored_incidents": 16866,
+        "gain": 0.0142
+       }
+      },
+      "passes": false
+     },
+     "v_commuter": {
+      "x1": {
+       "n_cells": 4063,
+       "incidents": 55588,
+       "coef": 0.051,
+       "ci": [
+        -0.085,
+        0.186
+       ],
+       "alpha": 0.663,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.9899,
+       "coverage_in_table": 0.9916,
+       "cells_with_incidents": 4554,
+       "cells_off_table": 8,
+       "worst_ca": 0.8649,
+       "cas_below_90": [
+        3,
+        32,
+        55
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 5571,
+       "suppressed": 3082,
+       "suppressed_share": 0.5532,
+       "incident_share_suppressed": 0.3999,
+       "by_reason": {
+        "below_floor": 1508,
+        "band_depends_on_allocation": 1981,
+        "fallback_share": 595
+       },
+       "band_changed_cells": 1203,
+       "band_changed_share_of_banded": 0.2961,
+       "fallback_share_ge_25": 595,
+       "fallback_share_mean_incident_weighted": 0.0531
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 4073,
+        "scored_incidents": 21395,
+        "gain": -0.0004
+       },
+       "fold2_with_peer": {
+        "n_cells": 4063,
+        "scored_incidents": 16768,
+        "gain": -0.0004
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 4073,
+        "scored_incidents": 21395,
+        "gain": -0.0308
+       },
+       "fold2": {
+        "n_cells": 4063,
+        "scored_incidents": 16768,
+        "gain": 0.0225
+       }
+      },
+      "passes": false
+     },
+     "v_parking": {
+      "x1": {
+       "n_cells": 2343,
+       "incidents": 30091,
+       "coef": -0.042,
+       "ci": [
+        -0.112,
+        0.029
+       ],
+       "alpha": 0.704,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.547,
+       "coverage_in_table": 0.548,
+       "cells_with_incidents": 4554,
+       "cells_off_table": 8,
+       "worst_ca": 0.0952,
+       "cas_below_90": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 2772,
+       "suppressed": 429,
+       "suppressed_share": 0.1548,
+       "incident_share_suppressed": 0.097,
+       "by_reason": {
+        "below_floor": 429
+       },
+       "band_changed_cells": 0,
+       "band_changed_share_of_banded": 0.0,
+       "fallback_share_ge_25": 0,
+       "fallback_share_mean_incident_weighted": 0.0
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 2343,
+        "scored_incidents": 11434,
+        "gain": 0.0006
+       },
+       "fold2_with_peer": {
+        "n_cells": 2343,
+        "scored_incidents": 9166,
+        "gain": -0.0019
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 2343,
+        "scored_incidents": 11434,
+        "gain": 0.0119
+       },
+       "fold2": {
+        "n_cells": 2343,
+        "scored_incidents": 9166,
+        "gain": -0.0028
+       }
+      },
+      "passes": false
+     }
+    },
+    "floor_sensitivity": [
+     {
+      "floor_x": 0.0,
+      "floor": 0.0,
+      "cells_kept": 4941,
+      "cells_dropped_with_incidents": 197,
+      "incident_share_kept": 0.981,
+      "x1_coef": 0.052,
+      "x1_ci": [
+       -0.026,
+       0.13
+      ]
+     },
+     {
+      "floor_x": 0.5,
+      "floor": 28.07,
+      "cells_kept": 4296,
+      "cells_dropped_with_incidents": 522,
+      "incident_share_kept": 0.945,
+      "x1_coef": -0.097,
+      "x1_ci": [
+       -0.23,
+       0.036
+      ]
+     },
+     {
+      "floor_x": 1.0,
+      "floor": 56.14,
+      "cells_kept": 4040,
+      "cells_dropped_with_incidents": 697,
+      "incident_share_kept": 0.923,
+      "x1_coef": -0.146,
+      "x1_ci": [
+       -0.292,
+       -0.001
+      ]
+     },
+     {
+      "floor_x": 2.0,
+      "floor": 112.27,
+      "cells_kept": 3547,
+      "cells_dropped_with_incidents": 1130,
+      "incident_share_kept": 0.8457,
+      "x1_coef": -0.157,
+      "x1_ci": [
+       -0.329,
+       0.014
+      ]
+     },
+     {
+      "floor_x": 4.0,
+      "floor": 224.54,
+      "cells_kept": 2374,
+      "cells_dropped_with_incidents": 2235,
+      "incident_share_kept": 0.5999,
+      "x1_coef": 0.088,
+      "x1_ci": [
+       -0.117,
+       0.294
+      ]
+     }
+    ]
+   },
+   "4": {
+    "window": [
+     "2024-08-01",
+     "2024-12-31"
+    ],
+    "incidents": 3021,
+    "incidents_off_table": 2,
+    "area_only_cells_with_incidents": 1760,
+    "floors": {
+     "v_acs": 56.14,
+     "v_commuter": 103.56,
+     "v_parking": 12.58
+    },
+    "cands": {
+     "v_acs": {
+      "x1": {
+       "n_cells": 4040,
+       "incidents": 2720,
+       "coef": 0.025,
+       "ci": [
+        -0.136,
+        0.187
+       ],
+       "alpha": 0.99,
+       "pass": null,
+       "note_window": "5 months only: exploratory, not a gate (Item 181)"
+      },
+      "x3": {
+       "coverage": 0.9711,
+       "coverage_in_table": 0.9722,
+       "cells_with_incidents": 1762,
+       "cells_off_table": 2,
+       "worst_ca": 0.75,
+       "cas_below_90": [
+        3,
+        7,
+        34,
+        35,
+        40,
+        41,
+        50,
+        51,
+        54,
+        55,
+        64,
+        76
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 4941,
+       "suppressed": 1374,
+       "suppressed_share": 0.2781,
+       "incident_share_suppressed": 0.2206,
+       "by_reason": {
+        "below_floor": 901,
+        "fallback_share": 508,
+        "band_depends_on_allocation": 955
+       },
+       "band_changed_cells": 258,
+       "band_changed_share_of_banded": 0.0639,
+       "fallback_share_ge_25": 508,
+       "fallback_share_mean_incident_weighted": 0.0383
+      },
+      "x2": {
+       "note": "not testable on validation data: category 4 has 5 months (needs 36)",
+       "pass": null
+      },
+      "passes": null
+     },
+     "v_commuter": {
+      "x1": {
+       "n_cells": 4063,
+       "incidents": 2762,
+       "coef": 0.213,
+       "ci": [
+        0.112,
+        0.315
+       ],
+       "alpha": 1.045,
+       "pass": null,
+       "note_window": "5 months only: exploratory, not a gate (Item 181)"
+      },
+      "x3": {
+       "coverage": 0.9955,
+       "coverage_in_table": 0.9966,
+       "cells_with_incidents": 1762,
+       "cells_off_table": 2,
+       "worst_ca": 0.8571,
+       "cas_below_90": [
+        3,
+        55
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 5571,
+       "suppressed": 2137,
+       "suppressed_share": 0.3836,
+       "incident_share_suppressed": 0.2398,
+       "by_reason": {
+        "below_floor": 1508,
+        "band_depends_on_allocation": 1003,
+        "fallback_share": 595
+       },
+       "band_changed_cells": 225,
+       "band_changed_share_of_banded": 0.0554,
+       "fallback_share_ge_25": 595,
+       "fallback_share_mean_incident_weighted": 0.0646
+      },
+      "x2": {
+       "note": "not testable on validation data: category 4 has 5 months (needs 36)",
+       "pass": null
+      },
+      "passes": null
+     },
+     "v_parking": {
+      "x1": {
+       "n_cells": 2343,
+       "incidents": 1545,
+       "coef": -0.028,
+       "ci": [
+        -0.147,
+        0.09
+       ],
+       "alpha": 1.318,
+       "pass": null,
+       "note_window": "5 months only: exploratory, not a gate (Item 181)"
+      },
+      "x3": {
+       "coverage": 0.576,
+       "coverage_in_table": 0.5767,
+       "cells_with_incidents": 1762,
+       "cells_off_table": 2,
+       "worst_ca": 0.0,
+       "cas_below_90": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        58,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 2772,
+       "suppressed": 429,
+       "suppressed_share": 0.1548,
+       "incident_share_suppressed": 0.1027,
+       "by_reason": {
+        "below_floor": 429
+       },
+       "band_changed_cells": 0,
+       "band_changed_share_of_banded": 0.0,
+       "fallback_share_ge_25": 0,
+       "fallback_share_mean_incident_weighted": 0.0
+      },
+      "x2": {
+       "note": "not testable on validation data: category 4 has 5 months (needs 36)",
+       "pass": null
+      },
+      "passes": null
+     }
+    }
+   },
+   "5": {
+    "window": [
+     "2022-01-01",
+     "2024-12-31"
+    ],
+    "incidents": 25178,
+    "incidents_off_table": 10,
+    "area_only_cells_with_incidents": 3602,
+    "floors": {
+     "p_resjobs": 120.17,
+     "p_transit": 170.31,
+     "pop_res": 121.46
+    },
+    "cands": {
+     "p_resjobs": {
+      "x1": {
+       "n_cells": 4636,
+       "incidents": 24623,
+       "coef": 0.568,
+       "ci": [
+        0.385,
+        0.751
+       ],
+       "alpha": 1.26,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.9939,
+       "coverage_in_table": 0.9953,
+       "cells_with_incidents": 3607,
+       "cells_off_table": 5,
+       "worst_ca": 0.8333,
+       "cas_below_90": [
+        55
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 5550,
+       "suppressed": 1460,
+       "suppressed_share": 0.2631,
+       "incident_share_suppressed": 0.1161,
+       "by_reason": {
+        "below_floor": 914,
+        "band_depends_on_allocation": 477,
+        "fallback_share": 602
+       },
+       "band_changed_cells": 281,
+       "band_changed_share_of_banded": 0.0606,
+       "fallback_share_ge_25": 602,
+       "fallback_share_mean_incident_weighted": 0.0433
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 4640,
+        "scored_incidents": 9522,
+        "gain": -0.0054
+       },
+       "fold2_with_peer": {
+        "n_cells": 4636,
+        "scored_incidents": 7975,
+        "gain": -0.004
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 4640,
+        "scored_incidents": 9522,
+        "gain": -0.0042
+       },
+       "fold2": {
+        "n_cells": 4636,
+        "scored_incidents": 7975,
+        "gain": -0.0139
+       }
+      },
+      "passes": false
+     },
+     "p_transit": {
+      "x1": {
+       "n_cells": 4331,
+       "incidents": 24445,
+       "coef": 0.539,
+       "ci": [
+        0.432,
+        0.646
+       ],
+       "alpha": 1.142,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.9939,
+       "coverage_in_table": 0.9953,
+       "cells_with_incidents": 3607,
+       "cells_off_table": 5,
+       "worst_ca": 0.8333,
+       "cas_below_90": [
+        55
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 5551,
+       "suppressed": 1792,
+       "suppressed_share": 0.3228,
+       "incident_share_suppressed": 0.1275,
+       "by_reason": {
+        "below_floor": 1220,
+        "band_depends_on_allocation": 645,
+        "fallback_share": 596
+       },
+       "band_changed_cells": 342,
+       "band_changed_share_of_banded": 0.079,
+       "fallback_share_ge_25": 596,
+       "fallback_share_mean_incident_weighted": 0.0406
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 4468,
+        "scored_incidents": 9438,
+        "gain": -0.0251
+       },
+       "fold2_with_peer": {
+        "n_cells": 4331,
+        "scored_incidents": 7907,
+        "gain": 0.0026
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 4468,
+        "scored_incidents": 9438,
+        "gain": -0.0277
+       },
+       "fold2": {
+        "n_cells": 4331,
+        "scored_incidents": 7907,
+        "gain": 0.0
+       }
+      },
+      "passes": false
+     },
+     "pop_res": {
+      "x1": {
+       "n_cells": 4087,
+       "incidents": 23496,
+       "coef": 0.508,
+       "ci": [
+        0.33,
+        0.685
+       ],
+       "alpha": 1.125,
+       "pass": false
+      },
+      "x3": {
+       "coverage": 0.9814,
+       "coverage_in_table": 0.9828,
+       "cells_with_incidents": 3607,
+       "cells_off_table": 5,
+       "worst_ca": 0.4615,
+       "cas_below_90": [
+        55,
+        76
+       ],
+       "pass": false
+      },
+      "suppression": {
+       "cells_with_denominator": 5035,
+       "suppressed": 1321,
+       "suppressed_share": 0.2624,
+       "incident_share_suppressed": 0.1325,
+       "by_reason": {
+        "below_floor": 948,
+        "fallback_share": 611,
+        "band_depends_on_allocation": 327
+       },
+       "band_changed_cells": 233,
+       "band_changed_share_of_banded": 0.057,
+       "fallback_share_ge_25": 611,
+       "fallback_share_mean_incident_weighted": 0.0442
+      },
+      "x2": {
+       "fold1_with_peer": {
+        "n_cells": 4087,
+        "scored_incidents": 9091,
+        "gain": -0.0058
+       },
+       "fold2_with_peer": {
+        "n_cells": 4087,
+        "scored_incidents": 7565,
+        "gain": -0.0037
+       },
+       "pass": false,
+       "pass_with_peer": false,
+       "fold1": {
+        "n_cells": 4087,
+        "scored_incidents": 9091,
+        "gain": 0.0005
+       },
+       "fold2": {
+        "n_cells": 4087,
+        "scored_incidents": 7565,
+        "gain": -0.0097
+       }
+      },
+      "passes": false
+     }
+    },
+    "floor_sensitivity": [
+     {
+      "floor_x": 0.0,
+      "floor": 0.0,
+      "cells_kept": 5550,
+      "cells_dropped_with_incidents": 17,
+      "incident_share_kept": 0.999,
+      "x1_coef": 0.551,
+      "x1_ci": [
+       0.458,
+       0.643
+      ]
+     },
+     {
+      "floor_x": 0.5,
+      "floor": 60.08,
+      "cells_kept": 4845,
+      "cells_dropped_with_incidents": 114,
+      "incident_share_kept": 0.9908,
+      "x1_coef": 0.578,
+      "x1_ci": [
+       0.428,
+       0.728
+      ]
+     },
+     {
+      "floor_x": 1.0,
+      "floor": 120.17,
+      "cells_kept": 4636,
+      "cells_dropped_with_incidents": 179,
+      "incident_share_kept": 0.9783,
+      "x1_coef": 0.568,
+      "x1_ci": [
+       0.385,
+       0.751
+      ]
+     },
+     {
+      "floor_x": 2.0,
+      "floor": 240.34,
+      "cells_kept": 4012,
+      "cells_dropped_with_incidents": 423,
+      "incident_share_kept": 0.9372,
+      "x1_coef": 0.451,
+      "x1_ci": [
+       0.319,
+       0.582
+      ]
+     },
+     {
+      "floor_x": 4.0,
+      "floor": 480.67,
+      "cells_kept": 2693,
+      "cells_dropped_with_incidents": 1262,
+      "incident_share_kept": 0.7775,
+      "x1_coef": 0.385,
+      "x1_ci": [
+       0.232,
+       0.539
+      ]
+     }
+    ]
+   }
+  }
+ }
+}
