@@ -43,3 +43,38 @@ With a ±6-month window nothing is flagged (category 5 has a CI below 0 but sits
 **Revisit if** CPD answers question CPD1 (Appendix A) with documented re-coding that touched residential burglary, or the archive's snapshots show reclassifications from 0610/0620 into 0760 after Aug 2024.
 
 **Evidence.** `python -m eval.crime_categories continuity` (live Socrata aggregates, no raw rows); summary in `eval/results/2026-12-11-crime-categories/continuity.json`. The window, the placebo set and the 10% floor are my choices (the PRD says "significant"), made before reading the primary results but after seeing that the first attempt's placebo set (windows spanning 2020-21) was unusable; both are reported above.
+
+## Item 182: block-footprint weights built; B1 passes, B2 fails everywhere (and fails for raw points too); Q1 picks res 8 or 7 for the typical reading (2026-12-11, step 0.4)
+
+**Decision.** `backend/crime_patterns/footprints.py` (pure, tested in `test_crime_footprints.py`) builds the block-footprint weights of PRD §4b and the grids (H3 res 7/8/9; equal-area squares at the four half-cell offsets (0,0), (½,0), (0,½), (½,½)). `eval/crime_footprints.py` pulls the live rows through the step-0.2 classifier (283,902 rows since 2019, kept in a git-ignored cache; only `eval/results/2026-12-11-crime-footprints/results.json` is committed) and runs the gates. Frozen thresholds unchanged. **No resolution passes B1 + B2 + Q1 for any category, so no resolution is chosen yet** (table below); I did not move a threshold or the definitions to get one.
+
+**Definitions I chose (the PRD leaves them open).**
+- *Footprint:* every point published for a block label, one entry per incident point, from all pulled rows of the five families (28,559 labels; 10,622 have under 5 points and use the incident's own point). Archive history adds points later; the footprint is in-sample (an incident's own point is in it).
+- *Window:* 36 matured months 2023-11-01 to 2026-10-31; category 4 from 2024-08-01; category 3 = completed only; hijackings and unassigned burglaries excluded as in Item 180.
+- *Provisional band:* three bands by terciles of the exposed cells' raw window counts. The **same cut-points** apply to every method, so a flip means the method moved the cell. Step 0.5 owns the final band definition.
+- *Exposed cell (no exposure tables yet):* a cell holding a Discovery-index parcel (882,328 lots, `land_use_class`) of a class that can host the category: 1 residential or multi-family; 2 commercial or industrial; 3/4 those four plus unclassed (exempt, parking, public) land; 5 any parcel. Streets without parcels aren't modelled. Step 0.3 or 0.5 re-checks with the real tables.
+- *B2 as measured:* base = H3 cell under method 2; variants = square grids at the four offsets with footprint weights, read at the H3 cell's centroid. **Gate = strict reading of "keep the same band across the grid variants": same band in the base and all four variants.** Worst single variant and mean shown beside it.
+- *Q1:* share of exposed cells whose expected count (method-2 count scaled to the window) is ≥ 3, for the 36-month typical window, and 91 and 28 days for recent change and the outlook.
+
+**Numbers (B1 raw vs footprint, B2 strict / worst variant, Q1 36 months).** Gates: B1 ≥ 90%, B2 ≥ 85%, Q1 ≥ 80%.
+
+| Category | Res | Exposed cells | B1 | B2 strict | B2 worst | Q1 36 mo | Q1 91 d |
+|---|---|---|---|---|---|---|---|
+| 1 Residential burglary | 9 / 8 / 7 | 4,491 / 778 / 138 | 91.7 / 97.0 / 100 | 40.7 / 46.8 / 50.0 | 70.1 / 76.3 / 76.1 | 36.0 / **82.3** / **93.5** | 0.1 / 10.4 / 65.9 |
+| 2 Commercial burglary | 9 / 8 / 7 | 3,490 / 788 / 149 | **89.9** / 95.7 / 98.0 | 46.4 / 40.2 / 47.6 | 72.5 / 69.4 / 73.2 | 20.7 / 59.6 / **80.5** | 0.0 / 1.9 / 41.6 |
+| 3 Vehicle stolen (completed) | 9 / 8 / 7 | 5,309 / 875 / 154 | 95.8 / 98.7 / 99.4 | 49.8 / 57.4 / 53.9 | 76.7 / 80.3 / 78.6 | 70.2 / **87.3** / **90.9** | 2.5 / 56.8 / 76.6 |
+| 4 Break-ins to vehicles | 9 / 8 / 7 | 5,309 / 875 / 154 | 93.3 / 98.1 / 98.7 | 44.5 / 56.0 / 54.5 | 73.7 / 80.3 / 78.6 | 50.8 / **83.8** / **90.3** | 1.1 / 36.9 / 70.8 |
+| 5 Robbery of a person | 9 / 8 / 7 | 5,344 / 876 / 154 | 93.6 / 98.6 / 99.4 | 49.9 / 54.4 / 55.8 | 75.8 / 79.2 / 78.6 | 34.8 / 69.9 / **84.4** | 0.6 / 20.7 / 56.5 |
+
+- **B1 passes** at every resolution except commercial burglary at res 9 (89.9%, one tenth of a point short). Footprint weights move at most 10% of cells' bands there, 1-5% at res 8.
+- **B2 fails at every resolution and category** (best strict 57.4%, best worst-variant 80.3%, best mean 81.7%), so by the PRD rule every H3 resolution is out for the typical reading.
+- **Q1 (36 months)** passes at res 8 for categories 1, 3, 4 and at res 7 for all five. **Q1 for 91 days passes nowhere** (best: category 3 at res 7, 76.6%); for 28 days nowhere. Recent change and the outlook can't be offered at any H3 resolution on counts alone; they'd need tracts or community areas (not tested here: the prompt scoped this step to H3).
+- **Control that matters:** the same B2 test on **raw points** (raw H3 band vs raw squares) gives the same numbers (mean 69.5-81.3% against footprint 70.7-81.7%; strict 39.6-56.6%). So the B2 failure is **not** caused by the footprint weights, and they neither help nor hurt it. It comes from comparing two different tilings (a hexagon and a square at its centroid cover different ground; counts of 0-3 sit on the tercile cut-points). Whether it is the provisional bands or the geometry change, I can't separate with this design.
+
+**Resolution table (per category, the finest passing B1, B2 and Q1):** none. For reference, the finest passing B1 and Q1 alone: 1 → res 8; 2 → res 7; 3 → res 8; 4 → res 8; 5 → res 7.
+
+**Alternatives.** (a) Read B2 as the mean (or worst) variant agreement rather than strict: also fails (best 81.7% mean, below 85%); not used. (b) Loosen to five bands or change cut-points until B2 passes: that is step 0.5's band definition and the PRD says thresholds are frozen; not done here. (c) Compare squares with squares (offset against offset, same tiling) so geometry change drops out: a cleaner test of footprint sensitivity, but not the PRD's wording (base H3 vs the grid variants); recommended as the first re-run, see below. (d) A "no resolution passes" outcome stands as a finding: the PRD's fallback is the next coarser level (tracts, community areas), which step 0.5/0.6 can test.
+
+**Revisit if** step 0.5 fixes the band definition (rerun `python -m eval.crime_footprints run --index <discovery_index.db>` with `BAND_QUANTILES` / `band_of` replaced; the `B2_control_raw` block shows what footprints add), step 0.3's exposure tables change the exposed-cell sets, the archive adds published points per block (footprints grow, thin blocks shrink from 37% of labels), or Q2 (Item 180) changes the residential/commercial table: categories 1 and 2 would need rerunning (about 3 minutes, no new pulls needed beyond `pull`).
+
+**Limits stated.** Bands are provisional; exposure is a land-use proxy; the footprint points come from the five families' incidents only, not every crime on the block; the in-sample footprint can only reduce disagreement, not add it; no row-level data is committed.
