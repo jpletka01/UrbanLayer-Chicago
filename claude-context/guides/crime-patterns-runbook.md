@@ -1,0 +1,57 @@
+# Crime patterns: runbook (master)
+
+How the crime patterns work is run, step by step, and where to pick it up. **Start here** when resuming it, whether you're the coordinator or a step session.
+
+| Read | For |
+|---|---|
+| `plans/2026-12-11_crime-patterns-prd.md` | The specification (PRD v2.2): what we build, the gates, C3 decisions, C5 work items, C6 approval checklist |
+| `decisions/2026-12_crime-patterns.md` | What each step decided and measured (created by the first step that records a decision) |
+| This file | Where we are, who runs what, and the close-out checklist |
+| The prompt file named in the status table | The prompt that starts a step in a fresh session |
+
+## How the work is organized (Jack, 2026-12-11)
+
+- **One fresh session per step,** started from its prompt file, so no session carries another's context. A step session does only its own step, in its own worktree, and ends with a PR.
+- **One coordinator session at the head.** It reads this file and the step sessions' reports, starts the next step session(s) when their dependencies are done, relays decisions to Jack, and keeps the table below current. **It does no step work itself** and keeps its own context small. When its conversation gets long, it hands off to a fresh coordinator started from this file.
+- **This file on `main` is the source of truth.** Each step's PR updates that step's row (and writes the prompt for any step it unlocks). The coordinator doesn't open PRs of its own, except to record something only Jack did (e.g. "questions sent"), and it batches those.
+- **Phase 0 gate:** no code until every box in PRD C6 is ticked. Step sessions may plan before that, but not build.
+
+## Status
+
+S = the archiver's first successful pull on the archive host. The calendar rows are S-relative.
+
+| Step | Scope (PRD C5 work items) | Needs first | Can run alongside | Prompt | Status |
+|---|---|---|---|---|---|
+| — | C6 approval checklist | Jack | — | — | **Open:** 3 of 9 ticked (thresholds, host, backup) |
+| — | C5.3 questions out (L1–L5 to counsel; Appendix A to City/CPD) | Jack sends | everything | PRD C4, Appendix A | **Open** |
+| 0.1 | Archiver + deletion runbook (C5.1–C5.2) | C6; Jack's Hetzner project and server, B2 bucket and scoped key, restic key | 0.2 | `plans/2026-12-11_crime-patterns-phase0-prompt.md` | **Prompt ready**, waiting on C6 |
+| 0.2 | Category tables, location rule hand check, Aug 2024 continuity (C5.4; gates Q2, Q3) | C6 | 0.1 | `plans/2026-12-11_crime-patterns-step-0.2-prompt.md` | **Prompt ready**, waiting on C6 |
+| 0.3 | Exposure tables, dasymetric allocation, suppression rule, X1–X4 (C5.5) | 0.2 | 0.4 | written at 0.2's close-out | — |
+| 0.4 | Block footprints, boundary gates B1–B2, sufficiency Q1 (C5.6–C5.7) | 0.2 | 0.3 | written at 0.2's close-out | — |
+| 0.5 | Descriptive D1–D3, persistence S1–S2, anomaly A1–A2 (C5.8–C5.9) | 0.3, 0.4 | — | written at 0.3/0.4 close-out (the later one) | — |
+| 0.6 | Forecast harness, sealed test, K, perturbation, stability (C5.10) | 0.5 (uses its flag definition) | — | written at 0.5's close-out | — |
+| 0.7 | Fairness audit F1–F4 + **Report 1** + decision Item (C5.11–C5.12) | 0.6 | — | written at 0.6's close-out | — |
+| 0.8 | Revision buffer measured, replaces the 45-day assumption | 0.1 running ≥ ~90 days | anything | coordinator writes it at S + 90 | — |
+| 0.9 | A3 shadow result + note (C5.13) | 0.1 running; S + 174 at the earliest | anything | coordinator writes it at S + 174 | — |
+| 0.10 | Outlook interim read, 13 origins (C5.14) | S + 210 | anything | coordinator writes it at S + 210 | — |
+| 0.11 | **Report 2**, outlook decision at 26 origins (C5.14) | S + 301 | — | coordinator writes it at S + 301 | — |
+
+**After Report 1:** any launch is a separate approval by Jack, after legal clearance (PRD C4, C7).
+
+## Working rules (from the PRD)
+- Branch from current `main` in a worktree; `main` is protected (`test` + `lint`). **Merge when green and done** (Jack, 2026-11-29). A launch of any reading is never "done" without Jack's separate approval.
+- $0 model spend: no Anthropic API calls in builds, tests or analysis.
+- Server and host commands go through Jack, as exact commands. Never touch production (`docker-compose.prod.yml`, the prod host).
+- No secrets and no raw crime data in git (public repo). Results go in decision Items and `eval/results/`.
+- Tests are hermetic (mock Socrata; the conftest network guard stays).
+- The PRD's facts measured on 2026-12-11 aren't re-measured unless a step depends on a change.
+- The gate thresholds in PRD C5 are frozen (C3 decision 11). Changing one needs Jack and a new decision Item.
+
+## Step close-out checklist
+Run this when a step is finished, before stopping:
+1. **Decisions:** add the step's Item(s) to `decisions/2026-12_crime-patterns.md` (decision, alternatives, evidence, numbers, revisit-if) and its line in `decisions/README.md`.
+2. **Status:** update this step's row in the table above (Done, date, PR, the gate results in one line).
+3. **Next prompts:** write the prompt file for each step this one unlocks (`plans/2026-12-11_crime-patterns-step-<n>-prompt.md`): goal, what to read, scope, acceptance (the PRD gates it decides), open questions for Jack, the rules above, and this checklist.
+4. **Manifest:** the `claude-context/README.md` line if a doc was added.
+5. **PR:** one PR with the step's work and these docs; merge when green and done.
+6. **Report:** end with a short report for the coordinator: what passed or failed, the PR, what's unlocked, and anything Jack must decide. Then stop. Don't start the next step here.
