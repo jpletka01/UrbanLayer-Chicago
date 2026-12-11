@@ -789,13 +789,13 @@ Phase 0 is approved when every box is ticked:
 
 - [ ] PRD v2.2 read and **approved as written**, as an evidence-only Phase 0
 - [x] **C5 gate thresholds approved as one set** (Jack, 2026-12-11)
-- [ ] C3 recorded decisions confirmed as stated
+- [x] C3 recorded decisions confirmed as stated (Jack, 2026-12-11)
 - [x] **Archive host named:** Hetzner Cloud smallest current plan, own project separate from production (Jack, 2026-12-11). Server access and any `sudo` steps go through Jack
 - [x] **Off-site backup provider named:** Backblaze B2 with restic client-side encryption, Jack holding the key, versioning on, **object lock off** until L5 (Jack, 2026-12-11)
 - [ ] **Counsel named** and L1–L5 sent
 - [ ] Appendix A questions reviewed and sent by Jack (I can't send them)
-- [ ] Jack accepts the timeline: the outlook can't launch before S + 301 days, nor the "unusual" label before S + 174 days
-- [ ] Jack acknowledges that **any launch is a separate approval**, after Report 1 and legal clearance
+- [x] Jack accepts the timeline: the outlook can't launch before S + 301 days, nor the "unusual" label before S + 174 days (Jack, 2026-12-11)
+- [x] Jack acknowledges that **any launch is a separate approval**, after Report 1 and legal clearance (Jack, 2026-12-11)
 
 ### C7. What can start when
 

@@ -22,7 +22,7 @@ S = the archiver's first successful pull on the archive host. The calendar rows 
 
 | Step | Scope (PRD C5 work items) | Needs first | Can run alongside | Prompt | Status |
 |---|---|---|---|---|---|
-| — | C6 approval checklist | Jack | — | — | **Open:** 3 of 9 ticked (thresholds, host, backup) |
+| — | C6 approval checklist | Jack | — | — | **Open:** 6 of 9 ticked. Left: PRD approved as written; counsel named and L1–L5 sent; Appendix A sent |
 | — | C5.3 questions out (L1–L5 to counsel; Appendix A to City/CPD) | Jack sends | everything | PRD C4, Appendix A | **Open** |
 | 0.1 | Archiver + deletion runbook (C5.1–C5.2) | C6; Jack's Hetzner project and server, B2 bucket and scoped key, restic key | 0.2 | `plans/2026-12-11_crime-patterns-phase0-prompt.md` | **Prompt ready**, waiting on C6 |
 | 0.2 | Category tables, location rule hand check, Aug 2024 continuity (C5.4; gates Q2, Q3) | C6 | 0.1 | `plans/2026-12-11_crime-patterns-step-0.2-prompt.md` | **Prompt ready**, waiting on C6 |
