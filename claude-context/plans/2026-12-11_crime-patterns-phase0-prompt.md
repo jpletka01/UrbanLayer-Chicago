@@ -4,7 +4,7 @@ Paste this into a fresh session and start it in **plan mode**.
 
 ---
 
-You're planning **Phase 0 of the area crime patterns feature** for UrbanLayer. The specification is final: `claude-context/plans/2026-12-11_crime-patterns-prd.md` (PRD v2.2). Read it first, especially §3, §3a, §4–§4b, §6–§6c and Part C (C3–C7). Don't re-research or re-open its decisions; the PRD records what was decided and why. The superseded v1 brief beside it is history only.
+You're planning **Phase 0 of the area crime patterns feature** for UrbanLayer. The specification is final: `claude-context/plans/2026-12-11_crime-patterns-prd.md` (PRD v2.2). Read `claude-context/guides/crime-patterns-runbook.md` (this is step 0.1 there) and then the PRD, especially §3, §3a, §4–§4b, §6–§6c and Part C (C3–C7). Don't re-research or re-open its decisions; the PRD records what was decided and why. The superseded v1 brief beside it is history only.
 
 **Before writing any code, check the approval state.** Phase 0 is approved only when every box in PRD C6 is ticked. As of 2026-12-11 three are ticked (thresholds, archive host, backup provider). Jack still needs to:
 - approve the PRD as written;
@@ -45,3 +45,4 @@ The plan should cover:
 - `main` is protected: branch → PR → `test` + `lint` → merge when green and done.
 - Don't touch production (`docker-compose.prod.yml`, the prod host).
 - Facts verified on 2026-12-11 (dataset lag ~8 days, Aug 2024 vehicle re-codes, bulk `updated_on` rewrites, 61 bytes/row gzipped) are in the PRD; don't re-measure them unless the plan depends on a change.
+- Close out with the runbook's step close-out checklist (decision Item, status row, report for the coordinator), then stop.
