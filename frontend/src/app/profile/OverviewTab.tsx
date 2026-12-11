@@ -46,7 +46,11 @@ export function OverviewTab({
     <div className="flex flex-col gap-7">
       <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
         <p className="text-nx-answer" data-testid="answer-sentence">{answerSentence(data, verdict, tp)}</p>
-        {identity === "approximate" && <Pill tone="yellow" icon={TriangleAlert}>{t("profile.approximate")}</Pill>}
+        {identity === "approximate" && (
+          <Pill tone="yellow" icon={TriangleAlert}>
+            {t(data.address_check_failed ? "profile.addressUnchecked" : "profile.approximate")}
+          </Pill>
+        )}
         {lotInUse && identity === "exact" && (
           // What stands on the lot today, in the Discovery card's words; how we know is behind the Info tool.
           <p className="flex w-full items-center gap-2 text-caption" data-testid="lot-in-use">

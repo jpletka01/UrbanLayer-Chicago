@@ -271,11 +271,15 @@ def _payload_to_chunk(
 
 
 class CodeSearchUnavailable(RuntimeError):
-    """Qdrant didn't answer. Raised only for a caller that asks (``raise_on_error=True``): the MCP connector must
-    tell "the code is unavailable" apart from "nothing matched" (PRD §5); chat keeps the old empty answer."""
+    """Qdrant didn't answer. Always raised (Item 175; before, only the MCP connector asked for it and chat got
+    ``[]``, which reads as "the code says nothing about this"). Every caller tells "couldn't search" apart from
+    "nothing matched": the connector says ``unavailable``, chat and the report list "Municipal Code search"
+    under what couldn't be checked."""
 
 
-async def semantic_search(query: str, *, top_k: int = 5, raise_on_error: bool = False) -> list[CodeChunk]:
+async def semantic_search(query: str, *, top_k: int = 5) -> list[CodeChunk]:
+    """The top ``top_k`` code chunks for ``query``; ``[]`` only when nothing matched. Raises
+    ``CodeSearchUnavailable`` when Qdrant doesn't answer (Item 175)."""
     settings = get_settings()
     collection = settings.qdrant_code_collection
 
@@ -300,9 +304,7 @@ async def semantic_search(query: str, *, top_k: int = 5, raise_on_error: bool = 
         hits = resp.json().get("result", [])
     except Exception as exc:
         log.warning("Qdrant query failed against %s: %s", collection, exc)
-        if raise_on_error:
-            raise CodeSearchUnavailable(type(exc).__name__) from exc
-        return []
+        raise CodeSearchUnavailable(type(exc).__name__) from exc
 
     kw_weight = settings.keyword_boost_weight
     scored_hits = []

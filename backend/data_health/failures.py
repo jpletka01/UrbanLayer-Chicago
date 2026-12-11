@@ -38,6 +38,10 @@ LABELS: dict[str, str] = {
     "address_permits": "address-specific permits",
     "address_violations": "address-specific violations",
     "nearby_construction": "nearby construction activity",
+    # The address couldn't be checked against the County's address records, so the parcel stayed approximate
+    # (Item 174). And the Municipal Code search didn't answer (Item 175): never "the code says nothing".
+    "address_check": "parcel address check",
+    "code_search": "Municipal Code search",
 }
 
 # A retrieval task's own name, where it differs from the key.
@@ -49,7 +53,8 @@ ALIASES: dict[str, str] = {"zoning_lookup": "zoning", "comparable_sales": "compa
 # Profile's module ids (``module-<name>``), so the frontend table must match (a pytest pins it).
 MODULES: dict[str, str] = {
     "zoning": "build", "regulatory": "build", "adjacent_zoning": "build", "block_face": "build",
-    "property": "economics", "incentives": "economics",
+    "property": "economics", "incentives": "economics", "address_check": "economics",
+    "code_search": "build",
     "comparables": "market", "nearby_construction": "market",
     "violations": "record", "address_311": "record", "address_permits": "record", "address_violations": "record",
     "flood": "record",  # the flood zone is shown on the Environment card, in "what to watch for"

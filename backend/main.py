@@ -79,6 +79,7 @@ from backend.retrieval.regulatory import regulatory_domain
 from backend.retrieval.regulatory.aro_housing import aro_housing_by_community_area
 from backend.retrieval.zoning import lookup_zoning
 from backend.retrieval.vector_search import (
+    CodeSearchUnavailable,
     expand_cross_references,
     get_full_section,
     semantic_search,
@@ -951,7 +952,13 @@ async def _retrieve(
 
     code_chunks = []
     if "vector_search" in plan.sources and plan.search_query:
-        chunks = await semantic_search(plan.search_query, top_k=5)
+        try:
+            chunks = await semantic_search(plan.search_query, top_k=5)
+        except CodeSearchUnavailable:
+            # Couldn't search, never "the code says nothing about this" (Item 175): the footer's couldn't-check
+            # line and the model both see it.
+            chunks = []
+            partial_failures.append(failures.label("code_search"))
         code_chunks = await expand_cross_references(chunks)
 
     ctx = assemble_context(
@@ -1709,6 +1716,9 @@ class ResolvedLocation(NamedTuple):
     # address_points | assessor_addresses | geocode_nearest. Optional so existing
     # five-field constructions stay valid.
     method: str | None = None
+    # The address sources that FAILED on the way here ("address_points", "assessor_addresses"; Item 174). A
+    # failed check is not a miss: an approximate result after one says "couldn't check the address".
+    unchecked: tuple[str, ...] = ()
 
 
 _MAX_ADDRESS_CHARS = 200
@@ -1796,9 +1806,14 @@ async def _resolve_location(
     #    PIN (not by the geocoded point's nearest centroid) is what eliminates the
     #    ~77% wrong-parcel rate while GIS is down. The returned lat/lon is the
     #    parcel's own point, improving every coordinate-driven downstream domain.
+    unchecked: list[str] = []
     if address and settings.address_point_resolution_enabled:
         from backend.retrieval.property.address_points import address_to_pin
-        hit = await _timing.timed("resolution.address_points", address_to_pin(address))
+        try:
+            hit = await _timing.timed("resolution.address_points", address_to_pin(address))
+        except Exception:  # noqa: BLE001 — logged by address_to_pin; recorded, never read as "no match" (Item 174)
+            hit = None
+            unchecked.append("address_points")
         if hit:
             return ResolvedLocation(
                 hit["lat"], hit["lon"], resolved_address, hit["pin14"], "authoritative", "address_points",
@@ -1813,7 +1828,11 @@ async def _resolve_location(
     if address and settings.assessor_address_resolution_enabled:
         from backend.retrieval.property.parcel_addresses import assessor_address_to_pin
         from backend.retrieval.socrata import socrata_get
-        assessor_pin = await _timing.timed("resolution.assessor_addresses", assessor_address_to_pin(address))
+        try:
+            assessor_pin = await _timing.timed("resolution.assessor_addresses", assessor_address_to_pin(address))
+        except Exception:  # noqa: BLE001 — logged by assessor_address_to_pin (Item 174)
+            assessor_pin = None
+            unchecked.append("assessor_addresses")
         if assessor_pin:
             rows = await socrata_get(
                 settings.dataset_ccao_parcels,
@@ -1835,7 +1854,7 @@ async def _resolve_location(
                 "R7 degraded resolution (approximate parcel) for address=%r", address
             )
             return ResolvedLocation(
-                coords[0], coords[1], resolved_address, None, "approximate", "geocode_nearest",
+                coords[0], coords[1], resolved_address, None, "approximate", "geocode_nearest", tuple(unchecked),
             )
 
     # 5. Nothing resolvable.
@@ -2155,10 +2174,11 @@ async def _scorecard_comparables(ctx, resolved_lat: float, resolved_lon: float):
     zone_class_for_comps = ctx.parcel_zoning.zone_class if ctx.parcel_zoning else None
     class_prefix = _comp_class_prefix(prop.bldg_class, zone_class_for_comps)
     try:
-        from backend.retrieval.property.sales import nearby_comparable_sales
+        from backend.retrieval.property.sales import nearby_comparable_sales, subject_is_whole_lot
         from backend.models import ComparableSale, ComparablesSummary
+        whole = subject_is_whole_lot(getattr(prop, "pin14", None), prop.bldg_class)
         comps_data = await _limited(
-            nearby_comparable_sales(resolved_lat, resolved_lon, class_prefix), "comparables.sales",
+            nearby_comparable_sales(resolved_lat, resolved_lon, class_prefix, whole_lots=whole), "comparables.sales",
         )
         if not comps_data.get("sales"):
             return None
@@ -2184,6 +2204,7 @@ async def _scorecard_comparables(ctx, resolved_lat: float, resolved_lon: float):
             comp_radius_mi=s.get("comp_radius_mi"),
             comp_window_years=s.get("comp_window_years"),
             comp_widened=bool(s.get("comp_widened")),
+            comp_units_excluded=bool(s.get("comp_units_excluded")),
             sales=[ComparableSale(**sale) for sale in comps_data["sales"]],
         )
     except Exception as exc:
@@ -2387,6 +2408,8 @@ async def _scorecard_first_payload(
         "address": rl.address,
         "resolved_pin": rl.pin,
         "resolved_confidence": rl.confidence,
+        # Approximate because an address source failed, not because none matched (Item 174).
+        "address_check_failed": rl.confidence == "approximate" and bool(rl.unchecked),
         "resolved_lat": rl.lat,
         "resolved_lon": rl.lon,
         "zoning": zoning,
@@ -2420,6 +2443,9 @@ class ProfileIdentity(NamedTuple):
     method: str | None
     unverified: bool
     unverified_reason: str | None
+    # The address couldn't be checked against the County's records (an address source or the round trip failed)
+    # and the identity stayed approximate because of it (Item 174). Default so older lookup tokens still load.
+    address_check_failed: bool = False
 
 
 async def _reconcile_identity(address: str | None, rl: ResolvedLocation, prop) -> ProfileIdentity:
@@ -2436,17 +2462,24 @@ async def _reconcile_identity(address: str | None, rl: ResolvedLocation, prop) -
     resolution_method = rl.method
     nearest_parcel_unverified = False
     unverified_reason: str | None = None
+    round_trip_failed = False
     if address and resolved_confidence == "approximate":
         candidate_pin = prop.pin14 if prop else None
         if candidate_pin:
             from backend.retrieval.property.address_points import parcel_address_matches
-            if await _timing.timed("identity.address_round_trip", parcel_address_matches(candidate_pin, address)):
+            try:
+                matches = await _timing.timed(
+                    "identity.address_round_trip", parcel_address_matches(candidate_pin, address),
+                )
+            except Exception:  # noqa: BLE001 — logged by parcel_address_matches; a failed check, not a mismatch
+                matches, round_trip_failed = False, True
+            if matches:
                 resolved_pin = candidate_pin
                 resolved_confidence = "authoritative"
                 resolution_method = "geocode_nearest_verified"
             else:
                 nearest_parcel_unverified = True
-                unverified_reason = "nearest_parcel_address_mismatch"
+                unverified_reason = "address_check_failed" if round_trip_failed else "nearest_parcel_address_mismatch"
     # INV-1 guard: one artifact, one parcel. An authoritative resolved PIN whose
     # property record came back for a DIFFERENT pin14 means the PIN-keyed lookup
     # missed (PIN absent from Parcel Universe) and the orchestrator's coordinate
@@ -2461,8 +2494,13 @@ async def _reconcile_identity(address: str | None, rl: ResolvedLocation, prop) -
             )
             nearest_parcel_unverified = True
             unverified_reason = "property_record_is_another_parcel"
+    # Approximate because a check couldn't run (Item 174): an address source failed during resolution, or the
+    # nearest parcel's round trip did. Once the identity is confirmed another way the failure changed nothing.
+    address_check_failed = resolved_confidence == "approximate" and bool(
+        round_trip_failed or getattr(rl, "unchecked", ())
+    )
     return ProfileIdentity(resolved_pin, resolved_confidence, resolution_method,
-                           nearest_parcel_unverified, unverified_reason)
+                           nearest_parcel_unverified, unverified_reason, address_check_failed)
 
 
 async def _scorecard_payload(
@@ -2530,6 +2568,14 @@ async def _finish_scorecard_payload(
         authoritative_pin=resolved_confidence == "authoritative",
     ))
     data["nearest_parcel_unverified"] = identity.unverified
+    # A failed address check is a failure, never an ordinary approximate match (Item 174): the flag for the
+    # Profile's pill, the label for "couldn't check" (Sources, chat footer, report).
+    data["address_check_failed"] = bool(getattr(identity, "address_check_failed", False))
+    if data["address_check_failed"]:
+        pf = data.setdefault("partial_failures", [])
+        if failures.label("address_check") not in pf:
+            pf.append(failures.label("address_check"))
+            data["failed_sources"] = failures.failed_detail(pf)
     data["resolved_lat"] = rl.lat
     data["resolved_lon"] = rl.lon
     # Deterministic Title-17 bulk standards for the parcel's zone (same table
@@ -2561,6 +2607,7 @@ async def _finish_scorecard_payload(
         unverified_reason=identity.unverified_reason,
         property_pin=_prop.pin14 if _prop else None,
         parcel_geometry=_prop.parcel_geometry if _prop else None,
+        address_check_failed=data["address_check_failed"],
     )
     with _timing.span("provenance"):
         data["provenance"] = build_provenance(

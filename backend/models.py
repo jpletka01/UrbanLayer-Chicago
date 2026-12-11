@@ -933,6 +933,8 @@ class ComparablesSummary(BaseModel):
     comp_radius_mi: float | None = None
     comp_window_years: int | None = None
     comp_widened: bool = False
+    # True when the subject is a whole lot and condominium unit PINs were left out of the comps (Item 173).
+    comp_units_excluded: bool = False
     sales: list[ComparableSale] = Field(default_factory=list)
 
 

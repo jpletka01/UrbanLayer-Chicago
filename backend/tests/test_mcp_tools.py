@@ -361,7 +361,7 @@ class TestCode:
         assert first["truncated"] is True and first["cross_references"] == ["17-3-0503"]
         assert env["code_current_through"]["date"]
         assert all(s["section"] and s["url"].startswith("https://codelibrary.amlegal.com/") for s in env["sources"])
-        assert vector_search.semantic_search.await_args.kwargs["raise_on_error"] is True
+        assert "raise_on_error" not in vector_search.semantic_search.await_args.kwargs  # it always raises (Item 175)
 
     def test_qdrant_down_is_unavailable_not_empty(self, client, qdrant_down):
         t = tokens(client)
@@ -382,10 +382,12 @@ class TestCode:
         env = _structured(call_tool(client, t["access_token"], "search_code", {"query": "dragons"}))
         assert env["status"] == "not_found"
 
-    def test_chat_search_still_answers_empty_on_error(self, qdrant_down):
+    def test_the_search_raises_by_default_on_error(self, qdrant_down):
+        """Item 175: the default used to be [] (read as "nothing matched"); every caller now gets the failure."""
         from backend.retrieval import vector_search
 
-        assert asyncio.run(vector_search.semantic_search("x")) == []
+        with pytest.raises(vector_search.CodeSearchUnavailable):
+            asyncio.run(vector_search.semantic_search("x"))
 
     def test_section_in_parts_with_amended_since(self, client, monkeypatch):
         from backend.legislation import currency
@@ -1096,7 +1098,14 @@ class TestPhase2DataFixes:
         facts = {f["id"]: f for f in deep.envelope_for(kept, ["money"]).dump()["facts"]}
         ns = facts["deep.nearby_sales"]
         assert ns["value"]["median_sale_price"] == 815_000 and ns["caveat"].startswith("Class 5xx sales within 0.55 mi")
-        assert "commercial condominium unit" in ns["caveat"]
+        assert "a condominium unit counts" in ns["caveat"]
+
+        # A whole-lot subject's comps leave unit PINs out, and the caveat says so (Item 173).
+        kept["money"]["comp_valuation"]["units_excluded"] = True
+        facts = {f["id"]: f for f in deep.envelope_for(kept, ["money"]).dump()["facts"]}
+        caveat = facts["deep.nearby_sales"]["caveat"]
+        assert "whole lots only (condominium units left out)" in caveat
+        assert "a condominium unit counts" not in caveat
 
     def test_neighborhood_facts_carry_their_margins(self):
         """The warning asks for the margin with a figure, so each survey figure carries it (Item 166)."""

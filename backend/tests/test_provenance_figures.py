@@ -214,7 +214,7 @@ def test_the_comp_search_records_its_tier(monkeypatch):
 
     calls = []
 
-    async def fake(lat, lon, cls, yrs, rad, limit, client):
+    async def fake(lat, lon, cls, yrs, rad, limit, client, **kw):
         calls.append((yrs, rad))
         return {"summary": {}, "sales": [{"pin": "1"}] if len(calls) == 2 else []}
 

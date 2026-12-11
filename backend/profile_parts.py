@@ -135,8 +135,8 @@ def _claims(rec: Record) -> dict:
     rl, idn = rec.rl, rec.identity
     return {
         "i": rec.id, "a": rec.address_in,
-        "rl": [rl.lat, rl.lon, rl.address, rl.pin, rl.confidence, rl.method],
-        "id": [idn.pin, idn.confidence, idn.method, idn.unverified, idn.unverified_reason],
+        "rl": [rl.lat, rl.lon, rl.address, rl.pin, rl.confidence, rl.method, list(rl.unchecked)],
+        "id": [idn.pin, idn.confidence, idn.method, idn.unverified, idn.unverified_reason, idn.address_check_failed],
         "ap": rec.ap_pins, "as": rec.assessor_pins, "c": rec.cand_applies,
         "v": rec.version,
         "exp": int(time.time()) + LOOKUP_TTL_S,
@@ -147,7 +147,10 @@ def _record_from_claims(claims: dict) -> Record:
     from backend.main import ProfileIdentity, ResolvedLocation
     from backend.retrieval.geo import community_area_by_point, community_area_name
 
-    rl = ResolvedLocation(*claims["rl"])
+    rl_claims = list(claims["rl"])
+    if len(rl_claims) > 6:  # the failed address sources (Item 174); older tokens carry six fields
+        rl_claims[6] = tuple(rl_claims[6] or ())
+    rl = ResolvedLocation(*rl_claims)
     ca = community_area_by_point(rl.lat, rl.lon)
     return Record(
         id=claims["i"], address_in=claims.get("a"), rl=rl, identity=ProfileIdentity(*claims["id"]),

@@ -106,6 +106,7 @@
       }
     },
     "approximate": "Approximate match",
+    "addressUnchecked": "Couldn't check the address",
     "another": "Look up another address",
     "opensInNewTab": "(opens in a new tab)",
     "search": {

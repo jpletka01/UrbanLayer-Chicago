@@ -9,6 +9,10 @@ Contract: return a PIN only on a *unique, confident* match. No match, an
 unparseable address, or a multi-match (≥2 distinct PINs for the same address
 components) all return None so the caller falls through to the degraded path —
 we never pick a parcel arbitrarily (truth-model §5 fallback rule, INV-3).
+Those are *checked* misses and are cached. A query that fails RAISES and caches
+nothing (Item 174): the resolver records the address check as failed, so the
+Profile can say it couldn't check the address instead of looking like an
+ordinary approximate match.
 """
 
 import logging
@@ -172,7 +176,8 @@ async def address_to_pin(
     """Resolve an address to its authoritative parcel via Address Points (78yw-iddh).
 
     Returns {"pin14", "lat", "lon", "address"} on a unique confident match,
-    else None (no match, unparseable, multi-match, or query error).
+    else None (no match, unparseable, multi-match): checked misses, cached a day.
+    A query error raises and caches nothing (Item 174).
     """
     parsed = parse_chicago_address(address)
     if not parsed:
@@ -192,8 +197,10 @@ async def address_to_pin(
     try:
         rows = await _query_address_points(parsed, client=client)
     except Exception as exc:
+        # Raise: None here read as "no Address Points match" and the Profile fell back to the geocoder as an
+        # ordinary approximate match (PRD §12 #5).
         log.warning("Address-point lookup failed for %r: %s", address, exc)
-        return None
+        raise
 
     if not rows:
         _cache.set(key, _NOT_FOUND)
@@ -311,8 +318,9 @@ async def parcel_address_matches(
     address points matches the input on **house number, directional, street name,
     and side-of-street parity**. The neighbour parcels the nearest-centroid grabs
     (470 vs 481 W Deming; 2401/2403 vs 2400 N Milwaukee) all fail and stay
-    withheld; an exact round-trip (642 W Belden) passes. Any error → False
-    (withhold), never a default-accept. See 2026-06-21_resolver-investigation.md.
+    withheld; an exact round-trip (642 W Belden) passes. A query error RAISES
+    (Item 174): the caller withholds the PIN and says the check couldn't run,
+    never "the address doesn't match". See 2026-06-21_resolver-investigation.md.
     """
     parsed = parse_chicago_address(address)
     if not parsed:
@@ -341,7 +349,7 @@ async def parcel_address_matches(
         )
     except Exception as exc:
         log.warning("Parcel address round-trip lookup failed for pin %s: %s", pin14, exc)
-        return False
+        raise
 
     for r in rows or []:
         try:
