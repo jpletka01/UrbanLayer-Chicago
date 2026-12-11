@@ -28,6 +28,7 @@ const ROUTES = [
   // Phase 10: the pages that were old-UI only.
   { id: "about", path: "/about", ready: "about" },
   { id: "privacy", path: "/privacy", ready: "privacy" },
+  { id: "data-terms", path: "/data-terms", ready: "data-terms" },
   { id: "not-found", path: "/no-such-page", ready: "not-found" },
   // /admin redesigned (owner's review 2026-11-17): sign-in is off locally, so the stand-in account is an admin.
   { id: "admin", path: "/admin", ready: "admin-overview-tiles" },

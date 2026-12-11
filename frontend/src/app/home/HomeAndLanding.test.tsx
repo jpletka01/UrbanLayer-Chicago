@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import RootNextPage from "./RootNextPage";
 import { axeViolations } from "../test/axe";
+import { CITY_DISCLAIMER } from "../dataTerms/disclaimerText";
 import { lotKey, rememberRecent, readSaved } from "./lotMemory";
 import { _resetForTests } from "../saved/savedStore";
 
@@ -58,6 +59,8 @@ describe("the landing", () => {
     const bar = screen.getByTestId("landing-bar");
     expect((within(bar).getByRole("textbox") as HTMLInputElement).value).toBe("1601 N Milwaukee Ave");
     expect(within(bar).getByRole("button", { name: "Show me this lot" })).toBeTruthy();
+    // The City's required notice is in the footer, word for word (Item 179).
+    expect(screen.getByTestId("city-disclaimer").textContent).toContain(CITY_DISCLAIMER);
     expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy();
     expect(await axeViolations(container)).toEqual([]);
   });

@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { Map as MapIcon } from "lucide-react";
 import { AddressInput } from "../../components/AddressInput";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { CityDisclaimer } from "../dataTerms/CityDisclaimer";
 import { PanelMenuButton } from "../frame/AppFrame";
 import { STROKE } from "../icons";
 import { CountUp } from "../../components/CountUp";
@@ -105,9 +106,11 @@ export default function LandingNextPage() {
           <Link to="/pricing" className="hover:text-nx-ink">{t("landing.pricing")}</Link>
           <Link to="/about" className="hover:text-nx-ink">{t("landing.about")}</Link>
           <Link to="/privacy" className="hover:text-nx-ink">{t("landing.privacy")}</Link>
+          <Link to="/data-terms" className="hover:text-nx-ink">{t("frame.dataTerms")}</Link>
         </nav>
         <span className="flex-1" />
         <span>{t("landing.legal")}</span>
+        <CityDisclaimer className="basis-full" />
       </footer>
 
       {/* The page's one action, pinned to the bottom of the screen at every scroll position. */}

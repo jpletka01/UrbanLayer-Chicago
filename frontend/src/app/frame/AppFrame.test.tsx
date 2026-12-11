@@ -29,7 +29,7 @@ describe("AppFrame", () => {
     const { container } = mount();
     const panel = screen.getAllByRole("navigation", { name: "Main menu" })[0];
     const links = within(panel).getAllByRole("link").map((a) => a.textContent);
-    expect(links).toEqual(["UrbanLayer", "Home", "Search", "Discovery", "Saved", "Chat", "About UrbanLayer"]);
+    expect(links).toEqual(["UrbanLayer", "Home", "Search", "Discovery", "Saved", "Chat", "About UrbanLayer", "City data terms"]);
     expect(within(panel).getByRole("link", { name: "Search" }).getAttribute("aria-current")).toBe("page");
     expect(container.querySelector(".ui-next")).not.toBeNull();
     expect(screen.getByRole("navigation", { name: "You are here" }).textContent).toContain("1601 N Milwaukee Ave");

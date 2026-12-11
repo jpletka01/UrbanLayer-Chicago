@@ -104,6 +104,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/settings/:section" element={<Page id="settings" />} />
             <Route path="/about" element={<Page id="about" />} />
             <Route path="/privacy" element={<Page id="privacy" />} />
+            <Route path="/data-terms" element={<Page id="dataTerms" />} />
             <Route path="/connect" element={<Page id="connect" />} />
             <Route path="/admin" element={<Page id="admin" />} />
             <Route path="/admin/:section" element={<Page id="admin" />} />
