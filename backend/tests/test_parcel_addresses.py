@@ -98,10 +98,11 @@ async def test_pin_normalized_to_14_digits():
     assert result == "14283190070000"
 
 
-async def test_socrata_error_returns_none():
+async def test_socrata_error_raises():
+    """Item 174: a failed check is not "no match"; the resolver records it."""
     with _patch_socrata(raises=RuntimeError("portal down")):
-        result = await parcel_addresses.assessor_address_to_pin("481 W Deming Pl")
-    assert result is None
+        with pytest.raises(RuntimeError):
+            await parcel_addresses.assessor_address_to_pin("481 W Deming Pl")
 
 
 async def test_query_shape_uses_abbrev_direction_city_and_like():

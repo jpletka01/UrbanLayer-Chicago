@@ -716,7 +716,7 @@ async def _fetch_report_data(
         address_specific_permits, address_specific_violations,
         nearby_new_construction, parse_chicago_address, street_suffix,
     )
-    from backend.retrieval.property.sales import nearby_comparable_sales
+    from backend.retrieval.property.sales import nearby_comparable_sales, subject_is_whole_lot
     from backend.zoning_extract import calculate_development_potential
     from backend.zoning_cache import get_cached_zoning_standards
     # Shared with main/scorecard: the parcel aggregation + the process-wide
@@ -763,8 +763,12 @@ async def _fetch_report_data(
         ctx.property.bldg_class if ctx.property else None, zone_class
     )
     if class_prefix:
+        # A whole-lot subject's comps leave condominium unit PINs out (Item 173), same rule as the Profile.
+        whole = subject_is_whole_lot(
+            ctx.property.pin14 if ctx.property else pin, ctx.property.bldg_class if ctx.property else None,
+        )
         v2_tasks["comparable_sales"] = asyncio.create_task(
-            _limited(nearby_comparable_sales(resolved_lat, resolved_lon, class_prefix))
+            _limited(nearby_comparable_sales(resolved_lat, resolved_lon, class_prefix, whole_lots=whole))
         )
 
     v2_tasks["nearby_construction"] = asyncio.create_task(
@@ -835,8 +839,12 @@ async def _fetch_report_data(
                 bulk_standards_text = "\n\n".join(
                     f"[{c.section_title}]\n{c.text}" for c in chunks[:3]
                 )
-        except Exception:
-            pass
+        except Exception as exc:  # noqa: BLE001 — Qdrant (CodeSearchUnavailable) or the embedding model
+            # The code excerpt fallback couldn't be searched: say so on the cover and in the data gaps, never
+            # leave it reading as "no relevant code" (Item 175).
+            log.warning("Report code search failed for %s: %s", zone_class, exc)
+            if failures.label("code_search") not in partial_failures:
+                partial_failures.append(failures.label("code_search"))
 
     # Build comparable sales summary
     comps_data = v2_results.get("comparable_sales") or {"summary": {}, "sales": []}
@@ -854,6 +862,7 @@ async def _fetch_report_data(
             comp_radius_mi=s.get("comp_radius_mi"),
             comp_window_years=s.get("comp_window_years"),
             comp_widened=bool(s.get("comp_widened")),
+            comp_units_excluded=bool(s.get("comp_units_excluded")),
             sales=[ComparableSale(**sale) for sale in comps_data["sales"]],
         )
 
@@ -2529,6 +2538,7 @@ def _compute_comp_valuation(report: "ReportData") -> dict | None:
         "price_range_max": comps.price_range_max,
         "sample_size": comps.sales_volume,
         "comp_basis": comps.comp_basis,
+        "units_excluded": comps.comp_units_excluded,
         "data_limited": True,
     }
 

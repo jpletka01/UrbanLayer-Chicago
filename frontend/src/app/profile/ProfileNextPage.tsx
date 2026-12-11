@@ -641,7 +641,11 @@ export function FirstOverview({
     <div className="flex flex-col gap-7" data-testid="profile-first">
       <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
         <p className="text-nx-answer" data-testid="first-sentence">{firstSentence(first, t, i18n.language)}</p>
-        {identity === "approximate" && <Pill tone="yellow" icon={TriangleAlert}>{t("profile.approximate")}</Pill>}
+        {identity === "approximate" && (
+          <Pill tone="yellow" icon={TriangleAlert}>
+            {t(first.address_check_failed ? "profile.addressUnchecked" : "profile.approximate")}
+          </Pill>
+        )}
       </div>
       <ul
         className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(190px,1fr))] sm:gap-7"

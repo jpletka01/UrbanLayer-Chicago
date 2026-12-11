@@ -4,7 +4,7 @@ Backed by ``retrieval/vector_search`` (local embeddings + Qdrant) and ``legislat
 passed after the text's date). Two rules from the PRD:
 
 - **The code must be available.** ``semantic_search`` and ``get_full_section`` answer ``[]`` / None when Qdrant
-  fails, which a model would read as "nothing matched". Both are called with ``raise_on_error=True`` here, so a
+  fails, which a model would read as "nothing matched". ``semantic_search`` always raises then (Item 175) and ``get_full_section`` is called with ``raise_on_error=True`` here, so a
   failure is ``status: unavailable`` and an empty result is ``not_found``.
 - **The text is dated.** Every result carries the code's current-through date, the Title 17 amendments since,
   and for each section the amendments that touch it (``amended_since``, the ``/section`` route's rule).
@@ -81,7 +81,7 @@ async def search_code(query: str | None, title: str | None = None, limit: int | 
 
     q, t, n = clean_query(query, title, limit)
     try:
-        hits = await vector_search.semantic_search(q, top_k=min(n * 4, 20) if t else n, raise_on_error=True)
+        hits = await vector_search.semantic_search(q, top_k=min(n * 4, 20) if t else n)
     except Exception:  # noqa: BLE001 — Qdrant or the embedding model: either way the code wasn't searched
         return _unavailable()
     if t:

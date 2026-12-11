@@ -1,8 +1,9 @@
 """Unit tests for the R7 authoritative address→PIN resolver (78yw-iddh).
 
 Contract (truth-model §5, INV-3): return a PIN only on a *unique confident*
-match; no-match / unparseable / multi-match / error all return None so the
-caller falls through to the degraded path — never an arbitrary pick.
+match; no-match / unparseable / multi-match return None (checked misses, cached)
+so the caller falls through to the degraded path — never an arbitrary pick. A
+query error RAISES and caches nothing (Item 174): a failed check is not a miss.
 """
 
 import pytest
@@ -81,10 +82,28 @@ async def test_pin_is_normalized_to_14_digits():
     assert result["pin14"] == "14283180570000"
 
 
-async def test_socrata_error_returns_none():
+async def test_socrata_error_raises_and_caches_nothing():
+    """Item 174: an error used to return None, read as "no match", so the Profile fell back to the geocoder as
+    an ordinary approximate match. It raises now, and the next call asks again."""
     with _patch_socrata(raises=RuntimeError("portal down")):
+        with pytest.raises(RuntimeError):
+            await address_points.address_to_pin("443 W Wrightwood Ave")
+    rows = [{"pin": "14283180570000", "lat": "41.93060", "long": "-87.64083"}]
+    with _patch_socrata(rows):
         result = await address_points.address_to_pin("443 W Wrightwood Ave")
-    assert result is None
+    assert result["pin14"] == "14283180570000"
+
+
+async def test_a_checked_multi_pin_miss_is_cached():
+    """Two distinct PINs is an answer (not confident), so it is cached; no second query."""
+    rows = [{"pin": "14283180570000", "lat": "41.9", "long": "-87.6"},
+            {"pin": "14283180580000", "lat": "41.9", "long": "-87.6"}]
+    mock = AsyncMock(return_value=rows)
+    with patch.object(address_points, "socrata_get", new=mock):
+        assert await address_points.address_to_pin("443 W Wrightwood Ave") is None
+        assert await address_points.address_to_pin("443 W Wrightwood Ave") is None
+    assert mock.await_count == 1
+
 
 
 async def test_malformed_short_pin_rejected_not_padded():
@@ -268,8 +287,9 @@ async def test_round_trip_unparseable_input_returns_false_without_query():
     sg.assert_not_called()
 
 
-async def test_round_trip_query_error_returns_false():
-    """Any lookup error withholds (False) — never a default-accept."""
+async def test_round_trip_query_error_raises():
+    """A lookup error is never a default-accept, and never a "mismatch" either (Item 174): it raises, and the
+    caller withholds the PIN as a failed check (test_address_check_failed.py)."""
     with _patch_socrata(raises=Exception("timeout")):
-        ok = await address_points.parcel_address_matches("14331030110000", "642 W Belden Ave")
-    assert ok is False
+        with pytest.raises(Exception, match="timeout"):
+            await address_points.parcel_address_matches("14331030110000", "642 W Belden Ave")

@@ -150,8 +150,9 @@ async def assessor_address_to_pin(
     """Resolve an address to its PIN via Assessor Parcel Addresses (3723-97qp).
 
     Returns the 14-digit PIN on a unique confident match, else None (no match,
-    unparseable, multi-PIN, or query error). No coordinates — the caller resolves
-    the parcel centroid from Parcel Universe.
+    unparseable, multi-PIN): checked misses, cached. A query error raises and
+    caches nothing, like Address Points (Item 174). No coordinates — the caller
+    resolves the parcel centroid from Parcel Universe.
     """
     parsed = parse_chicago_address(address)
     if not parsed:
@@ -173,7 +174,7 @@ async def assessor_address_to_pin(
         distinct_pins = await _newest_year_pins(parsed, client=client)
     except Exception as exc:
         log.warning("Assessor address→PIN lookup failed for %r: %s", address, exc)
-        return None
+        raise
 
     if not distinct_pins:
         _cache.set(key, _NOT_FOUND)

@@ -89,7 +89,8 @@ async def _row(index: int, address: str, sem: asyncio.Semaphore) -> tuple[Screen
         ap_pins = cands[0] if isinstance(cands[0], list) else []
         assessor_pins = cands[1] if isinstance(cands[1], list) else []
     record = build_resolution(address=address, method=rl.method, lat=rl.lat, lon=rl.lon, pin=rl.pin,
-                              confidence=rl.confidence, ap_pins=ap_pins, assessor_pins=assessor_pins)
+                              confidence=rl.confidence, ap_pins=ap_pins, assessor_pins=assessor_pins,
+                              address_check_failed=rl.confidence == "approximate" and bool(rl.unchecked))
     ident_env = identity_envelope(record, address=rl.address or address)
     ident = ident_env.identity
     total = len(ident.candidates)

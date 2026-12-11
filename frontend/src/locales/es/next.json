@@ -106,6 +106,7 @@
       }
     },
     "approximate": "Coincidencia aproximada",
+    "addressUnchecked": "No se pudo verificar la dirección",
     "another": "Buscar otra dirección",
     "opensInNewTab": "(se abre en una pestaña nueva)",
     "search": {

@@ -91,7 +91,13 @@ def envelope_for(resolution: dict, *, address: str | None) -> Envelope:
     facts.extend(Fact(kind="unknown", id=f, reason="not checked by find_parcel") for f in _NOT_CHECKED)
 
     warnings: list[Warning] = []
-    if approximate:
+    if approximate and resolution.get("address_check_failed"):
+        # A failed check, not a miss (Item 174): retrying later may find the parcel.
+        warnings.append(Warning(code="address_check_failed", must_say=(
+            "UrbanLayer couldn't check this address against Cook County's address records just now (the "
+            "records didn't answer). The point is the Census geocoder's position on the street, so a parcel "
+            "found near it may be a neighboring lot; try again later for an exact match.")))
+    elif approximate:
         warnings.append(Warning(code="approximate", must_say=(
             "UrbanLayer could not match this address to a parcel record. The point is the Census geocoder's "
             "position on the street, so a parcel found near it may be a neighboring lot.")))
@@ -148,7 +154,8 @@ async def find_parcel(address: str | None = None, pin: str | None = None) -> Env
         ap_pins = got[0] if isinstance(got[0], list) else []
         assessor_pins = got[1] if isinstance(got[1], list) else []
     record = build_resolution(address=address, method=rl.method, lat=rl.lat, lon=rl.lon, pin=rl.pin,
-                              confidence=rl.confidence, ap_pins=ap_pins, assessor_pins=assessor_pins)
+                              confidence=rl.confidence, ap_pins=ap_pins, assessor_pins=assessor_pins,
+                              address_check_failed=rl.confidence == "approximate" and bool(rl.unchecked))
     return envelope_for(record, address=address or rl.address)
 
 

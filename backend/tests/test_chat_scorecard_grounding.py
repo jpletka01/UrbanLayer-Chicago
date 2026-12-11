@@ -304,6 +304,25 @@ async def test_retrieve_vector_search_still_runs_under_grounding():
 
 
 @pytest.mark.asyncio
+async def test_a_failed_code_search_is_couldnt_check_never_an_empty_answer():
+    """Item 175: Qdrant down used to give the model no code and no word of it ("the code says nothing"). Now the
+    turn's partial_failures name it, so the footer's couldn't-check line and prompt rule 16 both see it."""
+    from backend.chat_sources import _unchecked_line
+    from backend.retrieval.vector_search import CodeSearchUnavailable
+
+    plan = _plan(["vector_search"], pin=None)
+    plan.search_query = "RM-5 setback requirements"
+    plan.requires_disclaimer = False  # no zoning lookup: this test is about the code search alone
+    with patch.object(main_mod, "semantic_search", new=AsyncMock(side_effect=CodeSearchUnavailable("ConnectError"))), \
+            patch.object(main_mod, "expand_cross_references", new=AsyncMock(return_value=[])):
+        ctx = await _retrieve(plan)
+
+    assert ctx.code_chunks == []
+    assert "Municipal Code search" in ctx.partial_failures
+    assert "Municipal Code search" in _unchecked_line(ctx.partial_failures)
+
+
+@pytest.mark.asyncio
 async def test_retrieve_overwrite_preserves_still_running_fetches():
     """The narrow overwrite must not clobber neighborhood / activity-feed
     sub-objects produced by the fetches that still run under grounding."""

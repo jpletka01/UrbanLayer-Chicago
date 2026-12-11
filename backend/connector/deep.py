@@ -452,8 +452,10 @@ def _money_section(kept: dict, compact: bool = False) -> tuple[list[Fact], dict[
                                                         "price_range_min", "price_range_max", "sample_size")
                                  if cv.get(k) is not None},
                           caveat=F.join_caveats(
-                              f"{cv.get('comp_basis') or 'Nearby sales'}: same Assessor class family, any size (a "
-                              "commercial condominium unit counts), so market context, not a valuation of this lot",
+                              f"{cv.get('comp_basis') or 'Nearby sales'}: same Assessor class family, any size"
+                              + (", whole lots only (condominium units left out)" if cv.get("units_excluded")
+                                 else " (a condominium unit counts)")
+                              + ", so market context, not a valuation of this lot",
                               "low confidence (few sales)" if low else None)))
     facts.append(Fact(kind="unknown", id="deep.costs",
                       reason="Build cost, soft costs, financing, cap rates and a profit target are not returned: "

@@ -1141,8 +1141,10 @@ export interface ParcelResolutionRecord {
   /** >0 when the matched PIN is a condominium building whose units each have their own PIN. */
   condo_units?: number;
   identity_unconfirmed: boolean;
-  unverified_reason: "nearest_parcel_address_mismatch" | "property_record_is_another_parcel" | null;
+  unverified_reason: "nearest_parcel_address_mismatch" | "property_record_is_another_parcel" | "address_check_failed" | null;
   property_record_pin: string | null;
+  /** Approximate because the County's address records couldn't be checked (a source failed), not a miss (Item 174). */
+  address_check_failed?: boolean;
 }
 
 /** A dated source for one Profile fact (backend/provenance.py). */
@@ -1239,6 +1241,8 @@ export interface ScorecardResponse {
   // True when identity is unconfirmed but the property/comps cards were filled
   // from a nearest (possibly-neighbor) parcel — the UI caveats those cards.
   nearest_parcel_unverified?: boolean;
+  /** The address couldn't be checked against the County's records, so the match stayed approximate (Item 174). */
+  address_check_failed?: boolean;
   resolved_lat: number;
   resolved_lon: number;
   zone_definition?: ZoneDefinition | null;
@@ -1406,6 +1410,8 @@ export interface ScorecardFirst {
   address: string | null;
   resolved_pin: string | null;
   resolved_confidence: "authoritative" | "approximate";
+  /** Approximate because an address source failed, not because none matched (Item 174). */
+  address_check_failed?: boolean;
   resolved_lat: number;
   resolved_lon: number;
   zoning: { zone_class: string; zone_type?: number | null } | null;

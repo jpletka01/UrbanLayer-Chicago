@@ -12,6 +12,10 @@ gave), ``address_points`` (Cook County Address Points), ``assessor_addresses`` (
 Assessor's Parcel Addresses), ``geocode_nearest`` (only the geocoded point; nearest
 parcel, approximate), ``geocode_nearest_verified`` (nearest parcel whose own address
 round-trips to the input).
+
+``unverified_reason`` is ``nearest_parcel_address_mismatch`` (the nearest parcel's own
+address is another), ``property_record_is_another_parcel``, or ``address_check_failed``
+(the round trip couldn't run, Item 174).
 """
 
 from __future__ import annotations
@@ -65,6 +69,7 @@ def build_resolution(
     unverified_reason: str | None = None,
     property_pin: str | None = None,
     parcel_geometry: dict | None = None,
+    address_check_failed: bool = False,
 ) -> dict:
     """The resolution record. ``ap_pins`` / ``assessor_pins`` are every PIN each address
     source lists for the input address (empty when the user gave a PIN or a point)."""
@@ -112,4 +117,7 @@ def build_resolution(
         "identity_unconfirmed": unverified,
         "unverified_reason": unverified_reason if unverified else None,
         "property_record_pin": property_pin if unverified else None,
+        # Approximate because the County's address records couldn't be checked (a source failed), not because
+        # they had no match (Item 174).
+        "address_check_failed": bool(address_check_failed),
     }
