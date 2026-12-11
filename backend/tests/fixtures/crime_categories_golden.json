@@ -1,0 +1,314 @@
+{
+ "mapping_version": "2026-12-11.1",
+ "note": "Golden snapshot reviewed 2026-12-11: every location_description seen on burglary since 2019-01-01 and every IUCR seen in the watched families. Distinct values only, no incident rows.",
+ "locations": {
+  "ABANDONED BUILDING": "unassigned",
+  "AIRPORT BUILDING NON-TERMINAL - NON-SECURE AREA": "commercial",
+  "AIRPORT EXTERIOR - NON-SECURE AREA": "unassigned",
+  "AIRPORT PARKING LOT": "unassigned",
+  "AIRPORT TERMINAL LOWER LEVEL - NON-SECURE AREA": "unassigned",
+  "AIRPORT TERMINAL UPPER LEVEL - NON-SECURE AREA": "unassigned",
+  "AIRPORT TERMINAL UPPER LEVEL - SECURE AREA": "unassigned",
+  "ALLEY": "unassigned",
+  "ANIMAL HOSPITAL": "commercial",
+  "APARTMENT": "residential",
+  "APPLIANCE STORE": "commercial",
+  "ATHLETIC CLUB": "commercial",
+  "ATM (AUTOMATIC TELLER MACHINE)": "commercial",
+  "AUTO / BOAT / RV DEALERSHIP": "commercial",
+  "BANK": "commercial",
+  "BAR OR TAVERN": "commercial",
+  "BARBERSHOP": "commercial",
+  "BOAT / WATERCRAFT": "unassigned",
+  "BOAT/WATERCRAFT": "unassigned",
+  "BOWLING ALLEY": "commercial",
+  "BRIDGE": "unassigned",
+  "CAR WASH": "commercial",
+  "CEMETARY": "unassigned",
+  "CHA APARTMENT": "residential",
+  "CHA HALLWAY / STAIRWELL / ELEVATOR": "residential",
+  "CHA HALLWAY/STAIRWELL/ELEVATOR": "residential",
+  "CHA PARKING LOT / GROUNDS": "unassigned",
+  "CHA PARKING LOT/GROUNDS": "unassigned",
+  "CHURCH / SYNAGOGUE / PLACE OF WORSHIP": "commercial",
+  "CHURCH/SYNAGOGUE/PLACE OF WORSHIP": "commercial",
+  "CLEANING STORE": "commercial",
+  "COIN OPERATED MACHINE": "unassigned",
+  "COLLEGE / UNIVERSITY - GROUNDS": "unassigned",
+  "COLLEGE / UNIVERSITY - RESIDENCE HALL": "unassigned",
+  "COMMERCIAL / BUSINESS OFFICE": "commercial",
+  "CONSTRUCTION SITE": "unassigned",
+  "CONVENIENCE STORE": "commercial",
+  "CREDIT UNION": "commercial",
+  "CTA BUS STOP": "unassigned",
+  "CTA PARKING LOT / GARAGE / OTHER PROPERTY": "unassigned",
+  "CTA STATION": "unassigned",
+  "CTA TRACKS - RIGHT OF WAY": "unassigned",
+  "CTA TRAIN": "unassigned",
+  "CURRENCY EXCHANGE": "commercial",
+  "DAY CARE CENTER": "commercial",
+  "DEPARTMENT STORE": "commercial",
+  "DRIVEWAY - RESIDENTIAL": "residential",
+  "DRUG STORE": "commercial",
+  "FACTORY / MANUFACTURING BUILDING": "commercial",
+  "FACTORY/MANUFACTURING BUILDING": "commercial",
+  "FEDERAL BUILDING": "commercial",
+  "FIRE STATION": "commercial",
+  "FOREST PRESERVE": "unassigned",
+  "GAS STATION": "commercial",
+  "GOVERNMENT BUILDING / PROPERTY": "commercial",
+  "GOVERNMENT BUILDING/PROPERTY": "commercial",
+  "GROCERY FOOD STORE": "commercial",
+  "HOSPITAL BUILDING / GROUNDS": "commercial",
+  "HOTEL / MOTEL": "commercial",
+  "HOTEL/MOTEL": "commercial",
+  "KENNEL": "commercial",
+  "LAKEFRONT / WATERFRONT / RIVERBANK": "unassigned",
+  "LIBRARY": "commercial",
+  "MEDICAL / DENTAL OFFICE": "commercial",
+  "MEDICAL/DENTAL OFFICE": "commercial",
+  "MOVIE HOUSE / THEATER": "commercial",
+  "MOVIE HOUSE/THEATER": "commercial",
+  "NEWSSTAND": "commercial",
+  "NURSING / RETIREMENT HOME": "unassigned",
+  "NURSING HOME/RETIREMENT HOME": "unassigned",
+  "OTHER": "unassigned",
+  "OTHER (SPECIFY)": "unassigned",
+  "OTHER COMMERCIAL TRANSPORTATION": "commercial",
+  "OTHER RAILROAD PROP / TRAIN DEPOT": "unassigned",
+  "OTHER RAILROAD PROPERTY / TRAIN DEPOT": "unassigned",
+  "PARK PROPERTY": "unassigned",
+  "PARKING LOT / GARAGE (NON RESIDENTIAL)": "commercial",
+  "PARKING LOT/GARAGE(NON.RESID.)": "commercial",
+  "PAWN SHOP": "commercial",
+  "POLICE FACILITY / VEHICLE PARKING LOT": "unassigned",
+  "POOL ROOM": "commercial",
+  "RESIDENCE": "residential",
+  "RESIDENCE - GARAGE": "residential",
+  "RESIDENCE - PORCH / HALLWAY": "residential",
+  "RESIDENCE - YARD (FRONT / BACK)": "residential",
+  "RESIDENCE PORCH/HALLWAY": "residential",
+  "RESIDENCE-GARAGE": "residential",
+  "RESIDENTIAL YARD (FRONT/BACK)": "residential",
+  "RESTAURANT": "commercial",
+  "SAVINGS AND LOAN": "commercial",
+  "SCHOOL - PRIVATE BUILDING": "commercial",
+  "SCHOOL - PRIVATE GROUNDS": "unassigned",
+  "SCHOOL - PUBLIC BUILDING": "commercial",
+  "SCHOOL - PUBLIC GROUNDS": "unassigned",
+  "SCHOOL, PRIVATE, BUILDING": "commercial",
+  "SCHOOL, PRIVATE, GROUNDS": "unassigned",
+  "SCHOOL, PUBLIC, BUILDING": "commercial",
+  "SCHOOL, PUBLIC, GROUNDS": "unassigned",
+  "SIDEWALK": "unassigned",
+  "SMALL RETAIL STORE": "commercial",
+  "SPORTS ARENA / STADIUM": "commercial",
+  "STREET": "unassigned",
+  "TAVERN / LIQUOR STORE": "commercial",
+  "TAVERN/LIQUOR STORE": "commercial",
+  "TAXICAB": "unassigned",
+  "VACANT LOT / LAND": "unassigned",
+  "VACANT LOT/LAND": "unassigned",
+  "VEHICLE - COMMERCIAL": "unassigned",
+  "VEHICLE - COMMERCIAL: ENTERTAINMENT / PARTY BUS": "unassigned",
+  "VEHICLE - DELIVERY TRUCK": "unassigned",
+  "VEHICLE - OTHER RIDE SHARE SERVICE (LYFT, UBER, ETC.)": "unassigned",
+  "VEHICLE NON-COMMERCIAL": "unassigned",
+  "VEHICLE-COMMERCIAL": "unassigned",
+  "WAREHOUSE": "commercial"
+ },
+ "iucr": {
+  "0312": {
+   "primary_type": "ROBBERY",
+   "category": 5,
+   "subseries": null,
+   "reason": ""
+  },
+  "0313": {
+   "primary_type": "ROBBERY",
+   "category": 5,
+   "subseries": null,
+   "reason": ""
+  },
+  "031A": {
+   "primary_type": "ROBBERY",
+   "category": 5,
+   "subseries": null,
+   "reason": ""
+  },
+  "031B": {
+   "primary_type": "ROBBERY",
+   "category": 5,
+   "subseries": null,
+   "reason": ""
+  },
+  "0320": {
+   "primary_type": "ROBBERY",
+   "category": 5,
+   "subseries": null,
+   "reason": ""
+  },
+  "0325": {
+   "primary_type": "ROBBERY",
+   "category": null,
+   "subseries": null,
+   "reason": "hijacking"
+  },
+  "0326": {
+   "primary_type": "ROBBERY",
+   "category": null,
+   "subseries": null,
+   "reason": "hijacking"
+  },
+  "0330": {
+   "primary_type": "ROBBERY",
+   "category": 5,
+   "subseries": null,
+   "reason": ""
+  },
+  "0331": {
+   "primary_type": "ROBBERY",
+   "category": 5,
+   "subseries": null,
+   "reason": ""
+  },
+  "0334": {
+   "primary_type": "ROBBERY",
+   "category": 5,
+   "subseries": null,
+   "reason": ""
+  },
+  "0337": {
+   "primary_type": "ROBBERY",
+   "category": 5,
+   "subseries": null,
+   "reason": ""
+  },
+  "033A": {
+   "primary_type": "ROBBERY",
+   "category": 5,
+   "subseries": null,
+   "reason": ""
+  },
+  "033B": {
+   "primary_type": "ROBBERY",
+   "category": 5,
+   "subseries": null,
+   "reason": ""
+  },
+  "0340": {
+   "primary_type": "ROBBERY",
+   "category": 5,
+   "subseries": null,
+   "reason": ""
+  },
+  "0610": {
+   "primary_type": "BURGLARY",
+   "category": 1,
+   "subseries": null,
+   "reason": ""
+  },
+  "0620": {
+   "primary_type": "BURGLARY",
+   "category": 1,
+   "subseries": null,
+   "reason": ""
+  },
+  "0630": {
+   "primary_type": "BURGLARY",
+   "category": 1,
+   "subseries": null,
+   "reason": ""
+  },
+  "0650": {
+   "primary_type": "BURGLARY",
+   "category": 1,
+   "subseries": null,
+   "reason": ""
+  },
+  "0710": {
+   "primary_type": "THEFT",
+   "category": 4,
+   "subseries": null,
+   "reason": ""
+  },
+  "0760": {
+   "primary_type": "BURGLARY",
+   "category": 4,
+   "subseries": null,
+   "reason": ""
+  },
+  "0910": {
+   "primary_type": "MOTOR VEHICLE THEFT",
+   "category": 3,
+   "subseries": "completed",
+   "reason": ""
+  },
+  "0915": {
+   "primary_type": "MOTOR VEHICLE THEFT",
+   "category": 3,
+   "subseries": "completed",
+   "reason": ""
+  },
+  "0917": {
+   "primary_type": "MOTOR VEHICLE THEFT",
+   "category": 3,
+   "subseries": "completed",
+   "reason": ""
+  },
+  "0918": {
+   "primary_type": "MOTOR VEHICLE THEFT",
+   "category": 3,
+   "subseries": "completed",
+   "reason": ""
+  },
+  "0920": {
+   "primary_type": "MOTOR VEHICLE THEFT",
+   "category": 3,
+   "subseries": "attempt",
+   "reason": ""
+  },
+  "0925": {
+   "primary_type": "MOTOR VEHICLE THEFT",
+   "category": 3,
+   "subseries": "attempt",
+   "reason": ""
+  },
+  "0927": {
+   "primary_type": "MOTOR VEHICLE THEFT",
+   "category": 3,
+   "subseries": "attempt",
+   "reason": ""
+  },
+  "0928": {
+   "primary_type": "MOTOR VEHICLE THEFT",
+   "category": 3,
+   "subseries": "attempt",
+   "reason": ""
+  },
+  "0930": {
+   "primary_type": "MOTOR VEHICLE THEFT",
+   "category": 3,
+   "subseries": "completed",
+   "reason": ""
+  },
+  "0935": {
+   "primary_type": "MOTOR VEHICLE THEFT",
+   "category": 3,
+   "subseries": "completed",
+   "reason": ""
+  },
+  "0937": {
+   "primary_type": "MOTOR VEHICLE THEFT",
+   "category": 3,
+   "subseries": "completed",
+   "reason": ""
+  },
+  "0938": {
+   "primary_type": "MOTOR VEHICLE THEFT",
+   "category": 3,
+   "subseries": "completed",
+   "reason": ""
+  }
+ }
+}

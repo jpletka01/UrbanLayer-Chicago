@@ -25,9 +25,9 @@ S = the archiver's first successful pull on the archive host. The calendar rows 
 | — | C6 approval checklist | Jack | — | — | **Phase 0 gate open (Jack approved the PRD, 2026-12-11); 7 of 9 ticked.** Left before any launch: counsel named and L1–L5 sent; Appendix A sent |
 | — | C5.3 questions out (L1–L5 to counsel; Appendix A to City/CPD) | Jack sends | everything | PRD C4, Appendix A | **Open** |
 | 0.1 | Archiver + deletion runbook (C5.1–C5.2) | PRD approval (C6); Jack's Hetzner project and server, B2 bucket and scoped key, restic key | 0.2 | `plans/2026-12-11_crime-patterns-phase0-prompt.md` | **Prompt ready**, waiting on Jack's host, bucket and key |
-| 0.2 | Category tables, location rule hand check, Aug 2024 continuity (C5.4; gates Q2, Q3) | PRD approval (C6) | 0.1 | `plans/2026-12-11_crime-patterns-step-0.2-prompt.md` | **Started 2026-12-11** |
-| 0.3 | Exposure tables, dasymetric allocation, suppression rule, X1–X4 (C5.5) | 0.2 | 0.4 | written at 0.2's close-out | — |
-| 0.4 | Block footprints, boundary gates B1–B2, sufficiency Q1 (C5.6–C5.7) | 0.2 | 0.3 | written at 0.2's close-out | — |
+| 0.2 | Category tables, location rule hand check, Aug 2024 continuity (C5.4; gates Q2, Q3) | PRD approval (C6) | 0.1 | `plans/2026-12-11_crime-patterns-step-0.2-prompt.md` | **Q3 passed 2026-12-11** (cats 1, 2, 3, 5 full history; cat 4 from 2024-08; Item 181); mapping merged (Item 180); **Q2 waits on Jack's 200 labels** |
+| 0.3 | Exposure tables, dasymetric allocation, suppression rule, X1–X4 (C5.5) | 0.2 | 0.4 | `plans/2026-12-11_crime-patterns-step-0.3-prompt.md` | **Prompt ready** |
+| 0.4 | Block footprints, boundary gates B1–B2, sufficiency Q1 (C5.6–C5.7) | 0.2 | 0.3 | `plans/2026-12-11_crime-patterns-step-0.4-prompt.md` | **Prompt ready** |
 | 0.5 | Descriptive D1–D3, persistence S1–S2, anomaly A1–A2 (C5.8–C5.9) | 0.3, 0.4 | — | written at 0.3/0.4 close-out (the later one) | — |
 | 0.6 | Forecast harness, sealed test, K, perturbation, stability (C5.10) | 0.5 (uses its flag definition) | — | written at 0.5's close-out | — |
 | 0.7 | Fairness audit F1–F4 + **Report 1** + decision Item (C5.11–C5.12) | 0.6 | — | written at 0.6's close-out | — |
