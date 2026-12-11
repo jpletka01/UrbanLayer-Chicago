@@ -14,7 +14,7 @@ How the crime patterns work is run, step by step, and where to pick it up. **Sta
 - **One fresh session per step,** started from its prompt file, so no session carries another's context. A step session does only its own step, in its own worktree, and ends with a PR.
 - **One coordinator session at the head.** It reads this file and the step sessions' reports, starts the next step session(s) when their dependencies are done, relays decisions to Jack, and keeps the table below current. **It does no step work itself** and keeps its own context small. When its conversation gets long, it hands off to a fresh coordinator started from this file.
 - **This file on `main` is the source of truth.** Each step's PR updates that step's row (and writes the prompt for any step it unlocks). The coordinator doesn't open PRs of its own, except to record something only Jack did (e.g. "questions sent"), and it batches those.
-- **Phase 0 gate:** no code until every box in PRD C6 is ticked. Step sessions may plan before that, but not build.
+- **Phase 0 gate (changed by Jack, 2026-12-11):** build steps may start once the PRD-approval box in C6 is ticked by Jack himself. The boxes for counsel named and L1–L5 sent, and Appendix A sent, move to a **launch gate**: they must be ticked before any reading launches, not before Phase 0 work. The coordinator never ticks a box for Jack. After the gate opens, each step is started without further approval, in dependency order, and a finished step starts what it unlocks.
 
 ## Status
 
@@ -22,10 +22,10 @@ S = the archiver's first successful pull on the archive host. The calendar rows 
 
 | Step | Scope (PRD C5 work items) | Needs first | Can run alongside | Prompt | Status |
 |---|---|---|---|---|---|
-| — | C6 approval checklist | Jack | — | — | **Open:** 6 of 9 ticked. Left: PRD approved as written; counsel named and L1–L5 sent; Appendix A sent |
+| — | C6 approval checklist | Jack | — | — | **Phase 0 gate open (Jack approved the PRD, 2026-12-11); 7 of 9 ticked.** Left before any launch: counsel named and L1–L5 sent; Appendix A sent |
 | — | C5.3 questions out (L1–L5 to counsel; Appendix A to City/CPD) | Jack sends | everything | PRD C4, Appendix A | **Open** |
-| 0.1 | Archiver + deletion runbook (C5.1–C5.2) | C6; Jack's Hetzner project and server, B2 bucket and scoped key, restic key | 0.2 | `plans/2026-12-11_crime-patterns-phase0-prompt.md` | **Prompt ready**, waiting on C6 |
-| 0.2 | Category tables, location rule hand check, Aug 2024 continuity (C5.4; gates Q2, Q3) | C6 | 0.1 | `plans/2026-12-11_crime-patterns-step-0.2-prompt.md` | **Prompt ready**, waiting on C6 |
+| 0.1 | Archiver + deletion runbook (C5.1–C5.2) | PRD approval (C6); Jack's Hetzner project and server, B2 bucket and scoped key, restic key | 0.2 | `plans/2026-12-11_crime-patterns-phase0-prompt.md` | **Prompt ready**, waiting on Jack's host, bucket and key |
+| 0.2 | Category tables, location rule hand check, Aug 2024 continuity (C5.4; gates Q2, Q3) | PRD approval (C6) | 0.1 | `plans/2026-12-11_crime-patterns-step-0.2-prompt.md` | **Started 2026-12-11** |
 | 0.3 | Exposure tables, dasymetric allocation, suppression rule, X1–X4 (C5.5) | 0.2 | 0.4 | written at 0.2's close-out | — |
 | 0.4 | Block footprints, boundary gates B1–B2, sufficiency Q1 (C5.6–C5.7) | 0.2 | 0.3 | written at 0.2's close-out | — |
 | 0.5 | Descriptive D1–D3, persistence S1–S2, anomaly A1–A2 (C5.8–C5.9) | 0.3, 0.4 | — | written at 0.3/0.4 close-out (the later one) | — |

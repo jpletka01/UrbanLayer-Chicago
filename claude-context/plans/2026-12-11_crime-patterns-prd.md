@@ -785,9 +785,9 @@ No request-time Socrata calls for crime; no LLM anywhere in the pipeline.
 
 ### C6. Implementation approval checklist
 
-Phase 0 is approved when every box is ticked:
+Phase 0 is approved when every box is ticked. **Jack changed the gate on 2026-12-11:** Phase 0 work may start once the PRD-approval box is ticked; the boxes for counsel named and L1–L5 sent, and Appendix A sent, must be ticked before any reading launches (C4 already says nothing blocks starting Phase 0).
 
-- [ ] PRD v2.2 read and **approved as written**, as an evidence-only Phase 0
+- [x] PRD v2.2 read and **approved as written**, as an evidence-only Phase 0 (Jack, 2026-12-11)
 - [x] **C5 gate thresholds approved as one set** (Jack, 2026-12-11)
 - [x] C3 recorded decisions confirmed as stated (Jack, 2026-12-11)
 - [x] **Archive host named:** Hetzner Cloud smallest current plan, own project separate from production (Jack, 2026-12-11). Server access and any `sudo` steps go through Jack
