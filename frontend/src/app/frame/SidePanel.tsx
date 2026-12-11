@@ -27,6 +27,7 @@ export function SidePanel({
 }) {
   const { t } = useTranslation("next");
   const { pathname } = useLocation();
+  const DataTermsIcon = ICON.dataTerms;
 
   return (
     <nav
@@ -86,6 +87,16 @@ export function SidePanel({
             {t("frame.about")}
           </Link>
         )}
+        {/* The City's required data notice, reachable from every page (Item 179); an icon when the panel is a strip. */}
+        <Link
+          to="/data-terms"
+          onClick={onNavigate}
+          aria-label={collapsed ? t("frame.dataTerms") : undefined}
+          title={collapsed ? t("frame.dataTerms") : undefined}
+          className={`rounded-lg text-caption nx-muted hover:text-nx-ink touch-target ${collapsed ? "grid h-8 w-8 place-items-center" : "px-2 py-1"}`}
+        >
+          {collapsed ? <DataTermsIcon aria-hidden className="h-4 w-4" strokeWidth={STROKE} /> : t("frame.dataTerms")}
+        </Link>
         <AccountMenu collapsed={collapsed} />
       </div>
     </nav>

@@ -10,6 +10,11 @@
     "chat": "Chat",
     "home": "Inicio"
   },
+  "dataTerms": {
+    "title": "Términos de los datos de la Ciudad",
+    "required": "Aviso obligatorio de la Ciudad de Chicago (en inglés):",
+    "source": "Términos de uso de datos de la Ciudad de Chicago (en inglés)"
+  },
   "frame": {
     "panel": "Menú principal",
     "panelHint": "Páginas de UrbanLayer y su cuenta.",
@@ -34,6 +39,7 @@
     "signIn": "Iniciar sesión",
     "signOut": "Cerrar sesión",
     "newChat": "Chat nuevo",
+    "dataTerms": "Términos de los datos de la Ciudad",
     "about": "Acerca de UrbanLayer"
   },
   "tools": {

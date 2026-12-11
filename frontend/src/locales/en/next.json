@@ -10,6 +10,11 @@
     "chat": "Chat",
     "home": "Home"
   },
+  "dataTerms": {
+    "title": "City data terms",
+    "required": "Notice required by the City of Chicago:",
+    "source": "City of Chicago Data Terms of Use"
+  },
   "frame": {
     "panel": "Main menu",
     "panelHint": "Pages of UrbanLayer and your account.",
@@ -34,6 +39,7 @@
     "signIn": "Sign in",
     "signOut": "Sign out",
     "newChat": "New chat",
+    "dataTerms": "City data terms",
     "about": "About UrbanLayer"
   },
   "tools": {

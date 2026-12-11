@@ -25,6 +25,7 @@ export const DESTINATIONS: readonly Destination[] = [
   { id: "pricing", path: "/pricing", analytics: "pricing" },
   { id: "about", path: "/about", analytics: "about" },
   { id: "privacy", path: "/privacy", analytics: "privacy" },
+  { id: "dataTerms", path: "/data-terms", analytics: "data_terms" },
   { id: "connect", path: "/connect", analytics: "connect" },
   { id: "admin", path: "/admin", analytics: "admin" },
 ];
