@@ -462,7 +462,7 @@ def description_checks(rows, later: tuple[int, int], a1_quarters: list[tuple[int
             df, e, groups, _ = cd.cell_set(unit, cat, quantity)
             if quantity == "homes":
                 # the allocation rule as step 0.5 applied it, on the validation window
-                stable = cd.allocation_band_filter(asg[unit], unit, cat, df, e, groups, cd.span(pts, cat, *cd.WINDOW))
+                stable = cd.allocation_band_filter(asg, unit, cat, df, e, groups, cd.span(pts, cat, *cd.WINDOW))
                 df, e, groups = df[stable], e[stable], d.pool_small_groups(groups[stable])
             units = df["cell"].tolist()
             yearly = {y: asg[unit].counts(cd.span(pts, cat, f"{y}-01-01", f"{y}-12-31"), units) for y in range(2019, last_year + 1)}
