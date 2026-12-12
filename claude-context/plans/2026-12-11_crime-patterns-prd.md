@@ -722,7 +722,7 @@ No request-time Socrata calls for crime; no LLM anywhere in the pipeline.
 1. **Archive host and storage:** dedicated always-on host; encrypted, versioned, deletable off-site backup with **no object lock** (§3a); the deletion runbook written and tested once on a dummy archive.
 2. **Archiver** per §3a. Its first successful pull is day S.
 3. **Questions out:** L1–L5 to counsel; Appendix A to the City and CPD (Jack sends).
-4. **Category tables:** the IUCR/location mapping; the residential/commercial rule with a 200-incident hand check; the Aug 2024 continuity test.
+4. **Category tables:** the IUCR/location mapping; the residential/commercial rule checked on 200 incidents (an automated block proxy, decision Item 185, in place of the hand check); the Aug 2024 continuity test.
 5. **Exposure tables, dasymetric allocation and suppression rule** (§4a); gates X1–X4 on the seasonally matched folds.
 6. **Block footprints and boundary gates** B1–B2 (§4b).
 7. **Sufficiency check** (Q1), which picks the candidate resolutions.
@@ -742,7 +742,7 @@ No request-time Socrata calls for crime; no LLM anywhere in the pipeline.
 | Group | Gate | Pass condition | Where defined |
 |---|---|---|---|
 | Feasibility | Q1 Sufficiency | ≥ 80% of exposed cells have expected count ≥ 3 in the reading's window | §6 |
-| | Q2 Location rule | Hand check agrees on ≥ 90% of 200 incidents | §4 |
+| | Q2 Location rule | Agrees on ≥ 90% with the Assessor classes of the block, unambiguous blocks only, 200-incident sample (hand check waived by Jack, 2026-12-12; decision Item 185). A small hand check re-opens before any residential/commercial launch | §4 |
 | | Q3 Code continuity | No significant level shift at Aug 2024 for categories 1, 2, 3, 5 (else restricted history) | §4 |
 | Exposure | X1 Proportionality | **Entire** 95% CI of the exposure coefficient within 0.7–1.3 | §4a |
 | | X2 It helps | ≥ 5% deviance gain over area-only in **both** seasonally matched, time-aware folds | §4a |
