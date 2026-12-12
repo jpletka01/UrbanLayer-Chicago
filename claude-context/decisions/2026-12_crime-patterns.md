@@ -14,9 +14,9 @@ Decisions from the area crime patterns work (`plans/2026-12-11_crime-patterns-pr
 
 **Numbers.** Since 2019, burglary (0610-0650) locations: residential 68.4%, commercial 25.5%, unassigned 6.1% (101 blank). 2025 by the module: category 1 4,179, category 2 1,671, unassigned 365, category 3 15,138 completed + 2,128 attempts, category 4 9,459, category 5 5,337, hijacking 479 apart. The PRD's measured 2025 figures were 4,237 / 1,986 / ~15,400 + ~2,100 / 9,459 / ~5,300: categories 1 + 2 sum to the same 6,215 + 8 once unassigned (365) is counted; the difference is that the PRD's rough count put unassigned locations in category 2.
 
-**Q2 (hand check): PENDING.** 200 seeded 2025 non-vehicle burglaries with coordinates (`random.Random(180)` over the id-sorted list of 6,165), the rule split 131 residential / 61 commercial / 8 unassigned. Jack labels from satellite and Street View at the published point, blind to the City's location text: Home / Business or institution / Not a building / Can't tell. Agreement = the rule's class equals his label, can't-tell excluded (also reported counted as disagreement). Gate: ≥ 90%. Reproduce: `python -m eval.crime_categories draw` then `score labels.json`. The sheet and answer key stay out of git (block-level rows).
+**Q2.** The PRD's 200-incident hand check was drawn (`random.Random(180)` over the id-sorted 6,165 non-vehicle 2025 burglaries with coordinates; rule split 131 residential / 61 commercial / 8 unassigned) and then waived by Jack; Item 185 scores the same sample against an automated proxy. The label sheet and answer key are kept outside git in case a hand check is ever wanted.
 
-**Revisit if** the City adds or renames a location value (the golden test fails on an unknown value only if it's in the snapshot: the data-quality alarm in the build covers new ones), or Q2 fails.
+**Revisit if** the City adds or renames a location value (the golden test fails on an unknown value only if it's in the snapshot: the data-quality alarm in the build covers new ones), or a hand check is run (Item 185).
 
 ## Item 181: Aug 2024 continuity (Q3): categories 1, 2, 3, 5 keep their full history; category 4 starts 2024-08 (2026-12-11, step 0.2)
 
@@ -78,3 +78,71 @@ With a ±6-month window nothing is flagged (category 5 has a CI below 0 but sits
 **Revisit if** step 0.5 fixes the band definition (rerun `python -m eval.crime_footprints run --index <discovery_index.db>` with `BAND_QUANTILES` / `band_of` replaced; the `B2_control_raw` block shows what footprints add), step 0.3's exposure tables change the exposed-cell sets, the archive adds published points per block (footprints grow, thin blocks shrink from 37% of labels), or Q2 (Item 180) changes the residential/commercial table: categories 1 and 2 would need rerunning (about 3 minutes, no new pulls needed beyond `pull`).
 
 **Limits stated.** Bands are provisional; exposure is a land-use proxy; the footprint points come from the five families' incidents only, not every crime on the block; the in-sample footprint can only reduce disagreement, not add it; no row-level data is committed.
+
+## Item 183: exposure tables, dasymetric allocation, the suppression rule and gates X1-X4 (2026-12-11, step 0.3)
+
+**Result.** Run on validation data only (incidents 2020-12-01 to 2024-12-31; the pull is capped before 2025 and the gate script asserts it). **Only category 1 (residential burglary) at H3 res 7 passes all four gates** (Census occupied units, Assessor units and the plan hybrid all pass; ~140 cells of ~5 km², coarse). **No candidate passes for categories 2, 3 and 5 at any resolution; category 4 can't be tested on validation data** (5 months, needs 36). The fallback for a category with no passing candidate (peer comparison only, or not shipped) is Jack's call at launch (PRD C3), not made here. The resolution is step 0.4's choice; the table below is the input to it.
+
+**Code.** `backend/crime_patterns/exposure.py` (pure, tested in `backend/tests/test_crime_exposure.py`): `allocate` (PRD steps 1-4 in order), `CellLedger` (per-cell mass by method, `fallback_share`, mix), `suppress` (the §4a rule with reasons), `rate_bands` (quintiles), `source_gap`. `eval/crime_exposure/` is the reproducible pipeline (`fetch`, `build`, `gates`; tables stay in `~/urbanlayer-local-data/crime-exposure/`, only `eval/results/2026-12-11-crime-exposure/gates.json` is committed). Packages it needs (h3, statsmodels, pandas, pyshp, pyproj) are in `eval/crime_exposure/requirements.txt`, not the app's.
+
+**Denominators built** (each allocated to H3 res 7, 8, 9; three vintages: forecast origin of fold 1, fold 2, current): Census 2020 occupied and total housing units (H1) and residents (P1) by block; Assessor units per lot (characteristics for class 2, Commercial Valuation for apartments, condo unit PINs, class defaults; 1.30M units, 94.9% of residential lots have a stated count; a first build double-counted hotel rooms and key-PIN changes, fixed); active business licenses de-duplicated to distinct addresses by term dates; commercial building area; LODES 2020/2021/2022 jobs; ACS 2018-22 B25046 vehicles by tract (→ blocks by occupied units → cells); commuter vehicles = vehicles + 0.494 × jobs (**ACS B08601 is published only down to the place, not the tract**, so one citywide drive-to-work factor: drove alone + half of carpoolers over all workers); off-street parking supply (parcels flagged parking, 330 sq ft a stall); residents + jobs; plus CTA weekday entries. **Registered vehicles (e): not available in a public dataset; asking the City costs Jack a message, so not asked.**
+
+**Allocation measured** (share of housing units by step; blocks wholly inside one cell):
+
+| Res | Blocks whole | Whole | Assessor units | Footprints | Land use | Area (fallback) |
+|---|---|---|---|---|---|---|
+| 7 | 87.8% | 86.1% | 13.4% | 0.04% | 0.02% | 0.4% |
+| 8 | 69.2% | 66.1% | 32.7% | 0.3% | 0.03% | 1.0% |
+| 9 | 32.2% | 27.1% | 70.5% | 0.6% | 0.2% | 1.8% |
+
+The PRD's assumption that most blocks fall in one cell holds at res 7, partly at 8, and fails at 9. Jobs lean on the fallback more (res 9: 12.0% by plain area). Lots crossing a cell edge: 2.7%, 6.8%, 17.6%. Cells that change band between dasymetric and plain area: category 1 Census 2.9%, 5.8%, 8.6% of banded cells at res 7, 8, 9; vehicles 21%, 33%, 37% at res 7, 8, 9 (tract → block → cell leans on the allocation choice).
+
+**Suppression rule and floors.** Written as code with the PRD's thresholds (fallback ≥ 25%, band depends on allocation, below floor, sources > 30% apart unless shown right). **Floors 50 occupied units / 10 distinct premises / 50 households confirmed, unchanged:** at res 8 category 1 the proportionality coefficient is 0.92-0.94 for floors 0 to 50 and 0.86 (CI 0.64-1.07) at 200; the floor 50 drops 12 cells holding 0.1% of incidents; the premises floor 10 drops 24% of cells holding 2.4% of incidents. Share of cells suppressed (category 1, Census): 12.6%, 19.6%, 32.0% at res 7, 8, 9 (6.8%, 8.7%, 16.7% of incidents); vehicles 28%, 41%, 53%. The "one source shown right" exception (the Assessor's excess is buildings built since 2020) fired in 0, 1 and 16 cells, so the plan hybrid ≈ Census.
+
+**Gates** (cluster-robust by community area; X1 36 months 2022-01 to 2024-12 on cells at or above the floor; X2 both PRD folds; the null is the area-only model, no peer groups, and the stricter version with peer groups is in the JSON beside it):
+
+| Cat, candidate | X1 coef (95% CI) res 7 / 8 / 9 | X2 gain, fold1, fold2 at res 7 / 8 | X3 | Verdict |
+|---|---|---|---|---|
+| 1 Census occupied | 1.03 (0.86-1.19) / 0.93 (0.75-1.11) / 0.61 | 17.5%, 6.1% / 11.2%, 4.3% | pass at all | **pass at res 7**; fails X2 fold 2 at res 8 by 0.7 point |
+| 1 Assessor units | 0.99 / 0.85 (0.63-1.07, fails) / 0.57 | 18.8%, 6.5% / 11.7%, 4.95% | res 8, 9 fail (small areas) | pass at res 7 only |
+| 2 licenses | 0.96 (0.87-1.04) / 0.95 (0.84-1.07) / 0.90 (0.75-1.04) | res 8: 18.8%, 10.4% | **fails** (worst community area 0.75 / 0.5 / 0.43) | X1, X2 pass at res 8; fails X3 on 3 to 8 small areas |
+| 2 building area, jobs | 0.68, 0.67 / 0.39, 0.38 / 0.22, 0.34 | pass at 7 only | mixed | fail X1 |
+| 3 vehicles (ACS) | 0.93 (0.72-1.14) / 0.21 / -0.15 | -5.4%, 7.2% / -1.0%, 3.3% | fails | fail |
+| 3 commuter, parking | 0.79, 0.52 / 0.18, 0.11 / 0.05, -0.04 | < 5% | fails | fail |
+| 5 residents + jobs, + transit | 1.26, 1.26 / 1.11, 1.13 / 0.57, 0.54 | negative | pass at 7, 8 | fail X2 |
+| 5 residents | 1.39 / 0.94 / 0.51 | negative | fails | fail |
+
+Category 4 (v_acs, 5-month exploratory X1 only, not a gate): 1.15 / 0.29 / 0.03.
+
+**X4.** Census total housing units vs Assessor units (like for like: the Assessor counts vacant units): Pearson 0.963, 0.938, 0.925, Spearman 0.99, 0.99, 0.96: **pass at all three**. Cells > 30% apart: 8 of 137, 46 of 757, 368 of 4,111 above the floor (Loop and Near North largest: Assessor ~1.6-2.0× the Census in a few cells). Totals: Census 1.263M total (1.143M occupied), Assessor 1.301M.
+
+**Reading it.** (1) Exposure helps where the thing exposed is a place people live or run a business: residential burglary per housing unit and commercial burglary per licensed address are proportional (coefficient near 1). (2) Vehicle crime fails exactly as the PRD expected: the coefficient collapses at finer cells (0.93, 0.21, -0.15), and a vehicle rate is mostly a function of how the tract's vehicles were spread. (3) At res 9 every coefficient falls (category 1: 0.61): incidents shifted to a neighboring cell by the City's block-level points break proportionality; step 0.4's block-footprint weights are the remedy to test, so revisit X1 at res 9 after B1. (4) X2 is the binding gate for category 1 at res 8; the gate is frozen and I did not move it. (5) X3's "no community area below 90%" is brittle at coarse resolutions: a community area with 2 cells and one without a license fails it. Reported as the gate reads.
+
+**Limits stated.** Assessor, ACS and the parcel layer are the current vintage at both fold origins (only licenses, LODES and CTA vary by origin); peer groups use the current land-use classes; parcel polygons are PTAXSIM's with 609 point stand-ins; the cell's community area is the one holding its center; some X2 fold gains are numerically unstable where a model fits Poisson-like (category 2, res 7, fold 1, treated as inconclusive: -1.8e15 / 1.0 values in the JSON mark them); category 4's X1/X2 wait for 36 months of the post-Aug-2024 coding.
+
+**Q2 (Item 185, 2026-12-12):** passed, weakly, with the location table unchanged, so no rerun. If a later hand check changes the table, rerun `build` (classification only; denominators unchanged) and `gates`; categories 1 and 2 would move, 3-5 would not.
+
+**Alternatives.** X2 null with peer groups (stricter): kept as a sensitivity (category 1 res 7 then fails fold 2: 4.4%); the literal reading, the PRD's "area-only model (d)", is the gate. Assessor-only housing denominator: passes X1, but its unit counts are 1.30M vs 1.26M Census total and its large-building counts carry the Commercial Valuation's quirks. **Revisit if** step 0.4 changes the cell assignment (block footprints), the resolution is chosen above res 7, or the City publishes registered vehicles by area.
+
+**Evidence.** `python -m eval.crime_exposure fetch; build; gates` (≈10 min with the cache); numbers in `eval/results/2026-12-11-crime-exposure/gates.json`.
+
+## Item 185: Q2 scored against an automated proxy instead of the hand check: passes, weakly (2026-12-12, step 0.2)
+
+**Decision.** Jack waived the hand check (relayed by the coordinating session, 2026-12-12: "I'd rather just go with the thing on this than having to actually go through 200 different scenarios"). Q2 is scored on the same 200 incidents against the Assessor's classes of the parcels on each incident's published hundred block, and **passes**: 110 of 119 scored incidents agree, **92.4%** (95% Wilson 86.2% to 96.0%; gate ≥ 90%). The location table was not changed.
+
+**The rule (committed before the first run; `eval/crime_location_proxy.py`).** The City's block label is matched to parcel addresses with the same direction, street and hundred (both sides of the street); the shifted point isn't used. One vote per distinct address. Residential = classes 2, 3, 9; non-residential = 4 to 8 and exempt; mixed-use 2-12 and 3-18 count for neither; vacant land, 5-90 and railroad aren't counted. A block is unambiguous when ≥ 80% of counted addresses are on one side. Parcels: the citywide Discovery index `idx-20261029-1793256750-882328p` (step 0.3's download holds no parcel addresses, so it couldn't be reused).
+
+**Numbers.** Of 200 blocks: 104 residential, 18 commercial, **67 ambiguous**, **11 with no parcel matched**. 119 scored (the other 81: ambiguous, unmatched, or the rule made no claim). Rule residential agrees 98/102 (96%); **rule commercial agrees 12/17 (71%)**. Counting the 3 unassigned-rule incidents on unambiguous blocks as disagreements: 90.2%. Disagreeing values: APARTMENT 3, SMALL RETAIL STORE 2, COMMERCIAL / BUSINESS OFFICE 2, RESTAURANT 1, RESIDENCE 1; none points to a wrong table entry (a shop on a mostly residential block is the expected cause).
+
+**How weak this is. Read before relying on it.**
+- **It tests the block, not the incident.** A burgled corner store on a residential block counts as a disagreement, and a mis-filed home on the same block counts as agreement.
+- **It barely beats a constant.** 103 of the 119 scored blocks are residential, so calling every one of those incidents residential would score 86.6%.
+- **It depends on the unit of count.** Counting every PIN (each condo unit a vote) gives 110/127 = **86.6%, a fail**. Per address was fixed before the run, because a condo tower would otherwise outvote its block; the coordinator's note had said "≥80% of parcels" as an example.
+- **81 of 200 incidents aren't checked at all,** mostly on the mixed arterial blocks where the rule is hardest.
+- The interval reaches below 90%.
+
+**Alternatives.** (a) Jack labels all 200 (the PRD's gate): the only direct test; waived. (b) A smaller hand sample, say 50 weighted to commercial and mixed blocks: the cheapest way to test the weak side; not asked of him now. (c) This proxy: free and reproducible, weaker. (d) Parcels by distance from the shifted point: the point can be up to about 660 ft off, so the block label is the better key.
+
+**Revisit if** any residential / commercial split is about to launch (categories 1 and 2): a small hand check re-opens first, weighted to commercial-rule incidents. Also if the location table changes.
+
+**Evidence.** `python -m eval.crime_location_proxy --key <sample_key.json> --index <citywide discovery_index.db>`; counts in `eval/results/2026-12-11-crime-categories/location_proxy.json`.

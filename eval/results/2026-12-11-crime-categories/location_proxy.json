@@ -1,0 +1,81 @@
+{
+ "index_data_version": "idx-20261029-1793256750-882328p",
+ "sample": 200,
+ "missing_from_portal": 0,
+ "by_address": {
+  "blocks": {
+   "residential": 104,
+   "ambiguous": 67,
+   "no_match": 11,
+   "commercial": 18
+  },
+  "scored": 119,
+  "agree": 110,
+  "agreement": 0.9243697478991597,
+  "wilson95": [
+   0.8624938251761601,
+   0.9597032155657385
+  ],
+  "agreement_counting_unassigned": 0.9016393442622951,
+  "table": {
+   "rule=commercial block=commercial": 12,
+   "rule=commercial block=residential": 5,
+   "rule=residential block=commercial": 4,
+   "rule=residential block=residential": 98,
+   "rule=unassigned block=commercial": 2,
+   "rule=unassigned block=residential": 1
+  },
+  "by_rule": {
+   "residential": [
+    98,
+    102
+   ],
+   "commercial": [
+    12,
+    17
+   ]
+  },
+  "disagreeing_location_values": {
+   "APARTMENT": 3,
+   "SMALL RETAIL STORE": 2,
+   "COMMERCIAL / BUSINESS OFFICE": 2,
+   "RESTAURANT": 1,
+   "RESIDENCE": 1
+  }
+ },
+ "by_pin": {
+  "blocks": {
+   "residential": 112,
+   "ambiguous": 58,
+   "no_match": 11,
+   "commercial": 19
+  },
+  "scored": 127,
+  "agree": 110,
+  "agreement": 0.8661417322834646,
+  "wilson95": [
+   0.7960649043048902,
+   0.9147182105454328
+  ],
+  "agreement_counting_unassigned": 0.8396946564885496,
+  "table": {
+   "rule=commercial block=commercial": 13,
+   "rule=commercial block=residential": 13,
+   "rule=residential block=commercial": 4,
+   "rule=residential block=residential": 97,
+   "rule=unassigned block=commercial": 2,
+   "rule=unassigned block=residential": 2
+  },
+  "by_rule": {
+   "residential": [
+    97,
+    101
+   ],
+   "commercial": [
+    13,
+    26
+   ]
+  }
+ },
+ "q2": "PASS"
+}
