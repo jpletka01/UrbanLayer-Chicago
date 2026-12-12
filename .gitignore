@@ -116,3 +116,6 @@ eval/results/2026-12-11-crime-exposure/*
 !eval/results/2026-12-11-crime-exposure/gates.json
 eval/results/2026-12-11-crime-footprints/*
 !eval/results/2026-12-11-crime-footprints/results.json
+# Crime patterns step 0.5 (Item 184): only the summary numbers are committed.
+eval/results/2026-12-12-crime-descriptive/*
+!eval/results/2026-12-12-crime-descriptive/results.json
