@@ -238,3 +238,17 @@ Code: `backend/crime_patterns/forecast.py` (tested in `backend/tests/test_crime_
 **Alternatives.** Waiting until 2026-12-15 for the last 91-day window (one of 20 origins; it can't move a -49% to +3% result past a 5% gate). Loosening K's flag to get more cases (rejected: that would test a different product). Judging every challenger and taking the best (rejected: that chooses on the sealed data).
 
 **Revisit if** the archive gives a year of point-in-time data (a new, unseen test period is the only honest way to try another model), a finer unit becomes sufficient, or a modelling approach appears that forecasts the citywide level. **The 2025-2026 data is now spent as a test set.**
+
+## Item 187: Report 1: all four readings are no-go; no fairness audit on a failed reading (2026-12-12, step 0.7)
+
+**Decision.** Report 1 (`plans/2026-12-12_crime-patterns-report-1.md`): **typical pattern, descriptive recent activity, the "unusual increase" label and the outlook are all no-go** under the PRD's C5 rules. Recommendation to Jack: launch nothing, don't set up step 0.1, drop 0.8, don't run 0.9, cancel 0.10-0.11, keep the code. **Closing Phase 0, funding the archive and any launch are Jack's.**
+
+**Gate basis.** Typical: B2 fails on every grid; D1 and D2 fail at every unit including community areas (Item 184). Recent: needs the typical range. Label: A2 fails. Outlook: O1 and O2 fail, K not testable (Item 186). S1, S2 and A1 pass, but the persistence line is defined only beside a typical reading.
+
+**Fairness audit (F1-F4) not run:** there is no reading to audit, and auditing a failed one would decide nothing. It would need a passing reading, plus incidents and areas grouped by tract income, renter share and majority group. The one dimension that depends on no reading was measured, F3 by community area, 2022-01 to 2026-10 (`eval/crime_missing_data.py`, `eval/results/2026-12-12-crime-forecast/missing_data.json`): no coordinates 0.4% citywide, only O'Hare over twice that (1.4%); burglary location unplaced 5.6% citywide, over twice that in East Garfield Park (11.3%), Near South Side (14.2%) and Douglas (11.8%). Community areas are the unit F3 would fall back to, so its remedy (attribute at community area) is already in place there; the unplaced-location share would need a stated caveat on any burglary reading in those three.
+
+**Decisions by the main session** (Jack's standing "Carry on... I don't want to be stopped", 2026-12-12): D1 keeps the definition fixed before the run; B2 stays as written and community-area readings are judged on their own gates; categories 2, 3, 5 don't ship as typical readings; A3 (step 0.9) deferred, and Report 1 recommends not running it.
+
+**Alternatives.** Running F1-F2 on the failed typical reading as information (rejected: the fix for a failed reading would change what is audited). Proposing the persistence line as its own reading (named in the report as an option, not recommended: it is a new reading outside the approved PRD, coarse, and close to the counts the Profile already shows).
+
+**Revisit if** Jack changes a gate or approves a new reading, or an archive gives a new unseen test period.

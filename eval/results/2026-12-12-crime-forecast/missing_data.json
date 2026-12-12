@@ -1,0 +1,24 @@
+{
+ "from": "2022-01-01",
+ "to": "2026-10-31",
+ "no_coordinates": {
+  "incidents": 202153,
+  "citywide": 0.0038,
+  "areas_measured": 76,
+  "areas_over_twice_citywide": {
+   "76": 0.0139
+  },
+  "highest": 0.0139
+ },
+ "burglary_location_unplaced": {
+  "incidents": 33888,
+  "citywide": 0.0561,
+  "areas_measured": 57,
+  "areas_over_twice_citywide": {
+   "27": 0.1126,
+   "33": 0.1423,
+   "35": 0.1182
+  },
+  "highest": 0.1423
+ }
+}
