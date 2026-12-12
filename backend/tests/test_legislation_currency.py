@@ -24,6 +24,8 @@ from backend.models import CodeChunk, ContextObject, OverlayDistrict, PropertySu
 from backend.retrieval import clerk
 
 FIXTURE = Path(__file__).parent / "fixtures" / "clerk" / "code_amendments_since_2026-03-18.json"
+# The next recording (the monthly review of 2026-12-12): final code amendments acted on 2026-10-21 to 2026-12-12.
+FIXTURE_DEC = Path(__file__).parent / "fixtures" / "clerk" / "code_amendments_2026-10-21_to_2026-12-12.json"
 NOW = datetime(2026, 10, 21, 12, 0, tzinfo=timezone.utc)
 
 TITLE17 = {
@@ -33,6 +35,7 @@ TITLE17 = {
 }
 CITED_OTHER = {"SO2025-0021852", "SO2026-0024086", "O2026-0024022", "O2026-0026243", "SO2025-0017573",
                "SO2026-0027237", "SO2026-0027165"}
+TITLE17_DEC = {"SO2026-0026237"}  # Lawrence + Belmont TOD streets, passed 2026-12-08
 # Passed on or before 2026-06-17 and reviewed in WS1 M4 (SO2026-0024930 only partly in the text).
 IN_2026_06_17_TEXT = {
     "O2025-0018447", "O2026-0024064", "SO2025-0017570", "SO2026-0024923", "O2026-0025414", "SO2026-0024930",
@@ -54,11 +57,16 @@ def _passed() -> list[clerk.ClerkMatter]:
     return [m for m in _matters() if m.passed and m.passed_on and m.passed_on > date(2026, 3, 18)]
 
 
+def _passed_dec() -> list[clerk.ClerkMatter]:
+    rows = [clerk.ClerkMatter.from_api(r) for r in json.loads(FIXTURE_DEC.read_text())["data"]]
+    return [m for m in rows if m.passed and m.passed_on]
+
+
 def _write_snapshot(checked_at: datetime | None = NOW - timedelta(hours=2), status: str = "ok", rows=None) -> dict:
     snap = {
         "schema": 1, "vintage": "2026-03-18", "status": status,
         "checked_at": checked_at.strftime("%Y-%m-%dT%H:%M:%SZ") if checked_at else None,
-        "code_amendments": rows if rows is not None else [r for r in map(am.live_record, _passed()) if r["relevance"] != "other"],
+        "code_amendments": rows if rows is not None else [r for r in map(am.live_record, _passed() + _passed_dec()) if r["relevance"] != "other"],
     }
     currency.snapshot_path().write_text(json.dumps(snap))
     return snap
@@ -75,6 +83,19 @@ def test_the_classifier_finds_the_16_title17_amendments_and_none_of_the_other_81
     assert by_class["title17"] == TITLE17  # includes the "Titles 2, 14A, ... 17 and 18" omnibus
     assert by_class["cited_other"] == CITED_OTHER
     assert len(by_class["other"]) == 74  # liquor moratoria, meters, procurement ...
+
+
+def test_the_december_recording_has_one_title17_amendment_and_nothing_cited():
+    passed = _passed_dec()
+    assert len(passed) == 6
+    by_class: dict[str, set[str]] = {}
+    for m in passed:
+        by_class.setdefault(am.relevance(m.title), set()).add(m.record_number)
+    assert by_class == {
+        "title17": TITLE17_DEC,
+        # liquor (4-60-023), parking-meter payments (2-32-385), vehicle transfers (11-12), debt checks (Titles 1, 2, 4, 14; no section in the title)
+        "other": {"O2026-0029681", "O2026-0029051", "O2026-0029388", "SO2026-0026039", "SO2026-0027231"},
+    }
 
 
 def test_sections_come_from_the_title_most_specific_first():
@@ -120,8 +141,8 @@ def test_section_overlap_follows_the_indexed_articles(indexed_code, a, b, expect
 
 def test_the_review_file_matches_the_live_list():
     reviews = currency.load_reviews()
-    live = {m.record_number: m for m in _passed()}
-    assert set(reviews) == TITLE17 | CITED_OTHER
+    live = {m.record_number: m for m in _passed() + _passed_dec()}
+    assert set(reviews) == TITLE17 | CITED_OTHER | TITLE17_DEC
     for rec, a in reviews.items():
         m = live[rec]
         assert a["passed_on"] == m.passed_on.isoformat() and a["url"] == m.url
@@ -145,14 +166,14 @@ def test_amendments_touching_prefix_rules():
     _write_snapshot()
     assert {a["record"] for a in currency.amendments_touching("17-3-0503-D")} == {"O2026-0025463", "O2026-0025464", "O2026-0026042"}
     assert {a["record"] for a in currency.amendments_touching("17-3-0500")} == {"O2026-0025463", "O2026-0025464", "O2026-0026042"}
-    assert [a["record"] for a in currency.amendments_touching("17-3-0600")] == ["SO2026-0025391"]
+    assert [a["record"] for a in currency.amendments_touching("17-3-0600")] == ["SO2026-0026237", "SO2026-0025391"]
     assert currency.amendments_touching("17-2-0304-A") == []
 
 
 def test_amendments_since_uses_the_date_given():
     _write_snapshot()
-    assert {a["record"] for a in currency.amendments_since(date(2026, 9, 23))} == {"SO2026-0025391", "SO2026-0028463"}
-    assert len(currency.amendments_since(date(2026, 3, 18), currency.ALL_SCOPES)) == 23
+    assert {a["record"] for a in currency.amendments_since(date(2026, 9, 23))} == {"SO2026-0025391", "SO2026-0028463", "SO2026-0026237"}
+    assert len(currency.amendments_since(date(2026, 3, 18), currency.ALL_SCOPES)) == 24
 
 
 @pytest.mark.parametrize("age,state", [
@@ -172,16 +193,16 @@ def test_never_checked_or_suspect_is_unknown():
 def test_fresh_gives_the_count():
     _write_snapshot()
     cc = currency.code_currency(now=NOW)
-    assert cc["check_state"] == "fresh" and cc["since"] == {"title17": 10, "cited_other": 5}  # 2026-06-17 text (WS1 M4)
-    assert len(cc["amendments"]) == 10  # other titles only when they touch something cited
-    assert "Since then City Council has passed 10 amendments to the Zoning Ordinance (Title 17)" in currency.currency_sentence(cc)
+    assert cc["check_state"] == "fresh" and cc["since"] == {"title17": 11, "cited_other": 5}  # 2026-06-17 text (WS1 M4); +SO2026-0026237 (2026-12-08)
+    assert len(cc["amendments"]) == 11  # other titles only when they touch something cited
+    assert "Since then City Council has passed 11 amendments to the Zoning Ordinance (Title 17)" in currency.currency_sentence(cc)
     assert "(checked Oct 21, 2026)" in currency.currency_sentence(cc)
 
 
 def test_aging_gives_the_count_as_of_the_check():
     _write_snapshot(NOW - timedelta(days=5))
     s = currency.currency_sentence(currency.code_currency(now=NOW))
-    assert s.endswith(" As of Oct 16, 2026, City Council had passed 10 amendments to the Zoning Ordinance (Title 17) since then that are not in this text.")
+    assert s.endswith(" As of Oct 16, 2026, City Council had passed 11 amendments to the Zoning Ordinance (Title 17) since then that are not in this text.")
 
 
 @pytest.mark.parametrize("setup", ["missing", "stale", "suspect"])
@@ -218,7 +239,7 @@ def test_an_unreviewed_live_amendment_still_shows_with_its_title():
 
 def test_the_snapshot_is_reloaded_when_it_changes():
     _write_snapshot(rows=[])
-    assert currency.code_currency(now=NOW)["since"]["title17"] == 10  # from the review file
+    assert currency.code_currency(now=NOW)["since"]["title17"] == 11  # from the review file
     _write_snapshot(NOW - timedelta(days=30))
     path = currency.snapshot_path()
     import os
@@ -253,7 +274,7 @@ def test_the_parcel_context_lists_all_title17_relevant_first():
         property=PropertySummary(pin14="13131000010000"),
     )
     cc = ctx.code_currency
-    assert len(cc["amendments"]) == 10
+    assert len(cc["amendments"]) == 11
     relevant = [a["record"] for a in cc["amendments"] if a["parcel_relevant"]]
     # TOD streets by address. The B3 gas-station change (17-3-0207) is in the 2026-06-17
     # text now, so it no longer counts as "not reflected on this page".
@@ -316,7 +337,7 @@ def test_footer_says_how_current_the_code_is_and_which_amendments_touch_what_was
     ctx = ContextObject(code_chunks=[chunk])
     footer = build_sources_footer({}, [(1, chunk)], "2026-03-18", ctx.code_currency)
     line = footer.strip().splitlines()[-1]
-    assert line.startswith("- **Code text current through Jun 17, 2026** · 10 later zoning amendments (3 touch sections cited above: ")
+    assert line.startswith("- **Code text current through Jun 17, 2026** · 11 later zoning amendments (3 touch sections cited above: ")
     assert "[O2026-0026042](https://chicityclerkelms.chicago.gov/Matter/?matterId=" in line and "(§17-3-0500)" in line
 
 
@@ -356,7 +377,7 @@ def test_the_context_the_model_sees_carries_code_currency():
     _write_snapshot(checked_at=datetime.now(timezone.utc) - timedelta(hours=2))
     ctx = ContextObject(resolved_address="4000 N Western Ave", parcel_zoning=ZoningSummary(zone_class="B3-2"))
     payload = json.loads(ctx.model_dump_json(exclude={"analytics"}))
-    assert payload["code_currency"]["since"]["title17"] == 10
+    assert payload["code_currency"]["since"]["title17"] == 11
     assert payload["code_currency"]["amendments"][0]["record"] == "SO2026-0025391"
 
 
@@ -369,7 +390,7 @@ def test_the_model_gets_full_rows_only_for_what_touches_the_parcel_or_the_code()
     text = _build_user_text(ctx, "What can I build here?")
     payload = json.loads(text.split("```json\n", 1)[1].split("\n```", 1)[0])
     rows = {a["record"]: a for a in payload["code_currency"]["amendments"]}
-    assert len(rows) == 10 and payload["code_currency"]["since"]["title17"] == 10
+    assert len(rows) == 11 and payload["code_currency"]["since"]["title17"] == 11
     assert rows["SO2026-0025391"]["summary"].startswith("Adds §17-3-0600") and rows["SO2026-0025391"]["parcel_relevant"]
     assert set(rows["SO2026-0028463"]) == {"record", "passed_on", "title"}  # untouched: compact
     assert "url" not in rows["SO2026-0025391"]  # links come from the Sources footer
@@ -395,10 +416,10 @@ def test_report_block_states_the_vintage_the_count_and_the_parcel_items():
     html = _html()
     assert "How current the law in this report is" in html
     assert "current through the Council Journal of June 17, 2026" in html
-    assert "Since then City Council has passed 10 amendments to the Zoning Ordinance (Title 17)" in html
+    assert "Since then City Council has passed 11 amendments to the Zoning Ordinance (Title 17)" in html
     assert "This one may affect this parcel:" in html  # TOD Streets; the gas-station change is in the text now
     # the parcel's rows in the zoning section, all 10 under Data Sources
-    assert "All 10 amendments passed since are listed under Data Sources &amp; Disclaimers." in html
+    assert "All 11 amendments passed since are listed under Data Sources &amp; Disclaimers." in html
     assert "Code amendments passed since the Council Journal of June 17, 2026" in html
     assert html.count("May affect this parcel") == 2 and html.count("SO2026-0028463") == 1
     assert "Law passed since the code text, applied to this parcel" in html and "October 14, 2026" in html
@@ -458,7 +479,10 @@ def test_a_section_added_after_the_text_explains_itself_instead_of_a_bare_404(cl
             r = client.get(path)
             assert r.status_code == 404
             detail = r.json()["detail"]
-            assert detail["not_in_published_code"] and detail["added_by"][0]["record"] == "SO2026-0025391"
+            assert detail["not_in_published_code"]
+            # SO2026-0026237 added two segments to it; the message points at the ordinance that created it
+            assert [a["record"] for a in detail["added_by"]] == ["SO2026-0026237", "SO2026-0025391"]
+            assert "SO2026-0025391, passed 2026-10-14, added or changed it" in detail["message"]
             assert "isn't in the published Municipal Code text" in detail["message"]
         assert client.get("/section/17-2-0300").json()["detail"] == "Section 17-2-0300 not found"
 
@@ -475,9 +499,9 @@ def test_admin_code_currency_is_admin_only_and_offline(client):
         d = client.get("/api/admin/code-currency").json()
     finally:
         main.app.dependency_overrides.pop(require_admin, None)
-    assert d["code"]["source_id"] == "code.municipal_text" and d["code"]["lag"]["title17_passed_since"] == 10
+    assert d["code"]["source_id"] == "code.municipal_text" and d["code"]["lag"]["title17_passed_since"] == 11
     assert d["clerk"]["source_id"] == "chi.clerk.legislation" and d["clerk"]["snapshot_state"] == "ok"
-    assert len(d["amendments"]) == 15 and d["map_lag"]["check_status"] == "missing"  # 10 Title 17 + 5 cited (incl. the omnibus remainder)
+    assert len(d["amendments"]) == 16 and d["map_lag"]["check_status"] == "missing"  # 11 Title 17 + 5 cited (incl. the omnibus remainder)
 
 
 # --- the daily sync -----------------------------------------------------------------------------

@@ -17,7 +17,7 @@ from __future__ import annotations
 from typing import Iterable
 
 from backend.legislation import currency
-from backend.retrieval.tod_streets import RECORD as TOD_RECORD, tod_street_note, tod_street_status
+from backend.retrieval.tod_streets import tod_street_note, tod_street_status
 
 SCO_RECORD = "SO2026-0027187"
 SCO_NAME = "milwaukee avenue special character overlay"
@@ -112,10 +112,9 @@ def applied_law_notes(address: str | None, overlays: Iterable = ()) -> list[dict
     overlays = list(overlays)
     types = {getattr(o, "layer_type", None) for o in overlays}
     notes: list[dict] = []
-    if _applied(TOD_RECORD) is not None:
-        status = tod_street_status(address)
-        if status:
-            notes.append(tod_street_note(status))
+    status = tod_street_status(address)  # None unless the segment's own ordinance is reviewed and applied
+    if status:
+        notes.append(tod_street_note(status))
     notes += _ped_notes(address, types)
     sco = _sco_note([getattr(o, "name", None) for o in overlays if getattr(o, "layer_type", None) == "special_district"])
     if sco:

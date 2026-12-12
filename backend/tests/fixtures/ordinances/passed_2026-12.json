@@ -1,0 +1,14 @@
+{
+  "_readme": "Transcriptions of the parts of passed ordinances the product applies ahead of codification (WS1 M4b), December 2026 Council meeting. Read from the Clerk's scanned PDF (no text layer) in a Claude Code session on 2026-12-12; Jack approves in the monthly-review PR. Labeled data, not model output at runtime. tests/test_applied_law.py pins the code to this file; once the code text carries the change, the same test pins the code to the code text instead.",
+  "SO2026-0026237": {
+    "what": "Two TOD-street segments added to the §17-3-0600 segment table (the ordinance heads its table '17-3-0602-F [TOD Streets.]'; Section 3 amends Section 17-3-0600)",
+    "attachment": "SO2026-0026237 Substitute Ordinance.pdf",
+    "pages_read": "1 of 1",
+    "segments": [
+      {"street": "Lawrence", "from": "Clark", "to": "Western", "coord_from": "1500W", "coord_to": "2400W", "maps": ["11-H", "11-G", "13-H", "13-G"]},
+      {"street": "Belmont", "from": "Western", "to": "Campbell", "coord_from": "2400W", "coord_to": "2460W", "maps": ["9-I"]}
+    ],
+    "common_address": ["1500 - 2400 W. Lawrence Avenue", "2400 - 2460 W. Belmont Avenue"],
+    "effective": "full force and effect upon due passage and publication"
+  }
+}

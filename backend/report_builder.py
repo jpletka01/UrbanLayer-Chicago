@@ -2282,10 +2282,10 @@ def _synthesize_opportunities_constraints(
 
     # Law passed after the code text, applied ahead of codification (WS1 M4b).
     overlay_types = [o.layer_type for o in (reg.overlays or [])] if reg else []
-    if tod_street_status(ctx.resolved_address):
+    if tod := tod_street_status(ctx.resolved_address):
         constraints.append({
             "signal": t("oc.tod_street.signal"),
-            "detail": t("oc.tod_street.detail"),
+            "detail": t("oc.tod_street.detail", record=tod["record"]),
             "category": "regulatory",
         })
 
