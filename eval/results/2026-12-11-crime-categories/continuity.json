@@ -1,0 +1,296 @@
+{
+ "primary: +-12 months, placebos 2022-07+": {
+  "cat1": {
+   "pre": 4967,
+   "post": 4301,
+   "step_pct": -19.60355995373595,
+   "ci_pct": [
+    -33.993013759002984,
+    -2.0772203034170937
+   ],
+   "placebo_n": 14,
+   "placebo_p95_pct": 23.071257758058515,
+   "placebo_max_pct": 26.530596013929287,
+   "shift": true,
+   "ci_excludes_zero": true,
+   "beyond_placebo_p95": true,
+   "at_least_10pct": true
+  },
+  "cat2": {
+   "pre": 2277,
+   "post": 2087,
+   "step_pct": 9.908819362538953,
+   "ci_pct": [
+    -54.492557103746186,
+    165.4499529056519
+   ],
+   "placebo_n": 14,
+   "placebo_p95_pct": 57.580695473941844,
+   "placebo_max_pct": 58.62814738694978,
+   "shift": false,
+   "ci_excludes_zero": false,
+   "beyond_placebo_p95": false,
+   "at_least_10pct": false
+  },
+  "cat3": {
+   "pre": 20107,
+   "post": 15980,
+   "step_pct": -6.474866893571317,
+   "ci_pct": [
+    -21.200482836105667,
+    11.002590337990357
+   ],
+   "placebo_n": 14,
+   "placebo_p95_pct": 52.59765225506958,
+   "placebo_max_pct": 62.15305069512728,
+   "shift": false,
+   "ci_excludes_zero": false,
+   "beyond_placebo_p95": false,
+   "at_least_10pct": false
+  },
+  "cat5": {
+   "pre": 9770,
+   "post": 6630,
+   "step_pct": -7.3049379717915555,
+   "ci_pct": [
+    -19.290225580557397,
+    6.460147933997301
+   ],
+   "placebo_n": 14,
+   "placebo_p95_pct": 38.650803022051775,
+   "placebo_max_pct": 45.36068839602443,
+   "shift": false,
+   "ci_excludes_zero": false,
+   "beyond_placebo_p95": false,
+   "at_least_10pct": false
+  },
+  "cat1_garage": {
+   "pre": 850,
+   "post": 738,
+   "step_pct": -31.18653806171059,
+   "ci_pct": [
+    -54.75854199454192,
+    4.66710739872982
+   ],
+   "placebo_n": 14,
+   "placebo_p95_pct": 40.32601831195704,
+   "placebo_max_pct": 43.70307122843299,
+   "shift": false,
+   "ci_excludes_zero": false,
+   "beyond_placebo_p95": true,
+   "at_least_10pct": true
+  },
+  "cat1_no_garage": {
+   "pre": 4117,
+   "post": 3563,
+   "step_pct": -16.339550034524994,
+   "ci_pct": [
+    -30.40119126594785,
+    0.5630845661494521
+   ],
+   "placebo_n": 14,
+   "placebo_p95_pct": 26.32907226932118,
+   "placebo_max_pct": 33.669329584727,
+   "shift": false,
+   "ci_excludes_zero": false,
+   "beyond_placebo_p95": false,
+   "at_least_10pct": true
+  }
+ },
+ "narrow: +-6 months": {
+  "cat1": {
+   "pre": 2463,
+   "post": 2216,
+   "step_pct": -15.253636314896335,
+   "ci_pct": [
+    -38.34291855717379,
+    16.48209726740926
+   ],
+   "placebo_n": 20,
+   "placebo_p95_pct": 20.95988104019374,
+   "placebo_max_pct": 37.047695205899345,
+   "shift": false,
+   "ci_excludes_zero": false,
+   "beyond_placebo_p95": false,
+   "at_least_10pct": true
+  },
+  "cat2": {
+   "pre": 1218,
+   "post": 1327,
+   "step_pct": 3.1421734585274064,
+   "ci_pct": [
+    -30.240240065172248,
+    52.499205210678355
+   ],
+   "placebo_n": 20,
+   "placebo_p95_pct": 76.32976693460931,
+   "placebo_max_pct": 77.551310565239,
+   "shift": false,
+   "ci_excludes_zero": false,
+   "beyond_placebo_p95": false,
+   "at_least_10pct": false
+  },
+  "cat3": {
+   "pre": 9374,
+   "post": 8762,
+   "step_pct": 6.20257013577727,
+   "ci_pct": [
+    -3.4018801893250137,
+    16.761961056288154
+   ],
+   "placebo_n": 20,
+   "placebo_p95_pct": 29.489721825054467,
+   "placebo_max_pct": 45.06292254886666,
+   "shift": false,
+   "ci_excludes_zero": false,
+   "beyond_placebo_p95": false,
+   "at_least_10pct": false
+  },
+  "cat5": {
+   "pre": 4120,
+   "post": 3880,
+   "step_pct": -18.753550778487366,
+   "ci_pct": [
+    -29.478925576312808,
+    -6.3969804055248725
+   ],
+   "placebo_n": 20,
+   "placebo_p95_pct": 38.749127859492425,
+   "placebo_max_pct": 75.35114873346093,
+   "shift": false,
+   "ci_excludes_zero": true,
+   "beyond_placebo_p95": false,
+   "at_least_10pct": true
+  },
+  "cat1_garage": {
+   "pre": 400,
+   "post": 391,
+   "step_pct": -15.003537611351362,
+   "ci_pct": [
+    -46.25386118874713,
+    34.41707215388624
+   ],
+   "placebo_n": 20,
+   "placebo_p95_pct": 76.84824190189113,
+   "placebo_max_pct": 102.39515769731258,
+   "shift": false,
+   "ci_excludes_zero": false,
+   "beyond_placebo_p95": false,
+   "at_least_10pct": true
+  },
+  "cat1_no_garage": {
+   "pre": 2063,
+   "post": 1825,
+   "step_pct": -15.56955596882553,
+   "ci_pct": [
+    -37.9722724835435,
+    14.924408240008983
+   ],
+   "placebo_n": 20,
+   "placebo_p95_pct": 28.749954177973073,
+   "placebo_max_pct": 38.06559568160878,
+   "shift": false,
+   "ci_excludes_zero": false,
+   "beyond_placebo_p95": false,
+   "at_least_10pct": true
+  }
+ },
+ "first attempt: +-18 months, placebos 2020-07+ (incl. 2020-21)": {
+  "cat1": {
+   "pre": 7323,
+   "post": 6348,
+   "step_pct": -12.187151923269566,
+   "ci_pct": [
+    -22.3842307610946,
+    -0.6503914995446112
+   ],
+   "placebo_n": 32,
+   "placebo_p95_pct": 28.89261624198729,
+   "placebo_max_pct": 30.602892662822406,
+   "shift": false,
+   "ci_excludes_zero": true,
+   "beyond_placebo_p95": false,
+   "at_least_10pct": true
+  },
+  "cat2": {
+   "pre": 3285,
+   "post": 2892,
+   "step_pct": 4.939822008413179,
+   "ci_pct": [
+    -29.393474180226708,
+    55.96810798009037
+   ],
+   "placebo_n": 32,
+   "placebo_p95_pct": 272.5093887495271,
+   "placebo_max_pct": 393.10746989198503,
+   "shift": false,
+   "ci_excludes_zero": false,
+   "beyond_placebo_p95": false,
+   "at_least_10pct": false
+  },
+  "cat3": {
+   "pre": 31793,
+   "post": 23905,
+   "step_pct": -5.156938307053932,
+   "ci_pct": [
+    -12.888504963238825,
+    3.2608422975174958
+   ],
+   "placebo_n": 32,
+   "placebo_p95_pct": 94.58324865370074,
+   "placebo_max_pct": 109.6363373177141,
+   "shift": false,
+   "ci_excludes_zero": false,
+   "beyond_placebo_p95": false,
+   "at_least_10pct": false
+  },
+  "cat5": {
+   "pre": 13807,
+   "post": 9055,
+   "step_pct": -20.21461944763067,
+   "ci_pct": [
+    -32.969098135089396,
+    -5.033249250988817
+   ],
+   "placebo_n": 32,
+   "placebo_p95_pct": 19.646478338984558,
+   "placebo_max_pct": 22.467366085138192,
+   "shift": true,
+   "ci_excludes_zero": true,
+   "beyond_placebo_p95": true,
+   "at_least_10pct": true
+  },
+  "cat1_garage": {
+   "pre": 1308,
+   "post": 1085,
+   "step_pct": -4.381102465695249,
+   "ci_pct": [
+    -22.29587675595731,
+    17.66394348161996
+   ],
+   "placebo_n": 32,
+   "placebo_p95_pct": 26.541521593748556,
+   "placebo_max_pct": 38.31319278958007,
+   "shift": false,
+   "ci_excludes_zero": false,
+   "beyond_placebo_p95": false,
+   "at_least_10pct": false
+  },
+  "cat1_no_garage": {
+   "pre": 6015,
+   "post": 5263,
+   "step_pct": -13.761274778961841,
+   "ci_pct": [
+    -24.378555550308295,
+    -1.6533235794328596
+   ],
+   "placebo_n": 32,
+   "placebo_p95_pct": 33.355335944544066,
+   "placebo_max_pct": 34.313495442940315,
+   "shift": false,
+   "ci_excludes_zero": true,
+   "beyond_placebo_p95": false,
+   "at_least_10pct": true
+  }
+ }
+}
