@@ -176,3 +176,33 @@ Category 4 (v_acs, 5-month exploratory X1 only, not a gate): 1.15 / 0.29 / 0.03.
 **Limits.** Exposure, peer groups and parcel sources are the current vintage (Item 183); community-area denominators sum res 9 cells by each cell's center; the A1 placebo draws from years inside the baseline, as the PRD describes; Q2 (Item 180) is still open and would move categories 1 and 2; fairness (F1-F4) is step 0.7's.
 
 **Revisit if** Jack changes a definition above, Q2 changes the location table, or the archive adds history. **Evidence:** `python -m eval.crime_descriptive fetch; run --index <discovery_index.db>` (after step 0.3's `fetch; build`); numbers in `eval/results/2026-12-12-crime-descriptive/results.json`; tests `backend/tests/test_crime_descriptive.py`.
+
+## Item 186: the forecast harness and the sealed test (2026-12-12, step 0.6)
+
+### Definitions, committed before any 2025 row was requested
+
+Code: `backend/crime_patterns/forecast.py` (tested in `backend/tests/test_crime_forecast.py`) and `eval/crime_forecast.py`. The choices made on 2024 are in `eval/results/2026-12-12-crime-forecast/frozen.json`. `fetch-sealed` and `sealed` refuse to run until all three are committed, and `sealed` refuses a second run.
+
+**Decisions taken by the main session** under Jack's standing instruction "Carry on... I don't want to be stopped" (2026-12-12), not reopened here:
+- D1 keeps the definition fixed before step 0.5, so it fails. The leave-one-year-out check stays a footnote.
+- B2 stays as written, so nothing descriptive ships on a grid. Community-area readings are judged on their own gates.
+- Categories 2, 3 and 5 don't ship as typical readings.
+- The A3 shadow run (step 0.9) is deferred; Report 1 says whether it's worth running.
+- The sealed test is opened once, in step 0.6, for vehicle theft at community areas for 28 days and categories 1, 3 and 5 at 91 days.
+
+**Scope.** 77 community areas; incidents spread by block footprints built from 2019-2024 points only. Census tracts weren't tested (about res 8's size, where 28 days fails Q1). The 7-day horizon isn't scored. Category 4 has no eligible case, so its own test schedule isn't run.
+
+**Periods.** Origins weekly from 1 January (28 days) or monthly on the 1st (91 days); the data cutoff is the origin minus 8 days. Models are refitted at every origin, on every weekly origin from 2022 whose window had ended. The pull is made 2026-12-12, so under the 45-day maturity rule sealed windows end **2026-10-28**, not 10-31: the 91-day origin of 2026-08-01 is left out rather than waiting three days.
+
+**Models.** Baselines B0-B4 as in PRD §5. B0 spreads the city total by homes (category 1) or land area (3, 5). B2 and B3 use a Gaussian smoother, B4 a blend of B1 and B2. Challengers: C1 negative binomial regression (shrunk 36-month level, recent departures of the area and its neighbours, city trend, month), C2 discrete Hawkes fitted by EM, C3 gradient boosting with a Poisson loss. Smoother widths, blend weight, lag bands, boosting settings and **one candidate per case** were chosen on 2024; C2 or C3 replaces C1 only if its 2024 deviance is at least 2% lower.
+
+**Pass rules.** Deviance is Poisson. Only the candidate is judged; the rest are reported.
+- **O1:** skill over the best baseline (the one with the lowest sealed deviance) ≥ 5% with the 95% lower bound > 0; hit rate at 10% of area (of homes for category 1) ≥ the best baseline hit rate + 3 points; calibration slope 0.8-1.2.
+- **O2:** the newest 30 days of input are degraded (10% of reports missing, 5% re-labelled out and 5% of the neighbouring category re-labelled in: commercial burglary for 1, break-ins to vehicles for 3, none for 5; the last 2 days absent). Skill over the best baseline, degraded the same way, keeps a lower bound > 0.
+- **O4:** at most 15% of areas change band between weekly origins. Bands compare the forecast with the area's own usual count (36-month level × the city's month factor): below ≤ 0.8×, above ≥ 1.25×.
+- **Bootstrap:** 2,000 replicates, moving blocks of 4 weekly or 3 monthly origins together with whole community areas. Newey-West lag 3 or 2. At this unit the spatial blocks are the cells, so the spatial design effect is 1 by construction.
+- **K1, K2:** step 0.5's flag on quarters 2024 Q1 to 2026 Q2; forecast origin = quarter end + 8 days; skill against both "back to usual" and "stays at the flagged level" with lower bounds > 0, and observed ÷ expected 0.8-1.25. **Fewer than 30 flagged area-quarters: not testable.** The flag is not loosened.
+- **S1, S2** at Item 184's typical units (community areas beside): S1 with the 2024→25 pair added; S2 = top fifth of 2022-23 still top fifth of 2024-25, ≥ 50% with lower bound ≥ 40%.
+- **A1:** the placebo on the seven quarters 2025 Q1 to 2026 Q3.
+
+**One design change made on 2024, before the freeze.** In the first run no challenger beat the best baseline in any case (skill -0.1% to -39%; `validation_first_design.json`). The split across areas was competitive, but each model's own citywide total extrapolated 2022-23's trend and season badly. So every challenger now takes its citywide total from B4 (the recent/36-month blend) and is judged on how it splits it. On 2024 the candidate is C1 in all four cases, with skill over B4 of -2.6% (vehicle theft 28 d), +1.3% (burglary 91 d), -3.3% (vehicle theft 91 d) and +2.6% (robbery 91 d): none reaches 5% on validation.
