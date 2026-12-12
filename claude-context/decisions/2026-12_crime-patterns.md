@@ -197,3 +197,79 @@ Category 4 (v_acs, 5-month exploratory X1 only, not a gate): 1.15 / 0.29 / 0.03.
 **Revisit if** any residential / commercial split is about to launch (categories 1 and 2): a small hand check re-opens first, weighted to commercial-rule incidents. Also if the location table changes.
 
 **Evidence.** `python -m eval.crime_location_proxy --key <sample_key.json> --index <citywide discovery_index.db>`; counts in `eval/results/2026-12-11-crime-categories/location_proxy.json`.
+
+## Item 186: the forecast harness and the sealed test (2026-12-12, step 0.6)
+
+### Definitions, committed before any 2025 row was requested
+
+Code: `backend/crime_patterns/forecast.py` (tested in `backend/tests/test_crime_forecast.py`) and `eval/crime_forecast.py`. The choices made on 2024 are in `eval/results/2026-12-12-crime-forecast/frozen.json`. `fetch-sealed` and `sealed` refuse to run until all three are committed, and `sealed` refuses a second run.
+
+**Decisions taken by the main session** under Jack's standing instruction "Carry on... I don't want to be stopped" (2026-12-12), not reopened here:
+- D1 keeps the definition fixed before step 0.5, so it fails. The leave-one-year-out check stays a footnote.
+- B2 stays as written, so nothing descriptive ships on a grid. Community-area readings are judged on their own gates.
+- Categories 2, 3 and 5 don't ship as typical readings.
+- The A3 shadow run (step 0.9) is deferred; Report 1 says whether it's worth running.
+- The sealed test is opened once, in step 0.6, for vehicle theft at community areas for 28 days and categories 1, 3 and 5 at 91 days.
+
+**Scope.** 77 community areas; incidents spread by block footprints built from 2019-2024 points only. Census tracts weren't tested (about res 8's size, where 28 days fails Q1). The 7-day horizon isn't scored. Category 4 has no eligible case, so its own test schedule isn't run.
+
+**Periods.** Origins weekly from 1 January (28 days) or monthly on the 1st (91 days); the data cutoff is the origin minus 8 days. Models are refitted at every origin, on every weekly origin from 2022 whose window had ended. The pull is made 2026-12-12, so under the 45-day maturity rule sealed windows end **2026-10-28**, not 10-31: the 91-day origin of 2026-08-01 is left out rather than waiting three days.
+
+**Models.** Baselines B0-B4 as in PRD §5. B0 spreads the city total by homes (category 1) or land area (3, 5). B2 and B3 use a Gaussian smoother, B4 a blend of B1 and B2. Challengers: C1 negative binomial regression (shrunk 36-month level, recent departures of the area and its neighbours, city trend, month), C2 discrete Hawkes fitted by EM, C3 gradient boosting with a Poisson loss. Smoother widths, blend weight, lag bands, boosting settings and **one candidate per case** were chosen on 2024; C2 or C3 replaces C1 only if its 2024 deviance is at least 2% lower.
+
+**Pass rules.** Deviance is Poisson. Only the candidate is judged; the rest are reported.
+- **O1:** skill over the best baseline (the one with the lowest sealed deviance) ≥ 5% with the 95% lower bound > 0; hit rate at 10% of area (of homes for category 1) ≥ the best baseline hit rate + 3 points; calibration slope 0.8-1.2.
+- **O2:** the newest 30 days of input are degraded (10% of reports missing, 5% re-labelled out and 5% of the neighbouring category re-labelled in: commercial burglary for 1, break-ins to vehicles for 3, none for 5; the last 2 days absent). Skill over the best baseline, degraded the same way, keeps a lower bound > 0.
+- **O4:** at most 15% of areas change band between weekly origins. Bands compare the forecast with the area's own usual count (36-month level × the city's month factor): below ≤ 0.8×, above ≥ 1.25×.
+- **Bootstrap:** 2,000 replicates, moving blocks of 4 weekly or 3 monthly origins together with whole community areas. Newey-West lag 3 or 2. At this unit the spatial blocks are the cells, so the spatial design effect is 1 by construction.
+- **K1, K2:** step 0.5's flag on quarters 2024 Q1 to 2026 Q2; forecast origin = quarter end + 8 days; skill against both "back to usual" and "stays at the flagged level" with lower bounds > 0, and observed ÷ expected 0.8-1.25. **Fewer than 30 flagged area-quarters: not testable.** The flag is not loosened.
+- **S1, S2** at Item 184's typical units (community areas beside): S1 with the 2024→25 pair added; S2 = top fifth of 2022-23 still top fifth of 2024-25, ≥ 50% with lower bound ≥ 40%.
+- **A1:** the placebo on the seven quarters 2025 Q1 to 2026 Q3.
+
+**One design change made on 2024, before the freeze.** In the first run no challenger beat the best baseline in any case (skill -0.1% to -39%; `validation_first_design.json`). The split across areas was competitive, but each model's own citywide total extrapolated 2022-23's trend and season badly. So every challenger now takes its citywide total from B4 (the recent/36-month blend) and is judged on how it splits it. On 2024 the candidate is C1 in all four cases, with skill over B4 of -2.6% (vehicle theft 28 d), +1.3% (burglary 91 d), -3.3% (vehicle theft 91 d) and +2.6% (robbery 91 d): none reaches 5% on validation.
+
+### Results (sealed, scored once on 2026-12-12)
+
+**No outlook case passes O1 or O2. No case can test K. S1, S2 and A1 pass.** 69,653 rows dated 2025-01-01 to 2026-10-31 were pulled; windows were scored to 2026-10-28. Numbers: `eval/results/2026-12-12-crime-forecast/sealed.json`.
+
+| Case | Best baseline | C1 skill (95% CI) | Degraded | Hit rate at 10% area: C1 / best baseline | Slope | Observed ÷ expected | Areas changing band a week | Flagged area-quarters |
+|---|---|---|---|---|---|---|---|---|
+| Vehicle theft, 28 d (92 origins, n_eff 43) | B4 | -2.6% (-6.2 to +0.7) | -4.1% | 24.2% / 24.3% | 1.06 | 0.90 | 12% | 4 |
+| Residential burglary, 91 d (19, n_eff 14) | B4 | +3.0% (-1.0 to +6.5) | +2.8% | 27.8% / 27.5% | 1.01 | 0.87 | 6% | 4 |
+| Vehicle theft, 91 d (19, n_eff 19) | B4 | -4.6% (-12.5 to +3.3) | -6.1% | 24.1% / 24.4% | 1.09 | 0.90 | 11% | 4 |
+| Robbery, 91 d (19, n_eff 6) | B2 | -48.8% (-114 to -15) | -42.7% | 29.3% / 29.0% | 1.01 | 0.67 | 13% | 2 |
+
+- **O1 fails in all four cases** (skill and hit rate; the calibration slope passes). **O2 fails in all four. O4 passes in all four.**
+- **The models know where, not how much.** They rank areas as well as the simple rules (every model's top 10% of area holds 24-29% of incidents, the same as a 36-month average), and add nothing on top. The loss that remains is the city's level: observed counts ran 10-33% under forecast as vehicle theft, burglary and robbery fell in 2025-26.
+- **The design change doesn't decide the verdict.** Against B4 alone the candidate's skill is -2.6%, +3.0%, -4.6% and +1.9%: under 5% everywhere. Robbery loses to B2 because recent counts follow the fall faster than the blend. An unanchored C1 was not run on the sealed data (that would be a second look).
+- **Intervals:** 80% and 90% ranges cover 82/91% (vehicle 28 d), 78/87% (burglary), 79/89% (vehicle 91 d), 58/70% (robbery, far outside ±5).
+- **K1-K2: not testable.** 2 to 4 flagged area-quarters in ten quarters, against a minimum of 30.
+
+**Persistence and the flag, at Item 184's units** (community areas in brackets):
+
+| Cat | S1 2024→25 | S1 median of three | S2 retention (95% CI) | A1, 2025 Q1 - 2026 Q3 |
+|---|---|---|---|---|
+| 1 (res 7) | 0.75 (0.86) | 0.76 (0.81) pass | 76% (65-92) (86%) pass | 0.01% (0.2%) pass |
+| 2 (res 7) | 0.92 (0.86) | 0.92 (0.86) pass | 83% (63-90) (87%) pass | 0.00% (0.1%) pass |
+| 3 (res 8) | 0.94 (0.97) | 0.95 (0.97) pass | 83% (77-87) (93%) pass | 0.03% (1.3%) pass |
+| 5 (res 7) | 0.97 (0.97) | 0.97 (0.95) pass | 90% (73-95) (80%) pass | 0.2% (0.7%) pass |
+
+**Limits.** Community areas only, so nothing here says whether a finer unit would forecast better (none passes Q1). The degraded test invents its noise rates; the archive (step 0.1) would measure them. Exposure, peer groups and geography are current vintage (Item 183). Sealed windows stop three days short of the PRD's 10-31.
+
+**Alternatives.** Waiting until 2026-12-15 for the last 91-day window (one of 20 origins; it can't move a -49% to +3% result past a 5% gate). Loosening K's flag to get more cases (rejected: that would test a different product). Judging every challenger and taking the best (rejected: that chooses on the sealed data).
+
+**Revisit if** the archive gives a year of point-in-time data (a new, unseen test period is the only honest way to try another model), a finer unit becomes sufficient, or a modelling approach appears that forecasts the citywide level. **The 2025-2026 data is now spent as a test set.**
+
+## Item 187: Report 1: all four readings are no-go; no fairness audit on a failed reading (2026-12-12, step 0.7)
+
+**Decision.** Report 1 (`plans/2026-12-12_crime-patterns-report-1.md`): **typical pattern, descriptive recent activity, the "unusual increase" label and the outlook are all no-go** under the PRD's C5 rules. Recommendation to Jack: launch nothing, don't set up step 0.1, drop 0.8, don't run 0.9, cancel 0.10-0.11, keep the code. **Closing Phase 0, funding the archive and any launch are Jack's.**
+
+**Gate basis.** Typical: B2 fails on every grid; D1 and D2 fail at every unit including community areas (Item 184). Recent: needs the typical range. Label: A2 fails. Outlook: O1 and O2 fail, K not testable (Item 186). S1, S2 and A1 pass, but the persistence line is defined only beside a typical reading.
+
+**Fairness audit (F1-F4) not run:** there is no reading to audit, and auditing a failed one would decide nothing. It would need a passing reading, plus incidents and areas grouped by tract income, renter share and majority group. The one dimension that depends on no reading was measured, F3 by community area, 2022-01 to 2026-10 (`eval/crime_missing_data.py`, `eval/results/2026-12-12-crime-forecast/missing_data.json`): no coordinates 0.4% citywide, only O'Hare over twice that (1.4%); burglary location unplaced 5.6% citywide, over twice that in East Garfield Park (11.3%), Near South Side (14.2%) and Douglas (11.8%). Community areas are the unit F3 would fall back to, so its remedy (attribute at community area) is already in place there; the unplaced-location share would need a stated caveat on any burglary reading in those three.
+
+**Decisions by the main session** (Jack's standing "Carry on... I don't want to be stopped", 2026-12-12): D1 keeps the definition fixed before the run; B2 stays as written and community-area readings are judged on their own gates; categories 2, 3, 5 don't ship as typical readings; A3 (step 0.9) deferred, and Report 1 recommends not running it.
+
+**Alternatives.** Running F1-F2 on the failed typical reading as information (rejected: the fix for a failed reading would change what is audited). Proposing the persistence line as its own reading (named in the report as an option, not recommended: it is a new reading outside the approved PRD, coarse, and close to the counts the Profile already shows).
+
+**Revisit if** Jack changes a gate or approves a new reading, or an archive gives a new unseen test period.
