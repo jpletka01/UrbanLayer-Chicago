@@ -495,7 +495,7 @@ def _section_not_found(section_id: str, detail: str | None = None) -> HTTPExcept
     added_by = [public(a) for a in amendments_touching(section_id)]
     if not added_by:
         return HTTPException(status_code=404, detail=detail or f"Section {section_id} not found")
-    first = added_by[0]
+    first = min(added_by, key=lambda a: a.get("passed_on") or "")  # the oldest: the one whose text a reader needs first
     return HTTPException(status_code=404, detail={
         "message": (f"Section {section_id} isn't in the published Municipal Code text we use yet. "
                     f"{first['record']}, passed {first['passed_on']}, added or changed it; see the ordinance."),

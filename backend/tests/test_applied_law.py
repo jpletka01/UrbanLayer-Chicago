@@ -20,7 +20,9 @@ from backend.retrieval import tod_streets
 
 ROOT = Path(__file__).resolve().parents[2]
 SECTIONS = ROOT / "ingestion" / "data" / "sections"
-ORD = json.loads((Path(__file__).parent / "fixtures" / "ordinances" / "passed_2026-07_to_10.json").read_text())
+_ORD_DIR = Path(__file__).parent / "fixtures" / "ordinances"
+ORD = {**json.loads((_ORD_DIR / "passed_2026-07_to_10.json").read_text()), **json.loads((_ORD_DIR / "passed_2026-12.json").read_text())}
+TOD_RECORDS = ("SO2026-0025391", "SO2026-0026237")
 REVIEWS = json.loads((ROOT / "backend" / "code_amendments.json").read_text())["amendments"]
 
 
@@ -49,34 +51,46 @@ def _ids(ctx: ContextObject) -> list[str]:
 
 # --- TOD streets ------------------------------------------------------------------------------
 
-def test_tod_segments_match_the_transcribed_table():
-    t = ORD["SO2026-0025391"]
+def _segments(record: str):
+    return [s for s in tod_streets.SEGMENTS if s.record == record]
+
+
+@pytest.mark.parametrize("record", TOD_RECORDS)
+def test_tod_segments_match_the_transcribed_table(record):
+    t = ORD[record]
     got = [(s.street.title(), s.from_cross.split()[0], s.to_cross.split()[0], f"{s.frm}{s.direction}", f"{s.to}{s.direction}")
-           for s in tod_streets.SEGMENTS]
+           for s in _segments(record)]
     want = [(s["street"], s["from"].split()[0], s["to"].split()[0], s["coord_from"], s["coord_to"]) for s in t["segments"]]
     assert sorted(got) == sorted(want)
-    assert list(tod_streets.PROHIBITED_USES) == t["prohibited_uses"]
 
 
-def test_tod_review_map_effects_agree_with_the_segment_table():
-    effects = REVIEWS["SO2026-0025391"]["map_effects"]
-    assert sorted(e["suffix"] for e in effects) == sorted(s.suffix for s in tod_streets.SEGMENTS)
-    assert sorted((e["street"], e["from"], e["to"]) for e in effects) == sorted(
-        (s.street, s.frm, s.to) for s in tod_streets.SEGMENTS
+def test_tod_prohibited_uses_match_the_section_that_created_them():
+    assert list(tod_streets.PROHIBITED_USES) == ORD["SO2026-0025391"]["prohibited_uses"]
+
+
+def test_every_tod_segment_belongs_to_a_transcribed_ordinance():
+    assert {s.record for s in tod_streets.SEGMENTS} == set(TOD_RECORDS)
+
+
+@pytest.mark.parametrize("record", TOD_RECORDS)
+def test_tod_review_map_effects_agree_with_the_segment_table(record):
+    effects = REVIEWS[record]["map_effects"]
+    assert all(e["kind"] == "tod_street" for e in effects)
+    assert sorted((e["direction"], e["street"], e["from"], e["to"], e["suffix"]) for e in effects) == sorted(
+        (s.direction, s.street, s.frm, s.to, s.suffix) for s in _segments(record)
     )
 
 
 def test_tod_matches_the_code_text_once_codified():
     section = _section("17-3-0600") or _section("17-3-0603")
-    if section is None:
-        assert REVIEWS["SO2026-0025391"]["codified"] is False  # not in our text, and the review says so
-        return
-    text = " ".join(section["body_paragraphs"]) + json.dumps(section.get("tables"))
-    for seg in tod_streets.SEGMENTS:
-        assert f"{seg.frm}N" in text and f"{seg.to}N" in text, seg
-    for use in tod_streets.PROHIBITED_USES:
-        assert use.split(" involving")[0].split(" with any")[0] in text.lower()
-    assert REVIEWS["SO2026-0025391"]["codified"] is True
+    text = "" if section is None else " ".join(section["body_paragraphs"]) + json.dumps(section.get("tables"))
+    for record in TOD_RECORDS:
+        # in our text exactly when the review says it is codified
+        in_text = bool(text) and all(f"{s.frm}{s.direction}" in text and f"{s.to}{s.direction}" in text for s in _segments(record))
+        assert REVIEWS[record]["codified"] is in_text, record
+    if text:
+        for use in tod_streets.PROHIBITED_USES:
+            assert use.split(" involving")[0].split(" with any")[0] in text.lower()
 
 
 @pytest.mark.parametrize("address,on", [
@@ -85,6 +99,10 @@ def test_tod_matches_the_code_text_once_codified():
     ("4001 N Ravenswood Ave", True), ("4799 N Ravenswood Ave", True), ("4000 N Ravenswood Ave", False),
     ("4000 N Damen Ave", False), ("1601 N Milwaukee Ave", False),
     ("4000 N Western Blvd", False), ("4000 N Western", True),
+    ("1500 W Lawrence Ave", True), ("1945 W Lawrence Ave", True), ("2400 W Lawrence Ave", True),
+    ("1499 W Lawrence Ave", False), ("2401 W Lawrence Ave", False), ("1945 E Lawrence Ave", False), ("1945 W Lawrence Pl", False),
+    ("2400 W Belmont Ave", True), ("2430 W Belmont Ave", True), ("2460 W Belmont Ave", True),
+    ("2398 W Belmont Ave", False), ("2462 W Belmont Ave", False), ("1650 W Belmont Ave", False),
 ])
 def test_tod_matches_by_street_and_number_range(address, on):
     assert bool(tod_streets.tod_street_status(address)) is on
@@ -101,6 +119,27 @@ def test_a_western_ave_parcel_shows_the_tod_rules_with_the_ordinance_link():
     # an applied amendment is not also listed as "not reflected on this page"
     assert "code_amendments_parcel" not in [n["id"] for n in ctx.coverage_notes] or "SO2026-0025391" not in next(
         n for n in ctx.coverage_notes if n["id"] == "code_amendments_parcel")["text"]
+
+
+def test_a_lawrence_ave_parcel_cites_the_december_ordinance():
+    note = next(n for n in _ctx("1945 W Lawrence Ave").coverage_notes if n["id"] == "tod_street")
+    assert note["ahead_of_code"] is True and note["section"] == "17-3-0600"
+    assert "W Lawrence Ave (1500–2400 W, Clark St to Western Ave)" in note["text"]
+    assert "SO2026-0026237" in note["text"] and "Dec 8, 2026" in note["text"] and "SO2026-0025391" not in note["text"]
+    assert note["params"]["record"] == "SO2026-0026237"
+    assert note["link"] == REVIEWS["SO2026-0026237"]["url"]
+
+
+def test_a_belmont_ave_parcel_gets_the_tod_note():
+    note = next(n for n in _ctx("2430 W Belmont Ave").coverage_notes if n["id"] == "tod_street")
+    assert "W Belmont Ave (2400–2460 W, Western Ave to Campbell Ave)" in note["text"] and "SO2026-0026237" in note["text"]
+
+
+def test_one_ordinances_review_never_switches_another_on_or_off(monkeypatch):
+    reviews = {**currency.load_reviews(), "SO2026-0026237": {**REVIEWS["SO2026-0026237"], "review_status": "unreviewed", "product_effect": "pending"}}
+    monkeypatch.setattr(currency, "load_reviews", lambda: reviews)
+    assert "tod_street" not in _ids(_ctx("1945 W Lawrence Ave"))
+    assert "tod_street" in _ids(_ctx("4000 N Western Ave"))
 
 
 def test_a_parcel_off_the_tod_streets_has_no_tod_note():
@@ -224,7 +263,7 @@ def test_other_special_districts_get_no_sco_note():
 
 PASSED_AFTER_JUNE_17_TITLE17 = {
     "O2026-0025429", "O2026-0025463", "O2026-0025464", "O2026-0026278", "SO2026-0026276", "O2026-0026042",
-    "SO2026-0024882", "SO2026-0027187", "SO2026-0025391", "SO2026-0028463",
+    "SO2026-0024882", "SO2026-0027187", "SO2026-0025391", "SO2026-0028463", "SO2026-0026237",
 }
 
 
@@ -237,7 +276,7 @@ def test_every_title17_amendment_after_the_vintage_is_reviewed_with_a_source_pdf
 
 def test_the_applied_ones_are_exactly_those_with_a_product_surface():
     applied_records = {r for r in PASSED_AFTER_JUNE_17_TITLE17 if REVIEWS[r]["product_effect"] == "applied"}
-    assert applied_records == {"SO2026-0025391", "O2026-0025464", "O2026-0025463", "O2026-0026042", "SO2026-0027187"}
+    assert applied_records == {"SO2026-0025391", "O2026-0025464", "O2026-0025463", "O2026-0026042", "SO2026-0027187", "SO2026-0026237"}
 
 
 def test_the_amended_gas_station_summaries_stay_pinned_to_the_use_table():
@@ -262,6 +301,18 @@ def test_the_report_lists_a_tod_street_as_a_constraint():
     _, cons = _report_signals("4000 N Western Ave")
     assert "TOD street — use limits and rezoning rule" in cons
     assert "TOD street — use limits and rezoning rule" not in _report_signals("4000 N Damen Ave")[1]
+
+
+@pytest.mark.parametrize("address,record", [("4000 N Western Ave", "SO2026-0025391"), ("1945 W Lawrence Ave", "SO2026-0026237")])
+def test_the_report_names_the_segments_own_ordinance(address, record):
+    from backend.models import ReportData
+    from backend.report_builder import _synthesize_opportunities_constraints
+
+    for lang in ("en", "es"):
+        r = ReportData(context=_ctx(address), report_date="2026-12-12", address=address, language=lang)
+        _, cons = _synthesize_opportunities_constraints(r)
+        detail = next(c["detail"] for c in cons if c["signal"].startswith(("TOD street", "Calle TOD")))
+        assert record in detail and "{record}" not in detail, lang
 
 
 def test_the_report_drops_the_pedestrian_opportunity_where_the_designation_was_removed():

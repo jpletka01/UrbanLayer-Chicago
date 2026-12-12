@@ -626,6 +626,47 @@
       "reviewed_on": "2026-11-18",
       "reviewed_by": "claude (read in session, 2026-11-18); Jack approves in the monthly-review PR",
       "effective": "upon passage and publication"
+    },
+    "SO2026-0026237": {
+      "record": "SO2026-0026237",
+      "matter_id": "A93BFA28-B069-F111-A823-001DD80F48C2",
+      "url": "https://chicityclerkelms.chicago.gov/Matter/?matterId=A93BFA28-B069-F111-A823-001DD80F48C2",
+      "passed_on": "2026-12-08",
+      "title": "Designation of segment of W Lawrence Ave right-of-way on Map Nos. 11-H, 11-G, 13-H, and 13-G as Transient Oriented Development (TOD) Street and amendment of Municipal Code Section 17-3-0602-F designating portion of W Lawrence Ave as Transient Oriented Development (TOD) Street - A-9136",
+      "relevance": "title17",
+      "kind": "map_designation",
+      "sections": [
+        "17-3-0600"
+      ],
+      "sections_basis": "ordinance",
+      "summary": "Designates two more TOD streets and adds them to the §17-3-0600 segment table: W Lawrence Ave from Clark St to Western Ave (1500–2400 W, Map Nos. 11-H, 11-G, 13-H and 13-G) and W Belmont Ave from Western Ave to Campbell Ave (2400–2460 W, Map No. 9-I). The Belmont segment was added in the committee substitute; the Clerk's title names only Lawrence. Lots abutting these segments take the §17-3-0600 rules SO2026-0025391 set: eight prohibited uses (§17-3-0604), any rezoning to a B or C1 district with a FAR of at least 3 (§17-3-0602-E), and no §17-3-0308(2) pedestrian-street exceptions. Effective upon passage and publication.",
+      "summary_basis": "ordinance",
+      "codified": false,
+      "review_status": "reviewed",
+      "product_effect": "applied",
+      "product_notes": "backend/retrieval/tod_streets.py adds both segments under this record, so the coverage note tod_street (Profile, chat, report) cites SO2026-0026237 on a 1500–2400 W Lawrence or 2400–2460 W Belmont address. Address-range match on the ordinance's coordinates column, inclusive: 2461–2499 W Belmont (still west of Western, short of Campbell at 2500 W) is not matched, and a lot that reaches the street from a cross street is not caught. The ordinance heads its table \"17-3-0602-F\", but the passed §17-3-0600 (SO2026-0025391) has the segment table at §17-3-0603 and §17-3-0602 ends at E; Section 3 amends §17-3-0600, which is what we cite. Read the 1-page 'SO2026-0026237 Substitute Ordinance.pdf' (Legislation attachment), not the original Lawrence-only PDF, which is also attached.",
+      "map_effects": [
+        {
+          "kind": "tod_street",
+          "direction": "W",
+          "street": "LAWRENCE",
+          "from": 1500,
+          "to": 2400,
+          "suffix": "AVE"
+        },
+        {
+          "kind": "tod_street",
+          "direction": "W",
+          "street": "BELMONT",
+          "from": 2400,
+          "to": 2460,
+          "suffix": "AVE"
+        }
+      ],
+      "source_pdf": "https://occprodstoragev1.blob.core.usgovcloudapi.net/matterattachmentspublic/e05fdf9f-337e-467a-a41e-7762bfbe3fd7.pdf",
+      "reviewed_on": "2026-12-12",
+      "reviewed_by": "claude (scan read in session, 2026-12-12); Jack approves in the monthly-review PR",
+      "effective": "upon passage and publication (published 2026-12-10)"
     }
   }
 }

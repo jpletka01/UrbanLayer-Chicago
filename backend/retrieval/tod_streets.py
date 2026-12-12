@@ -1,11 +1,15 @@
 """TOD streets (Chicago Zoning Ordinance §17-3-0600), applied ahead of codification.
 
-SO2026-0025391 passed on 2026-10-14 and took effect on passage, but the code text we
-serve predates it and the City's zoning map has no TOD layer yet. The segment table and
-the rule text below are transcribed from the passed substitute (a 3-page scan, read in
-session 2026-10-21; the transcription is committed at
-tests/fixtures/ordinances/SO2026-0025391.json and pinned by tests/test_tod_streets.py).
-Once the section is codified, the same test asserts the table against the code text.
+SO2026-0025391 passed on 2026-10-14 and took effect on passage; it created §17-3-0600 with
+two segments. SO2026-0026237 passed on 2026-12-08 and added two more (W Lawrence Ave and
+W Belmont Ave). The code text we serve predates both and the City's zoning map has no TOD
+layer yet. Each segment and the rule text below are transcribed from the passed substitutes
+(scans read in session 2026-10-21 and 2026-12-12; the transcriptions are committed in
+tests/fixtures/ordinances/ and pinned by tests/test_applied_law.py). Once the section is
+codified, the same tests assert the table against the code text.
+
+A segment speaks only while its own ordinance is reviewed with ``product_effect: applied``
+in backend/code_amendments.json, so one ordinance's review never switches on another's.
 
 Matching is by street address (street, direction, number range), the same way the
 reviewed ``map_effects`` in code_amendments.json match: a lot that reaches a TOD street
@@ -19,7 +23,8 @@ from dataclasses import dataclass
 
 from backend.legislation import currency
 
-RECORD = "SO2026-0025391"
+RECORD = "SO2026-0025391"   # created §17-3-0600 (and its first two segments)
+RECORD_LAWRENCE_BELMONT = "SO2026-0026237"
 SECTION = "17-3-0600"
 
 
@@ -32,13 +37,20 @@ class TodSegment:
     to: int
     from_cross: str
     to_cross: str
+    record: str = RECORD  # the ordinance that designated this segment
     suffix: str = "AVE"
 
 
-# §17-3-0603: "Ravenswood: Irving Park to Lawrence, 4001N-4799N; Western: Addison to Ainslie, 3600N-4859N".
+# §17-3-0603 as SO2026-0025391 passed it: "Ravenswood: Irving Park to Lawrence, 4001N-4799N;
+# Western: Addison to Ainslie, 3600N-4859N". SO2026-0026237 adds "Lawrence: Clark to Western,
+# 1500W-2400W; Belmont: Western to Campbell, 2400W-2460W" (its table is headed "17-3-0602-F",
+# though the passed section puts the segment table at 17-3-0603). Ranges are the ordinances'
+# coordinates column, inclusive.
 SEGMENTS = (
     TodSegment("N", "RAVENSWOOD", "N Ravenswood Ave", 4001, 4799, "Irving Park Rd", "Lawrence Ave"),
     TodSegment("N", "WESTERN", "N Western Ave", 3600, 4859, "Addison St", "Ainslie St"),
+    TodSegment("W", "LAWRENCE", "W Lawrence Ave", 1500, 2400, "Clark St", "Western Ave", RECORD_LAWRENCE_BELMONT),
+    TodSegment("W", "BELMONT", "W Belmont Ave", 2400, 2460, "Western Ave", "Campbell Ave", RECORD_LAWRENCE_BELMONT),
 )
 
 # §17-3-0604, in the ordinance's order.
@@ -66,19 +78,29 @@ def _segment_for(address: str | None) -> TodSegment | None:
     return None
 
 
+def _applied_review(record: str) -> dict | None:
+    review = currency.load_reviews().get(record)
+    if review and review.get("review_status") == "reviewed" and review.get("product_effect") == "applied":
+        return review
+    return None
+
+
 def tod_street_status(address: str | None) -> dict | None:
-    """The TOD-street facts for an address on a TOD segment, else None."""
+    """The TOD-street facts for an address on a TOD segment whose ordinance is reviewed and
+    applied, else None."""
     seg = _segment_for(address)
     if seg is None:
         return None
-    review = currency.load_reviews().get(RECORD) or {}
+    review = _applied_review(seg.record)
+    if review is None:
+        return None
     codified = review.get("codified") is True
     passed_on = review.get("passed_on")
     return {
         "street": seg.label,
         "segment": f"{seg.from_cross} to {seg.to_cross}",
         "range": f"{seg.frm}–{seg.to} {seg.direction}",
-        "record": RECORD,
+        "record": seg.record,
         "passed_on": passed_on,
         "url": review.get("url"),
         "section": SECTION,

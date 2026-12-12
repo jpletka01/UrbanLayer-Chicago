@@ -1,0 +1,2011 @@
+{
+ "meta": {
+  "skip": 0,
+  "top": 500,
+  "count": 6,
+  "pages": 1,
+  "recorded": "2026-12-12",
+  "filter": "status eq '90-Final' and finalActionDate ge 2026-10-21T05:00:00Z and (matterCategory ge 'MUNICIPAL CODE AMENDMENTS' and matterCategory lt 'MUNICIPAL CODE AMENDMENTT')"
+ },
+ "data": [
+  {
+   "actions": [
+    {
+     "actionDate": "2026-11-02T06:00:00+00:00",
+     "journalPage": "",
+     "actionByName": "City Council",
+     "actionName": "Signed by Mayor",
+     "actionText": "The matter was Signed by the Mayor.",
+     "meetingId": "",
+     "historyId": "80D4DC6B-6EDC-F111-84EA-001DD803894A",
+     "name": null,
+     "sort": 150,
+     "votes": []
+    },
+    {
+     "actionDate": "2026-11-02T06:00:00+00:00",
+     "journalPage": "",
+     "actionByName": "City Council",
+     "actionName": "Immediate Consideration",
+     "actionText": "Alderperson Dowell Suspended the Rules Temporarily for immediate consideration of the matter.",
+     "meetingId": "",
+     "historyId": "CEEF950E-FBD6-F111-A05C-001DD803894A",
+     "name": null,
+     "sort": 120,
+     "votes": []
+    },
+    {
+     "actionDate": "2026-11-02T06:00:00+00:00",
+     "journalPage": "",
+     "actionByName": "City Council",
+     "actionName": "Recommended to Pass",
+     "actionText": "The matter was recommended to Pass by controlling legislative body.",
+     "meetingId": "",
+     "historyId": "25CBC220-FBD6-F111-A05C-001DD803894A",
+     "name": null,
+     "sort": 130,
+     "votes": []
+    },
+    {
+     "actionDate": "2026-11-02T06:00:00+00:00",
+     "journalPage": "52034",
+     "actionByName": "City Council",
+     "actionName": "Passed",
+     "actionText": "On motion of Alderperson Dowell, and unsuccessful motion to reconsider by Alderperson Mitchell, the matter was Passed.",
+     "meetingId": "481E7A8F-2BD2-F111-A05C-001DD80B58E5",
+     "historyId": "E545452D-FBD6-F111-A05C-001DD803894A",
+     "name": null,
+     "sort": 140,
+     "votes": [
+      {
+       "voterName": "Lee, Nicole T.",
+       "vote": "Yea",
+       "personId": "E29E5122-7BB7-EC11-983E-001DD8049E83"
+      },
+      {
+       "voterName": "Coleman, Stephanie D.",
+       "vote": "Yea",
+       "personId": "E019D2FB-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Dowell, Pat",
+       "vote": "Yea",
+       "personId": "B66788C7-FA88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Lopez, Raymond A.",
+       "vote": "Yea",
+       "personId": "0AD4F54F-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Reilly, Brendan",
+       "vote": "Yea",
+       "personId": "DE5B6D97-FC72-EC11-8F8E-001DD804F74D"
+      },
+      {
+       "voterName": "Robinson, Lamont J.",
+       "vote": "Yea",
+       "personId": "80D52B16-6AF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Yancy, Desmon C.",
+       "vote": "Yea",
+       "personId": "E0AC4B85-6AF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Hall, William E.",
+       "vote": "Nay",
+       "personId": "7D95D6BB-6AF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Chico, Peter",
+       "vote": "Yea",
+       "personId": "4C168A10-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Ramirez, Julia M.",
+       "vote": "Yea",
+       "personId": "9E248041-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Gutierrez, Jeylu B.",
+       "vote": "Yea",
+       "personId": "2E2DFB80-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Mosley, Ronnie L.",
+       "vote": "Yea",
+       "personId": "8B0682AE-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Fuentes, Jessica L.",
+       "vote": "Yea",
+       "personId": "85DA45DD-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Cruz, Ruth",
+       "vote": "Yea",
+       "personId": "C7422EFD-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Conway, William",
+       "vote": "Yea",
+       "personId": "4C380420-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Lawson, Bennett R.",
+       "vote": "Yea",
+       "personId": "1628D550-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Clay, Angela",
+       "vote": "Yea",
+       "personId": "5F4C907D-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Manaa-Hoppenworth, Leni",
+       "vote": "Nay",
+       "personId": "561B99CA-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Harris, Michelle A.",
+       "vote": "Yea",
+       "personId": "886B5C20-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "O'Shea, Matthew J.",
+       "vote": "Yea",
+       "personId": "8E62E57A-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Tabares, Silvana",
+       "vote": "Yea",
+       "personId": "CD474D9F-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Taylor, Jeanette B.",
+       "vote": "Yea",
+       "personId": "E3010C0E-F888-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Sposato, Nicholas",
+       "vote": "Yea",
+       "personId": "40781120-F888-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Beale, Anthony",
+       "vote": "Yea",
+       "personId": "AC394D1C-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Moore, David H.",
+       "vote": "Nay",
+       "personId": "EF6C6F46-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Sigcho-Lopez, Byron",
+       "vote": "Nay",
+       "personId": "9F0FC064-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Vasquez, Jr., Andre",
+       "vote": "Yea",
+       "personId": "9DB0248A-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Napolitano, Anthony V.",
+       "vote": "Yea",
+       "personId": "55B86EA2-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Gardiner, James M.",
+       "vote": "Yea",
+       "personId": "A29D73BA-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Martin, Matthew J.",
+       "vote": "Yea",
+       "personId": "A218F4F8-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Rodriguez, Michael D.",
+       "vote": "Yea",
+       "personId": "40AA3439-736E-EC11-8F8E-001DD804FDD0"
+      },
+      {
+       "voterName": "Cardona, Jr., Felix",
+       "vote": "Yea",
+       "personId": "1C8E86C8-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Mitts, Emma",
+       "vote": "Yea",
+       "personId": "970B1AB5-FA88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Silverstein, Debra L.",
+       "vote": "Yea",
+       "personId": "0F96F023-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Villegas, Gilbert",
+       "vote": "Yea",
+       "personId": "9E0A3436-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Hopkins, Brian",
+       "vote": "Yea",
+       "personId": "B160E94E-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Hadden, Maria E.",
+       "vote": "Yea",
+       "personId": "124700E1-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Mitchell, Gregory I.",
+       "vote": "Yea",
+       "personId": "2E656B9F-C373-EC11-8F8E-001DD804F9F3"
+      },
+      {
+       "voterName": "Quinn, Marty",
+       "vote": "Yea",
+       "personId": "97A2C337-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Curtis, Derrick G.",
+       "vote": "Yea",
+       "personId": "EE27295C-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Ervin, Jason C.",
+       "vote": "Nay",
+       "personId": "C5C5987A-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Taliaferro, Chris",
+       "vote": "Yea",
+       "personId": "F113CA93-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "La Spata, Daniel",
+       "vote": "Yea",
+       "personId": "41A0E156-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Nugent, Samantha",
+       "vote": "Yea",
+       "personId": "7C82104C-F888-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Waguespack, Scott",
+       "vote": "Yea",
+       "personId": "239D3A1D-FA88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Rodriguez Sanchez, Rossana",
+       "vote": "Nay",
+       "personId": "176937CC-9378-EC11-8940-001DD804DD33"
+      },
+      {
+       "voterName": "Scott, Monique L.",
+       "vote": "Yea",
+       "personId": "70A44C5E-5EEE-EC11-BB3B-001DD805196E"
+      },
+      {
+       "voterName": "Quezada, Anthony J.",
+       "vote": "Yea",
+       "personId": "A32C8E68-7415-F011-9989-001DD806C140"
+      },
+      {
+       "voterName": "Burnett, Walter R.",
+       "vote": "Yea",
+       "personId": "81F21A0D-F16E-F011-BEC1-001DD8096BE6"
+      },
+      {
+       "voterName": "Knudsen, Timothy R.",
+       "vote": "Yea",
+       "personId": "75B69F92-D740-ED11-9DAF-001DD8309496"
+      }
+     ]
+    }
+   ],
+   "attachments": [
+    {
+     "fileName": "O2026-0029681 SIGNED.pdf",
+     "path": "https://occprodstoragev1.blob.core.usgovcloudapi.net/matterattachmentspublic/3e87b408-13a6-43e2-83db-36b4fa11809c.pdf",
+     "attachmentType": "Legislation"
+    },
+    {
+     "fileName": "O2026-0029681 Ordinance.pdf",
+     "path": "https://occprodstoragev1.blob.core.usgovcloudapi.net/matterattachmentspublic/bbba97e5-6dfe-4146-94d8-fd9f215c9a96.pdf",
+     "attachmentType": "Legislation"
+    },
+    {
+     "fileName": "O2026-0029681 Ordinance UPDATED (10.29.26).pdf",
+     "path": "https://occprodstoragev1.blob.core.usgovcloudapi.net/matterattachmentspublic/2233e36b-3960-4c95-98bd-f9d925612333.pdf",
+     "attachmentType": "Legislation"
+    }
+   ],
+   "fileYear": 2026,
+   "finalActionDate": "2026-11-02T16:00:00+00:00",
+   "introductionDate": "2026-11-02T16:00:00+00:00",
+   "lastPublicationDate": "2026-11-17T21:40:04+00:00",
+   "matterCategory": "MUNICIPAL CODE AMENDMENTS",
+   "matterId": "F843AB82-30D2-F111-A05C-001DD80FDAD3",
+   "originalRecordNumber": null,
+   "recordCreateDate": "2026-10-27T18:02:09+00:00",
+   "recordNumber": "O2026-0029681",
+   "relations": [],
+   "status": "90-Final",
+   "subStatus": "Signed",
+   "supersededBy": null,
+   "title": "Amendment of Municipal Code by adding Section 2-32-385 regarding Ongoing Metered Parking Concession Payments and allocation of Concession Payments among City pension funds (pursuant to Section 2.3 of SO2026-0025407)",
+   "type": "Ordinance"
+  },
+  {
+   "actions": [
+    {
+     "actionDate": "2026-09-29T05:00:00+00:00",
+     "journalPage": "50585",
+     "actionByName": "City Council",
+     "actionName": "Referred",
+     "actionText": "The matter was Referred to Committee.",
+     "meetingId": "",
+     "historyId": "85547FBB-34BC-F111-AAAD-001DD802527B",
+     "name": null,
+     "sort": 70,
+     "votes": []
+    },
+    {
+     "actionDate": "2026-12-08T06:00:00+00:00",
+     "journalPage": "",
+     "actionByName": "City Council",
+     "actionName": "Passed",
+     "actionText": "On motion of Alderperson Chico, and unsuccessful motion to reconsider by Alderperson Mitchell, the matter was Passed.",
+     "meetingId": "898BAF5A-97C8-F111-AAAE-001DD803847B",
+     "historyId": "61C7D391-49F3-F111-84EB-001DD803847B",
+     "name": null,
+     "sort": 100,
+     "votes": [
+      {
+       "voterName": "Lee, Nicole T.",
+       "vote": "Yea",
+       "personId": "E29E5122-7BB7-EC11-983E-001DD8049E83"
+      },
+      {
+       "voterName": "Coleman, Stephanie D.",
+       "vote": "Yea",
+       "personId": "E019D2FB-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Dowell, Pat",
+       "vote": "Yea",
+       "personId": "B66788C7-FA88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Lopez, Raymond A.",
+       "vote": "Yea",
+       "personId": "0AD4F54F-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Reilly, Brendan",
+       "vote": "Yea",
+       "personId": "DE5B6D97-FC72-EC11-8F8E-001DD804F74D"
+      },
+      {
+       "voterName": "Robinson, Lamont J.",
+       "vote": "Yea",
+       "personId": "80D52B16-6AF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Yancy, Desmon C.",
+       "vote": "Yea",
+       "personId": "E0AC4B85-6AF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Hall, William E.",
+       "vote": "Yea",
+       "personId": "7D95D6BB-6AF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Chico, Peter",
+       "vote": "Yea",
+       "personId": "4C168A10-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Ramirez, Julia M.",
+       "vote": "Yea",
+       "personId": "9E248041-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Gutierrez, Jeylu B.",
+       "vote": "Yea",
+       "personId": "2E2DFB80-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Mosley, Ronnie L.",
+       "vote": "Yea",
+       "personId": "8B0682AE-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Fuentes, Jessica L.",
+       "vote": "Yea",
+       "personId": "85DA45DD-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Cruz, Ruth",
+       "vote": "Yea",
+       "personId": "C7422EFD-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Conway, William",
+       "vote": "Yea",
+       "personId": "4C380420-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Lawson, Bennett R.",
+       "vote": "Yea",
+       "personId": "1628D550-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Clay, Angela",
+       "vote": "Yea",
+       "personId": "5F4C907D-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Manaa-Hoppenworth, Leni",
+       "vote": "Yea",
+       "personId": "561B99CA-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Harris, Michelle A.",
+       "vote": "Yea",
+       "personId": "886B5C20-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "O'Shea, Matthew J.",
+       "vote": "Yea",
+       "personId": "8E62E57A-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Tabares, Silvana",
+       "vote": "Yea",
+       "personId": "CD474D9F-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Taylor, Jeanette B.",
+       "vote": "Yea",
+       "personId": "E3010C0E-F888-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Sposato, Nicholas",
+       "vote": "Yea",
+       "personId": "40781120-F888-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Beale, Anthony",
+       "vote": "Yea",
+       "personId": "AC394D1C-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Moore, David H.",
+       "vote": "Yea",
+       "personId": "EF6C6F46-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Sigcho-Lopez, Byron",
+       "vote": "Yea",
+       "personId": "9F0FC064-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Vasquez, Jr., Andre",
+       "vote": "Yea",
+       "personId": "9DB0248A-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Napolitano, Anthony V.",
+       "vote": "Yea",
+       "personId": "55B86EA2-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Gardiner, James M.",
+       "vote": "Yea",
+       "personId": "A29D73BA-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Martin, Matthew J.",
+       "vote": "Yea",
+       "personId": "A218F4F8-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Rodriguez, Michael D.",
+       "vote": "Yea",
+       "personId": "40AA3439-736E-EC11-8F8E-001DD804FDD0"
+      },
+      {
+       "voterName": "Cardona, Jr., Felix",
+       "vote": "Yea",
+       "personId": "1C8E86C8-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Mitts, Emma",
+       "vote": "Yea",
+       "personId": "970B1AB5-FA88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Silverstein, Debra L.",
+       "vote": "Yea",
+       "personId": "0F96F023-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Villegas, Gilbert",
+       "vote": "Yea",
+       "personId": "9E0A3436-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Hopkins, Brian",
+       "vote": "Yea",
+       "personId": "B160E94E-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Hadden, Maria E.",
+       "vote": "Yea",
+       "personId": "124700E1-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Mitchell, Gregory I.",
+       "vote": "Yea",
+       "personId": "2E656B9F-C373-EC11-8F8E-001DD804F9F3"
+      },
+      {
+       "voterName": "Quinn, Marty",
+       "vote": "Yea",
+       "personId": "97A2C337-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Curtis, Derrick G.",
+       "vote": "Yea",
+       "personId": "EE27295C-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Ervin, Jason C.",
+       "vote": "Yea",
+       "personId": "C5C5987A-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Taliaferro, Chris",
+       "vote": "Yea",
+       "personId": "F113CA93-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "La Spata, Daniel",
+       "vote": "Yea",
+       "personId": "41A0E156-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Nugent, Samantha",
+       "vote": "Yea",
+       "personId": "7C82104C-F888-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Waguespack, Scott",
+       "vote": "Yea",
+       "personId": "239D3A1D-FA88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Rodriguez Sanchez, Rossana",
+       "vote": "Yea",
+       "personId": "176937CC-9378-EC11-8940-001DD804DD33"
+      },
+      {
+       "voterName": "Scott, Monique L.",
+       "vote": "Yea",
+       "personId": "70A44C5E-5EEE-EC11-BB3B-001DD805196E"
+      },
+      {
+       "voterName": "Quezada, Anthony J.",
+       "vote": "Yea",
+       "personId": "A32C8E68-7415-F011-9989-001DD806C140"
+      },
+      {
+       "voterName": "Burnett, Walter R.",
+       "vote": "Yea",
+       "personId": "81F21A0D-F16E-F011-BEC1-001DD8096BE6"
+      },
+      {
+       "voterName": "Knudsen, Timothy R.",
+       "vote": "Yea",
+       "personId": "75B69F92-D740-ED11-9DAF-001DD8309496"
+      }
+     ]
+    },
+    {
+     "actionDate": "2026-11-17T19:30:00+00:00",
+     "journalPage": "",
+     "actionByName": "Committee on License and Consumer Protection",
+     "actionName": "Recommended to Pass",
+     "actionText": "The matter was recommended to Pass by controlling legislative body.",
+     "meetingId": "",
+     "historyId": "F3717A02-CBE2-F111-84EA-001DD80B58E5",
+     "name": null,
+     "sort": 90,
+     "votes": []
+    },
+    {
+     "actionDate": "2026-10-07T18:00:00+00:00",
+     "journalPage": "",
+     "actionByName": "Committee on License and Consumer Protection",
+     "actionName": "Held in Committee",
+     "actionText": "The matter was Held in Committee.",
+     "meetingId": "",
+     "historyId": "70F1BB02-8DC2-F111-AAAE-001DD80EFCF5",
+     "name": null,
+     "sort": 80,
+     "votes": []
+    }
+   ],
+   "attachments": [
+    {
+     "fileName": "w27 - o29051.pdf",
+     "path": "https://occprodstoragev1.blob.core.usgovcloudapi.net/matterattachmentspublic/432a52cd-fefe-4130-82fc-f15ce2f6a0a6.pdf",
+     "attachmentType": "Legislation"
+    },
+    {
+     "fileName": "O2026-0029051.pdf",
+     "path": "https://occprodstoragev1.blob.core.usgovcloudapi.net/matterattachmentspublic/9382a1dc-680f-4840-898d-3def4f01f57a.pdf",
+     "attachmentType": "Committee Letter"
+    }
+   ],
+   "fileYear": 2026,
+   "finalActionDate": "2026-12-08T16:00:00+00:00",
+   "introductionDate": "2026-09-29T15:00:00+00:00",
+   "lastPublicationDate": "2026-12-10T15:35:17+00:00",
+   "matterCategory": "MUNICIPAL CODE AMENDMENTS | 4-60-023 Package Goods",
+   "matterId": "924ECDD2-16BC-F111-AAAE-001DD803894A",
+   "originalRecordNumber": null,
+   "recordCreateDate": "2026-09-29T15:02:53+00:00",
+   "recordNumber": "O2026-0029051",
+   "relations": [],
+   "status": "90-Final",
+   "subStatus": "Passed",
+   "supersededBy": null,
+   "title": "Amendment of Municipal Code Section 4-60-023 (27.423) to allow additional package goods licenses on portion(s) of W Washington Blvd",
+   "type": "Ordinance"
+  },
+  {
+   "actions": [
+    {
+     "actionDate": "2026-12-08T06:00:00+00:00",
+     "journalPage": "",
+     "actionByName": "City Council",
+     "actionName": "Passed",
+     "actionText": "On motion of Alderperson Chico, and unsuccessful motion to reconsider by Alderperson Mitchell, the matter was Passed.",
+     "meetingId": "898BAF5A-97C8-F111-AAAE-001DD803847B",
+     "historyId": "40344CAA-49F3-F111-84EB-001DD803847B",
+     "name": null,
+     "sort": 90,
+     "votes": [
+      {
+       "voterName": "Lee, Nicole T.",
+       "vote": "Yea",
+       "personId": "E29E5122-7BB7-EC11-983E-001DD8049E83"
+      },
+      {
+       "voterName": "Coleman, Stephanie D.",
+       "vote": "Yea",
+       "personId": "E019D2FB-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Dowell, Pat",
+       "vote": "Yea",
+       "personId": "B66788C7-FA88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Lopez, Raymond A.",
+       "vote": "Yea",
+       "personId": "0AD4F54F-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Reilly, Brendan",
+       "vote": "Yea",
+       "personId": "DE5B6D97-FC72-EC11-8F8E-001DD804F74D"
+      },
+      {
+       "voterName": "Robinson, Lamont J.",
+       "vote": "Yea",
+       "personId": "80D52B16-6AF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Yancy, Desmon C.",
+       "vote": "Yea",
+       "personId": "E0AC4B85-6AF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Hall, William E.",
+       "vote": "Yea",
+       "personId": "7D95D6BB-6AF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Chico, Peter",
+       "vote": "Yea",
+       "personId": "4C168A10-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Ramirez, Julia M.",
+       "vote": "Yea",
+       "personId": "9E248041-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Gutierrez, Jeylu B.",
+       "vote": "Yea",
+       "personId": "2E2DFB80-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Mosley, Ronnie L.",
+       "vote": "Yea",
+       "personId": "8B0682AE-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Fuentes, Jessica L.",
+       "vote": "Yea",
+       "personId": "85DA45DD-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Cruz, Ruth",
+       "vote": "Yea",
+       "personId": "C7422EFD-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Conway, William",
+       "vote": "Yea",
+       "personId": "4C380420-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Lawson, Bennett R.",
+       "vote": "Yea",
+       "personId": "1628D550-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Clay, Angela",
+       "vote": "Yea",
+       "personId": "5F4C907D-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Manaa-Hoppenworth, Leni",
+       "vote": "Yea",
+       "personId": "561B99CA-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Harris, Michelle A.",
+       "vote": "Yea",
+       "personId": "886B5C20-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "O'Shea, Matthew J.",
+       "vote": "Yea",
+       "personId": "8E62E57A-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Tabares, Silvana",
+       "vote": "Yea",
+       "personId": "CD474D9F-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Taylor, Jeanette B.",
+       "vote": "Yea",
+       "personId": "E3010C0E-F888-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Sposato, Nicholas",
+       "vote": "Yea",
+       "personId": "40781120-F888-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Beale, Anthony",
+       "vote": "Yea",
+       "personId": "AC394D1C-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Moore, David H.",
+       "vote": "Yea",
+       "personId": "EF6C6F46-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Sigcho-Lopez, Byron",
+       "vote": "Yea",
+       "personId": "9F0FC064-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Vasquez, Jr., Andre",
+       "vote": "Yea",
+       "personId": "9DB0248A-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Napolitano, Anthony V.",
+       "vote": "Yea",
+       "personId": "55B86EA2-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Gardiner, James M.",
+       "vote": "Yea",
+       "personId": "A29D73BA-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Martin, Matthew J.",
+       "vote": "Yea",
+       "personId": "A218F4F8-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Rodriguez, Michael D.",
+       "vote": "Yea",
+       "personId": "40AA3439-736E-EC11-8F8E-001DD804FDD0"
+      },
+      {
+       "voterName": "Cardona, Jr., Felix",
+       "vote": "Yea",
+       "personId": "1C8E86C8-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Mitts, Emma",
+       "vote": "Yea",
+       "personId": "970B1AB5-FA88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Silverstein, Debra L.",
+       "vote": "Yea",
+       "personId": "0F96F023-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Villegas, Gilbert",
+       "vote": "Yea",
+       "personId": "9E0A3436-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Hopkins, Brian",
+       "vote": "Yea",
+       "personId": "B160E94E-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Hadden, Maria E.",
+       "vote": "Yea",
+       "personId": "124700E1-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Mitchell, Gregory I.",
+       "vote": "Yea",
+       "personId": "2E656B9F-C373-EC11-8F8E-001DD804F9F3"
+      },
+      {
+       "voterName": "Quinn, Marty",
+       "vote": "Yea",
+       "personId": "97A2C337-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Curtis, Derrick G.",
+       "vote": "Yea",
+       "personId": "EE27295C-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Ervin, Jason C.",
+       "vote": "Yea",
+       "personId": "C5C5987A-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Taliaferro, Chris",
+       "vote": "Yea",
+       "personId": "F113CA93-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "La Spata, Daniel",
+       "vote": "Yea",
+       "personId": "41A0E156-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Nugent, Samantha",
+       "vote": "Yea",
+       "personId": "7C82104C-F888-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Waguespack, Scott",
+       "vote": "Yea",
+       "personId": "239D3A1D-FA88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Rodriguez Sanchez, Rossana",
+       "vote": "Yea",
+       "personId": "176937CC-9378-EC11-8940-001DD804DD33"
+      },
+      {
+       "voterName": "Scott, Monique L.",
+       "vote": "Yea",
+       "personId": "70A44C5E-5EEE-EC11-BB3B-001DD805196E"
+      },
+      {
+       "voterName": "Quezada, Anthony J.",
+       "vote": "Yea",
+       "personId": "A32C8E68-7415-F011-9989-001DD806C140"
+      },
+      {
+       "voterName": "Burnett, Walter R.",
+       "vote": "Yea",
+       "personId": "81F21A0D-F16E-F011-BEC1-001DD8096BE6"
+      },
+      {
+       "voterName": "Knudsen, Timothy R.",
+       "vote": "Yea",
+       "personId": "75B69F92-D740-ED11-9DAF-001DD8309496"
+      }
+     ]
+    },
+    {
+     "actionDate": "2026-11-17T19:30:00+00:00",
+     "journalPage": "",
+     "actionByName": "Committee on License and Consumer Protection",
+     "actionName": "Recommended to Pass",
+     "actionText": "The matter was recommended to Pass by controlling legislative body.",
+     "meetingId": "",
+     "historyId": "FEA98A08-CBE2-F111-84EA-001DD80B58E5",
+     "name": null,
+     "sort": 80,
+     "votes": []
+    },
+    {
+     "actionDate": "2026-10-14T05:00:00+00:00",
+     "journalPage": "51991",
+     "actionByName": "City Council",
+     "actionName": "Referred",
+     "actionText": "The matter was Referred to Committee.",
+     "meetingId": "",
+     "historyId": "4180EF71-B6C8-F111-AAAD-001DD80B62CB",
+     "name": null,
+     "sort": 70,
+     "votes": []
+    }
+   ],
+   "attachments": [
+    {
+     "fileName": "O2026-0029388.pdf",
+     "path": "https://occprodstoragev1.blob.core.usgovcloudapi.net/matterattachmentspublic/1418a4db-59b1-4c82-a688-052d1121027d.pdf",
+     "attachmentType": "Committee Letter"
+    },
+    {
+     "fileName": "Lifted Moratorium W Barry to W Wellington on Central Ave.pdf",
+     "path": "https://occprodstoragev1.blob.core.usgovcloudapi.net/matterattachmentspublic/6ba1ac14-e200-4526-9086-02602d1f7933.pdf",
+     "attachmentType": "Legislation"
+    }
+   ],
+   "fileYear": 2026,
+   "finalActionDate": "2026-12-08T16:00:00+00:00",
+   "introductionDate": "2026-10-14T15:00:00+00:00",
+   "lastPublicationDate": "2026-12-10T16:12:28+00:00",
+   "matterCategory": "MUNICIPAL CODE AMENDMENTS | 4-60-023 Package Goods",
+   "matterId": "65F55F3F-13C7-F111-AAAE-001DD80FDA55",
+   "originalRecordNumber": null,
+   "recordCreateDate": "2026-10-13T14:34:57+00:00",
+   "recordNumber": "O2026-0029388",
+   "relations": [],
+   "status": "90-Final",
+   "subStatus": "Passed",
+   "supersededBy": null,
+   "title": "Amendment of Municipal Code Section 4-60-023 (31.52) to allow additional alcoholic liquor and package goods licenses on portion(s) of N Central Ave and W Barry Ave",
+   "type": "Ordinance"
+  },
+  {
+   "actions": [
+    {
+     "actionDate": "2026-12-07T06:00:00+00:00",
+     "journalPage": "",
+     "actionByName": "Committee on Finance",
+     "actionName": "Recommended to Pass",
+     "actionText": "The matter was recommended to Pass by controlling legislative body.",
+     "meetingId": "",
+     "historyId": "7291AFC3-3FF3-F111-84E9-001DD800CF87",
+     "name": null,
+     "sort": 100,
+     "votes": []
+    },
+    {
+     "actionDate": "2026-12-08T06:00:00+00:00",
+     "journalPage": "",
+     "actionByName": "City Council",
+     "actionName": "Passed",
+     "actionText": "On motion of Alderperson Dowell, and unsuccessful motion to reconsider by Alderperson Mitchell, the matter was Passed.",
+     "meetingId": "898BAF5A-97C8-F111-AAAE-001DD803847B",
+     "historyId": "08759FDB-3FF3-F111-84E9-001DD800CF87",
+     "name": null,
+     "sort": 110,
+     "votes": [
+      {
+       "voterName": "Lee, Nicole T.",
+       "vote": "Yea",
+       "personId": "E29E5122-7BB7-EC11-983E-001DD8049E83"
+      },
+      {
+       "voterName": "Coleman, Stephanie D.",
+       "vote": "Yea",
+       "personId": "E019D2FB-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Dowell, Pat",
+       "vote": "Yea",
+       "personId": "B66788C7-FA88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Lopez, Raymond A.",
+       "vote": "Yea",
+       "personId": "0AD4F54F-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Reilly, Brendan",
+       "vote": "Yea",
+       "personId": "DE5B6D97-FC72-EC11-8F8E-001DD804F74D"
+      },
+      {
+       "voterName": "Robinson, Lamont J.",
+       "vote": "Yea",
+       "personId": "80D52B16-6AF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Yancy, Desmon C.",
+       "vote": "Yea",
+       "personId": "E0AC4B85-6AF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Hall, William E.",
+       "vote": "Yea",
+       "personId": "7D95D6BB-6AF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Chico, Peter",
+       "vote": "Yea",
+       "personId": "4C168A10-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Ramirez, Julia M.",
+       "vote": "Yea",
+       "personId": "9E248041-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Gutierrez, Jeylu B.",
+       "vote": "Yea",
+       "personId": "2E2DFB80-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Mosley, Ronnie L.",
+       "vote": "Yea",
+       "personId": "8B0682AE-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Fuentes, Jessica L.",
+       "vote": "Yea",
+       "personId": "85DA45DD-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Cruz, Ruth",
+       "vote": "Yea",
+       "personId": "C7422EFD-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Conway, William",
+       "vote": "Yea",
+       "personId": "4C380420-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Lawson, Bennett R.",
+       "vote": "Yea",
+       "personId": "1628D550-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Clay, Angela",
+       "vote": "Yea",
+       "personId": "5F4C907D-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Manaa-Hoppenworth, Leni",
+       "vote": "Yea",
+       "personId": "561B99CA-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Harris, Michelle A.",
+       "vote": "Yea",
+       "personId": "886B5C20-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "O'Shea, Matthew J.",
+       "vote": "Yea",
+       "personId": "8E62E57A-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Tabares, Silvana",
+       "vote": "Yea",
+       "personId": "CD474D9F-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Taylor, Jeanette B.",
+       "vote": "Yea",
+       "personId": "E3010C0E-F888-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Sposato, Nicholas",
+       "vote": "Yea",
+       "personId": "40781120-F888-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Beale, Anthony",
+       "vote": "Yea",
+       "personId": "AC394D1C-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Moore, David H.",
+       "vote": "Yea",
+       "personId": "EF6C6F46-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Sigcho-Lopez, Byron",
+       "vote": "Yea",
+       "personId": "9F0FC064-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Vasquez, Jr., Andre",
+       "vote": "Yea",
+       "personId": "9DB0248A-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Napolitano, Anthony V.",
+       "vote": "Yea",
+       "personId": "55B86EA2-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Gardiner, James M.",
+       "vote": "Yea",
+       "personId": "A29D73BA-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Martin, Matthew J.",
+       "vote": "Yea",
+       "personId": "A218F4F8-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Rodriguez, Michael D.",
+       "vote": "Yea",
+       "personId": "40AA3439-736E-EC11-8F8E-001DD804FDD0"
+      },
+      {
+       "voterName": "Cardona, Jr., Felix",
+       "vote": "Yea",
+       "personId": "1C8E86C8-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Mitts, Emma",
+       "vote": "Yea",
+       "personId": "970B1AB5-FA88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Silverstein, Debra L.",
+       "vote": "Yea",
+       "personId": "0F96F023-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Villegas, Gilbert",
+       "vote": "Yea",
+       "personId": "9E0A3436-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Hopkins, Brian",
+       "vote": "Yea",
+       "personId": "B160E94E-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Hadden, Maria E.",
+       "vote": "Yea",
+       "personId": "124700E1-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Mitchell, Gregory I.",
+       "vote": "Yea",
+       "personId": "2E656B9F-C373-EC11-8F8E-001DD804F9F3"
+      },
+      {
+       "voterName": "Quinn, Marty",
+       "vote": "Yea",
+       "personId": "97A2C337-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Curtis, Derrick G.",
+       "vote": "Yea",
+       "personId": "EE27295C-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Ervin, Jason C.",
+       "vote": "Yea",
+       "personId": "C5C5987A-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Taliaferro, Chris",
+       "vote": "Yea",
+       "personId": "F113CA93-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "La Spata, Daniel",
+       "vote": "Yea",
+       "personId": "41A0E156-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Nugent, Samantha",
+       "vote": "Yea",
+       "personId": "7C82104C-F888-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Waguespack, Scott",
+       "vote": "Yea",
+       "personId": "239D3A1D-FA88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Rodriguez Sanchez, Rossana",
+       "vote": "Yea",
+       "personId": "176937CC-9378-EC11-8940-001DD804DD33"
+      },
+      {
+       "voterName": "Scott, Monique L.",
+       "vote": "Yea",
+       "personId": "70A44C5E-5EEE-EC11-BB3B-001DD805196E"
+      },
+      {
+       "voterName": "Quezada, Anthony J.",
+       "vote": "Yea",
+       "personId": "A32C8E68-7415-F011-9989-001DD806C140"
+      },
+      {
+       "voterName": "Burnett, Walter R.",
+       "vote": "Yea",
+       "personId": "81F21A0D-F16E-F011-BEC1-001DD8096BE6"
+      },
+      {
+       "voterName": "Knudsen, Timothy R.",
+       "vote": "Yea",
+       "personId": "75B69F92-D740-ED11-9DAF-001DD8309496"
+      }
+     ]
+    },
+    {
+     "actionDate": "2026-12-07T06:00:00+00:00",
+     "journalPage": "",
+     "actionByName": "Committee on Finance",
+     "actionName": "Substituted",
+     "actionText": "The matter was Substituted in Committee.",
+     "meetingId": "",
+     "historyId": "00BDD247-69EE-F111-84E9-001DD80B58E5",
+     "name": null,
+     "sort": 80,
+     "votes": []
+    },
+    {
+     "actionDate": "2026-06-17T05:00:00+00:00",
+     "journalPage": "45939",
+     "actionByName": "City Council",
+     "actionName": "Referred",
+     "actionText": "The matter was Referred to Committee.",
+     "meetingId": "",
+     "historyId": "D191BD8A-346B-F111-A823-001DD80EBB43",
+     "name": null,
+     "sort": 70,
+     "votes": []
+    }
+   ],
+   "attachments": [
+    {
+     "fileName": "W3 - Debt Check Revisory 6.4.26 Revised Draft.pdf",
+     "path": "https://occprodstoragev1.blob.core.usgovcloudapi.net/matterattachmentspublic/b2c8229c-3f20-41ee-892a-eb7d6a3ee1e5.pdf",
+     "attachmentType": "Legislation"
+    },
+    {
+     "fileName": "SO2026-0026039 Substitute Ordinance.pdf",
+     "path": "https://occprodstoragev1.blob.core.usgovcloudapi.net/matterattachmentspublic/71fa20bd-4fe8-4e9c-829a-14fbb98189d3.pdf",
+     "attachmentType": "Legislation"
+    },
+    {
+     "fileName": "SO2026-0026039 Substitute Ordinance (FINAL).pdf",
+     "path": "https://occprodstoragev1.blob.core.usgovcloudapi.net/matterattachmentspublic/eebad106-2749-45dd-807d-3a0d3c842841.pdf",
+     "attachmentType": "Legislation"
+    },
+    {
+     "fileName": "SO2026-0026039 C.L..pdf",
+     "path": "https://occprodstoragev1.blob.core.usgovcloudapi.net/matterattachmentspublic/10d84ab0-a733-4f74-84c2-52dfc6c53e38.pdf",
+     "attachmentType": "Committee Letter"
+    }
+   ],
+   "fileYear": 2026,
+   "finalActionDate": "2026-12-08T16:00:00+00:00",
+   "introductionDate": "2026-06-17T15:00:00+00:00",
+   "lastPublicationDate": "2026-12-10T16:02:45+00:00",
+   "matterCategory": "MUNICIPAL CODE AMENDMENTS",
+   "matterId": "ADD9507B-6C63-F111-A823-001DD80EA58E",
+   "originalRecordNumber": "O2026-0026039",
+   "recordCreateDate": "2026-06-08T19:01:51+00:00",
+   "recordNumber": "SO2026-0026039",
+   "relations": [
+    "SO2026-0026039"
+   ],
+   "status": "90-Final",
+   "subStatus": "Passed as Substitute",
+   "supersededBy": null,
+   "title": "Amendment of Municipal Code Titles 1, 2, 4 and 14 by modifying various sections regarding debt checks",
+   "type": "Ordinance"
+  },
+  {
+   "actions": [
+    {
+     "actionDate": "2026-11-17T06:00:00+00:00",
+     "journalPage": "",
+     "actionByName": "Committee on Zoning, Landmarks and Building Standards",
+     "actionName": "Recommended to Pass",
+     "actionText": "The matter was recommended to Pass by controlling legislative body.",
+     "meetingId": "",
+     "historyId": "F750F757-D9F3-F111-84E9-001DD800CF87",
+     "name": null,
+     "sort": 90,
+     "votes": []
+    },
+    {
+     "actionDate": "2026-12-08T06:00:00+00:00",
+     "journalPage": "",
+     "actionByName": "City Council",
+     "actionName": "Passed",
+     "actionText": "On motion of Alderperson Villegas, and unsuccessful motion to reconsider by Alderperson Mitchell, the matter was Passed.",
+     "meetingId": "898BAF5A-97C8-F111-AAAE-001DD803847B",
+     "historyId": "35153864-D9F3-F111-84E9-001DD800CF87",
+     "name": null,
+     "sort": 100,
+     "votes": [
+      {
+       "voterName": "Lee, Nicole T.",
+       "vote": "Yea",
+       "personId": "E29E5122-7BB7-EC11-983E-001DD8049E83"
+      },
+      {
+       "voterName": "Coleman, Stephanie D.",
+       "vote": "Yea",
+       "personId": "E019D2FB-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Dowell, Pat",
+       "vote": "Yea",
+       "personId": "B66788C7-FA88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Lopez, Raymond A.",
+       "vote": "Yea",
+       "personId": "0AD4F54F-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Reilly, Brendan",
+       "vote": "Yea",
+       "personId": "DE5B6D97-FC72-EC11-8F8E-001DD804F74D"
+      },
+      {
+       "voterName": "Robinson, Lamont J.",
+       "vote": "Yea",
+       "personId": "80D52B16-6AF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Yancy, Desmon C.",
+       "vote": "Yea",
+       "personId": "E0AC4B85-6AF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Hall, William E.",
+       "vote": "Yea",
+       "personId": "7D95D6BB-6AF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Chico, Peter",
+       "vote": "Yea",
+       "personId": "4C168A10-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Ramirez, Julia M.",
+       "vote": "Yea",
+       "personId": "9E248041-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Gutierrez, Jeylu B.",
+       "vote": "Yea",
+       "personId": "2E2DFB80-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Mosley, Ronnie L.",
+       "vote": "Yea",
+       "personId": "8B0682AE-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Fuentes, Jessica L.",
+       "vote": "Yea",
+       "personId": "85DA45DD-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Cruz, Ruth",
+       "vote": "Yea",
+       "personId": "C7422EFD-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Conway, William",
+       "vote": "Yea",
+       "personId": "4C380420-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Lawson, Bennett R.",
+       "vote": "Yea",
+       "personId": "1628D550-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Clay, Angela",
+       "vote": "Yea",
+       "personId": "5F4C907D-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Manaa-Hoppenworth, Leni",
+       "vote": "Yea",
+       "personId": "561B99CA-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Harris, Michelle A.",
+       "vote": "Yea",
+       "personId": "886B5C20-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "O'Shea, Matthew J.",
+       "vote": "Yea",
+       "personId": "8E62E57A-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Tabares, Silvana",
+       "vote": "Yea",
+       "personId": "CD474D9F-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Taylor, Jeanette B.",
+       "vote": "Yea",
+       "personId": "E3010C0E-F888-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Sposato, Nicholas",
+       "vote": "Yea",
+       "personId": "40781120-F888-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Beale, Anthony",
+       "vote": "Yea",
+       "personId": "AC394D1C-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Moore, David H.",
+       "vote": "Yea",
+       "personId": "EF6C6F46-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Sigcho-Lopez, Byron",
+       "vote": "Yea",
+       "personId": "9F0FC064-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Vasquez, Jr., Andre",
+       "vote": "Yea",
+       "personId": "9DB0248A-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Napolitano, Anthony V.",
+       "vote": "Yea",
+       "personId": "55B86EA2-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Gardiner, James M.",
+       "vote": "Yea",
+       "personId": "A29D73BA-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Martin, Matthew J.",
+       "vote": "Yea",
+       "personId": "A218F4F8-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Rodriguez, Michael D.",
+       "vote": "Yea",
+       "personId": "40AA3439-736E-EC11-8F8E-001DD804FDD0"
+      },
+      {
+       "voterName": "Cardona, Jr., Felix",
+       "vote": "Yea",
+       "personId": "1C8E86C8-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Mitts, Emma",
+       "vote": "Yea",
+       "personId": "970B1AB5-FA88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Silverstein, Debra L.",
+       "vote": "Yea",
+       "personId": "0F96F023-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Villegas, Gilbert",
+       "vote": "Yea",
+       "personId": "9E0A3436-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Hopkins, Brian",
+       "vote": "Yea",
+       "personId": "B160E94E-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Hadden, Maria E.",
+       "vote": "Yea",
+       "personId": "124700E1-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Mitchell, Gregory I.",
+       "vote": "Yea",
+       "personId": "2E656B9F-C373-EC11-8F8E-001DD804F9F3"
+      },
+      {
+       "voterName": "Quinn, Marty",
+       "vote": "Yea",
+       "personId": "97A2C337-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Curtis, Derrick G.",
+       "vote": "Yea",
+       "personId": "EE27295C-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Ervin, Jason C.",
+       "vote": "Yea",
+       "personId": "C5C5987A-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Taliaferro, Chris",
+       "vote": "Yea",
+       "personId": "F113CA93-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "La Spata, Daniel",
+       "vote": "Yea",
+       "personId": "41A0E156-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Nugent, Samantha",
+       "vote": "Yea",
+       "personId": "7C82104C-F888-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Waguespack, Scott",
+       "vote": "Yea",
+       "personId": "239D3A1D-FA88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Rodriguez Sanchez, Rossana",
+       "vote": "Yea",
+       "personId": "176937CC-9378-EC11-8940-001DD804DD33"
+      },
+      {
+       "voterName": "Scott, Monique L.",
+       "vote": "Yea",
+       "personId": "70A44C5E-5EEE-EC11-BB3B-001DD805196E"
+      },
+      {
+       "voterName": "Quezada, Anthony J.",
+       "vote": "Yea",
+       "personId": "A32C8E68-7415-F011-9989-001DD806C140"
+      },
+      {
+       "voterName": "Burnett, Walter R.",
+       "vote": "Yea",
+       "personId": "81F21A0D-F16E-F011-BEC1-001DD8096BE6"
+      },
+      {
+       "voterName": "Knudsen, Timothy R.",
+       "vote": "Yea",
+       "personId": "75B69F92-D740-ED11-9DAF-001DD8309496"
+      }
+     ]
+    },
+    {
+     "actionDate": "2026-11-17T06:00:00+00:00",
+     "journalPage": "",
+     "actionByName": "",
+     "actionName": "Substituted",
+     "actionText": "",
+     "meetingId": "",
+     "historyId": "39D4C922-FEE4-F111-84EA-001DD803894A",
+     "name": null,
+     "sort": 80,
+     "votes": []
+    },
+    {
+     "actionDate": "2026-06-17T05:00:00+00:00",
+     "journalPage": "45961",
+     "actionByName": "City Council",
+     "actionName": "Referred",
+     "actionText": "The matter was Referred to Committee.",
+     "meetingId": "",
+     "historyId": "14ACDC8D-346B-F111-A823-001DD80D6F3A",
+     "name": null,
+     "sort": 70,
+     "votes": []
+    }
+   ],
+   "attachments": [
+    {
+     "fileName": "SO2026-0026237 Substitute Ordinance.pdf",
+     "path": "https://occprodstoragev1.blob.core.usgovcloudapi.net/matterattachmentspublic/e05fdf9f-337e-467a-a41e-7762bfbe3fd7.pdf",
+     "attachmentType": "Legislation"
+    },
+    {
+     "fileName": "TOD Street -  Lawrence Avenue - Western to Clark.pdf",
+     "path": "https://occprodstoragev1.blob.core.usgovcloudapi.net/matterattachmentspublic/fe9417f7-fa2b-4178-be26-131fee433431.pdf",
+     "attachmentType": "Legislation"
+    }
+   ],
+   "fileYear": 2026,
+   "finalActionDate": "2026-12-08T16:00:00+00:00",
+   "introductionDate": "2026-06-17T15:00:00+00:00",
+   "lastPublicationDate": "2026-12-10T16:10:45+00:00",
+   "matterCategory": "MUNICIPAL CODE AMENDMENTS",
+   "matterId": "A93BFA28-B069-F111-A823-001DD80F48C2",
+   "originalRecordNumber": "O2026-0026237",
+   "recordCreateDate": "2026-06-16T18:21:19+00:00",
+   "recordNumber": "SO2026-0026237",
+   "relations": [
+    "SO2026-0026237"
+   ],
+   "status": "90-Final",
+   "subStatus": "Passed as Substitute",
+   "supersededBy": null,
+   "title": "Designation of segment of W Lawrence Ave right-of-way on Map Nos. 11-H, 11-G, 13-H, and 13-G as Transient Oriented Development (TOD) Street and amendment of Municipal Code Section 17-3-0602-F designating portion of W Lawrence Ave as Transient Oriented Development (TOD) Street - A-9136",
+   "type": "Ordinance"
+  },
+  {
+   "actions": [
+    {
+     "actionDate": "2026-12-07T06:00:00+00:00",
+     "journalPage": "",
+     "actionByName": "Committee on Finance",
+     "actionName": "Recommended to Pass",
+     "actionText": "The matter was recommended to Pass by controlling legislative body.",
+     "meetingId": "",
+     "historyId": "BF58A5F4-4AF3-F111-84E9-001DD800CF87",
+     "name": null,
+     "sort": 100,
+     "votes": []
+    },
+    {
+     "actionDate": "2026-12-08T06:00:00+00:00",
+     "journalPage": "",
+     "actionByName": "City Council",
+     "actionName": "Passed",
+     "actionText": "On motion of Alderperson Dowell, and unsuccessful motion to reconsider by Alderperson Mitchell, the matter was Passed.",
+     "meetingId": "898BAF5A-97C8-F111-AAAE-001DD803847B",
+     "historyId": "E698E40C-4BF3-F111-84E9-001DD800CF87",
+     "name": null,
+     "sort": 110,
+     "votes": [
+      {
+       "voterName": "Lee, Nicole T.",
+       "vote": "Yea",
+       "personId": "E29E5122-7BB7-EC11-983E-001DD8049E83"
+      },
+      {
+       "voterName": "Coleman, Stephanie D.",
+       "vote": "Yea",
+       "personId": "E019D2FB-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Dowell, Pat",
+       "vote": "Yea",
+       "personId": "B66788C7-FA88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Lopez, Raymond A.",
+       "vote": "Nay",
+       "personId": "0AD4F54F-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Reilly, Brendan",
+       "vote": "Yea",
+       "personId": "DE5B6D97-FC72-EC11-8F8E-001DD804F74D"
+      },
+      {
+       "voterName": "Robinson, Lamont J.",
+       "vote": "Yea",
+       "personId": "80D52B16-6AF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Yancy, Desmon C.",
+       "vote": "Yea",
+       "personId": "E0AC4B85-6AF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Hall, William E.",
+       "vote": "Yea",
+       "personId": "7D95D6BB-6AF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Chico, Peter",
+       "vote": "Yea",
+       "personId": "4C168A10-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Ramirez, Julia M.",
+       "vote": "Yea",
+       "personId": "9E248041-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Gutierrez, Jeylu B.",
+       "vote": "Yea",
+       "personId": "2E2DFB80-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Mosley, Ronnie L.",
+       "vote": "Yea",
+       "personId": "8B0682AE-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Fuentes, Jessica L.",
+       "vote": "Yea",
+       "personId": "85DA45DD-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Cruz, Ruth",
+       "vote": "Yea",
+       "personId": "C7422EFD-6BF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Conway, William",
+       "vote": "Yea",
+       "personId": "4C380420-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Lawson, Bennett R.",
+       "vote": "Yea",
+       "personId": "1628D550-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Clay, Angela",
+       "vote": "Yea",
+       "personId": "5F4C907D-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Manaa-Hoppenworth, Leni",
+       "vote": "Yea",
+       "personId": "561B99CA-6CF3-ED11-A7C6-001DD804FC2B"
+      },
+      {
+       "voterName": "Harris, Michelle A.",
+       "vote": "Yea",
+       "personId": "886B5C20-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "O'Shea, Matthew J.",
+       "vote": "Yea",
+       "personId": "8E62E57A-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Tabares, Silvana",
+       "vote": "Yea",
+       "personId": "CD474D9F-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Taylor, Jeanette B.",
+       "vote": "Yea",
+       "personId": "E3010C0E-F888-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Sposato, Nicholas",
+       "vote": "Yea",
+       "personId": "40781120-F888-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Beale, Anthony",
+       "vote": "Yea",
+       "personId": "AC394D1C-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Moore, David H.",
+       "vote": "Yea",
+       "personId": "EF6C6F46-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Sigcho-Lopez, Byron",
+       "vote": "Yea",
+       "personId": "9F0FC064-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Vasquez, Jr., Andre",
+       "vote": "Yea",
+       "personId": "9DB0248A-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Napolitano, Anthony V.",
+       "vote": "Yea",
+       "personId": "55B86EA2-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Gardiner, James M.",
+       "vote": "Yea",
+       "personId": "A29D73BA-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Martin, Matthew J.",
+       "vote": "Yea",
+       "personId": "A218F4F8-F988-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Rodriguez, Michael D.",
+       "vote": "Yea",
+       "personId": "40AA3439-736E-EC11-8F8E-001DD804FDD0"
+      },
+      {
+       "voterName": "Cardona, Jr., Felix",
+       "vote": "Yea",
+       "personId": "1C8E86C8-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Mitts, Emma",
+       "vote": "Yea",
+       "personId": "970B1AB5-FA88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Silverstein, Debra L.",
+       "vote": "Yea",
+       "personId": "0F96F023-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Villegas, Gilbert",
+       "vote": "Yea",
+       "personId": "9E0A3436-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Hopkins, Brian",
+       "vote": "Yea",
+       "personId": "B160E94E-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Hadden, Maria E.",
+       "vote": "Yea",
+       "personId": "124700E1-FB88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Mitchell, Gregory I.",
+       "vote": "Yea",
+       "personId": "2E656B9F-C373-EC11-8F8E-001DD804F9F3"
+      },
+      {
+       "voterName": "Quinn, Marty",
+       "vote": "Yea",
+       "personId": "97A2C337-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Curtis, Derrick G.",
+       "vote": "Yea",
+       "personId": "EE27295C-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Ervin, Jason C.",
+       "vote": "Yea",
+       "personId": "C5C5987A-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Taliaferro, Chris",
+       "vote": "Yea",
+       "personId": "F113CA93-FC88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "La Spata, Daniel",
+       "vote": "Yea",
+       "personId": "41A0E156-F788-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Nugent, Samantha",
+       "vote": "Yea",
+       "personId": "7C82104C-F888-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Waguespack, Scott",
+       "vote": "Yea",
+       "personId": "239D3A1D-FA88-EC11-8D20-001DD804FD38"
+      },
+      {
+       "voterName": "Rodriguez Sanchez, Rossana",
+       "vote": "Yea",
+       "personId": "176937CC-9378-EC11-8940-001DD804DD33"
+      },
+      {
+       "voterName": "Scott, Monique L.",
+       "vote": "Yea",
+       "personId": "70A44C5E-5EEE-EC11-BB3B-001DD805196E"
+      },
+      {
+       "voterName": "Quezada, Anthony J.",
+       "vote": "Yea",
+       "personId": "A32C8E68-7415-F011-9989-001DD806C140"
+      },
+      {
+       "voterName": "Burnett, Walter R.",
+       "vote": "Yea",
+       "personId": "81F21A0D-F16E-F011-BEC1-001DD8096BE6"
+      },
+      {
+       "voterName": "Knudsen, Timothy R.",
+       "vote": "Yea",
+       "personId": "75B69F92-D740-ED11-9DAF-001DD8309496"
+      }
+     ]
+    },
+    {
+     "actionDate": "2026-11-30T06:00:00+00:00",
+     "journalPage": "",
+     "actionByName": "Committee on Finance",
+     "actionName": "Substituted",
+     "actionText": "The matter was Substituted in Committee.",
+     "meetingId": "",
+     "historyId": "8882AFDE-FEE1-F111-84EA-001DD803894A",
+     "name": null,
+     "sort": 80,
+     "votes": []
+    },
+    {
+     "actionDate": "2026-07-15T05:00:00+00:00",
+     "journalPage": "48087",
+     "actionByName": "City Council",
+     "actionName": "Referred",
+     "actionText": "The matter was Referred to Committee.",
+     "meetingId": "",
+     "historyId": "5C03526A-4884-F111-AB0E-001DD8063D8B",
+     "name": null,
+     "sort": 70,
+     "votes": []
+    }
+   ],
+   "attachments": [
+    {
+     "fileName": "SO2026-0027231 v7 final clean (2).pdf",
+     "path": "https://occprodstoragev1.blob.core.usgovcloudapi.net/matterattachmentspublic/96502f17-f741-4018-9046-f138742da54e.pdf",
+     "attachmentType": "Legislation"
+    },
+    {
+     "fileName": "SO2026-0027231 - Substitute Ordinance (Ald. Mosley) - FINAL (PASSED 11.30.26).pdf",
+     "path": "https://occprodstoragev1.blob.core.usgovcloudapi.net/matterattachmentspublic/518bfd69-5795-4e41-8e0c-7dcf0c6d4111.pdf",
+     "attachmentType": "Legislation"
+    },
+    {
+     "fileName": "SO2026-0027231 C.L..pdf",
+     "path": "https://occprodstoragev1.blob.core.usgovcloudapi.net/matterattachmentspublic/bcd29712-1a98-43f3-892f-4f7ce3e4d7ed.pdf",
+     "attachmentType": "Committee Letter"
+    },
+    {
+     "fileName": "w21others - o27231.pdf",
+     "path": "https://occprodstoragev1.blob.core.usgovcloudapi.net/matterattachmentspublic/57b2d8ca-9701-48c5-b078-be2fd6bc4f9d.pdf",
+     "attachmentType": "Legislation"
+    }
+   ],
+   "fileYear": 2026,
+   "finalActionDate": "2026-12-08T16:00:00+00:00",
+   "introductionDate": "2026-07-15T15:00:00+00:00",
+   "lastPublicationDate": "2026-12-10T15:28:16+00:00",
+   "matterCategory": "MUNICIPAL CODE AMENDMENTS",
+   "matterId": "39B765A4-7780-F111-AB0E-001DD80216AA",
+   "originalRecordNumber": "O2026-0027231",
+   "recordCreateDate": "2026-07-15T18:04:45+00:00",
+   "recordNumber": "SO2026-0027231",
+   "relations": [
+    "SO2026-0027231"
+   ],
+   "status": "90-Final",
+   "subStatus": "Passed as Substitute",
+   "supersededBy": null,
+   "title": "Amendment of Municipal Code Chapter 11-12 by modifying Sections 11-12-532 and 11-12-545 allowing transferees and Homeowners of properties covered by Utility Billing Relief Program to remain in program if meeting certain requirements",
+   "type": "Ordinance"
+  }
+ ]
+}
