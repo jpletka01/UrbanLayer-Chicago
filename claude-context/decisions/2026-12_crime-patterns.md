@@ -273,3 +273,15 @@ Code: `backend/crime_patterns/forecast.py` (tested in `backend/tests/test_crime_
 **Alternatives.** Running F1-F2 on the failed typical reading as information (rejected: the fix for a failed reading would change what is audited). Proposing the persistence line as its own reading (named in the report as an option, not recommended: it is a new reading outside the approved PRD, coarse, and close to the counts the Profile already shows).
 
 **Revisit if** Jack changes a gate or approves a new reading, or an archive gives a new unseen test period.
+
+## Item 188: Phase 0 closed, no-go, without the archive host (2026-12-12)
+
+**Decision.** Phase 0 is closed on Report 1's recommendation (Item 187). Steps 0.1 and 0.8-0.11 are cancelled, nothing launches, and the code and tests stay. **Taken by the main session under Jack's delegation** ("I don't want to be stopped", 2026-12-12), not by Jack himself; Items 187 and Report 1 had left it to him.
+
+**Evidence.** All four readings are no-go (Item 187). The archive's jobs were to test the "unusual" label and run the outlook forward, and both already fail.
+
+**Cost accepted.** Daily snapshots of `ijzp-q8t2` that aren't collected can't be recreated later.
+
+**Alternatives.** Running the archiver anyway, for snapshots that can't be replaced (rejected: a monthly cost and host setup for a second attempt nobody has planned). Shipping only a "ranked in the top fifth" persistence line (rejected: a new reading outside the approved PRD, coarse, and close to counts the Profile already shows).
+
+**Revisit if** the data or the method changes, per Report 1's "What would reopen it" lines: a changed label definition or a corrected D1 (a gate change needs Jack, a new Item and a test on years not used to design it); a new unseen test period with an idea for forecasting the citywide level; or Jack wants the archive kept as an option.
