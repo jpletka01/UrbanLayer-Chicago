@@ -1,6 +1,6 @@
 # Area crime patterns: PRD v2.2 (2026-12-11)
 
-Supersedes `2026-12-11_crime-forecast-map-brief.md` (v1). Status: **final specification, awaiting Jack's explicit approval of Phase 0 (C6)**; no code. Owner: Jack.
+Supersedes `2026-12-11_crime-forecast-map-brief.md` (v1). Status: **Phase 0 closed: no-go (Report 1)**, 2026-12-12 (decision Item 188); Phase 0 code is kept, nothing launched. Owner: Jack.
 
 **How to read this document.** Every claim carries one of three tags:
 
