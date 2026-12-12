@@ -115,3 +115,5 @@ eval/results/2026-12-11-crime-categories/*
 # Crime patterns step 0.3 (Item 183): tables and caches stay local; only the summary numbers are committed.
 eval/results/2026-12-11-crime-exposure/*
 !eval/results/2026-12-11-crime-exposure/gates.json
+eval/results/2026-12-11-crime-footprints/*
+!eval/results/2026-12-11-crime-footprints/results.json
