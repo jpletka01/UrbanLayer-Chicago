@@ -206,3 +206,35 @@ Code: `backend/crime_patterns/forecast.py` (tested in `backend/tests/test_crime_
 - **A1:** the placebo on the seven quarters 2025 Q1 to 2026 Q3.
 
 **One design change made on 2024, before the freeze.** In the first run no challenger beat the best baseline in any case (skill -0.1% to -39%; `validation_first_design.json`). The split across areas was competitive, but each model's own citywide total extrapolated 2022-23's trend and season badly. So every challenger now takes its citywide total from B4 (the recent/36-month blend) and is judged on how it splits it. On 2024 the candidate is C1 in all four cases, with skill over B4 of -2.6% (vehicle theft 28 d), +1.3% (burglary 91 d), -3.3% (vehicle theft 91 d) and +2.6% (robbery 91 d): none reaches 5% on validation.
+
+### Results (sealed, scored once on 2026-12-12)
+
+**No outlook case passes O1 or O2. No case can test K. S1, S2 and A1 pass.** 69,653 rows dated 2025-01-01 to 2026-10-31 were pulled; windows were scored to 2026-10-28. Numbers: `eval/results/2026-12-12-crime-forecast/sealed.json`.
+
+| Case | Best baseline | C1 skill (95% CI) | Degraded | Hit rate at 10% area: C1 / best baseline | Slope | Observed ÷ expected | Areas changing band a week | Flagged area-quarters |
+|---|---|---|---|---|---|---|---|---|
+| Vehicle theft, 28 d (92 origins, n_eff 43) | B4 | -2.6% (-6.2 to +0.7) | -4.1% | 24.2% / 24.3% | 1.06 | 0.90 | 12% | 4 |
+| Residential burglary, 91 d (19, n_eff 14) | B4 | +3.0% (-1.0 to +6.5) | +2.8% | 27.8% / 27.5% | 1.01 | 0.87 | 6% | 4 |
+| Vehicle theft, 91 d (19, n_eff 19) | B4 | -4.6% (-12.5 to +3.3) | -6.1% | 24.1% / 24.4% | 1.09 | 0.90 | 11% | 4 |
+| Robbery, 91 d (19, n_eff 6) | B2 | -48.8% (-114 to -15) | -42.7% | 29.3% / 29.0% | 1.01 | 0.67 | 13% | 2 |
+
+- **O1 fails in all four cases** (skill and hit rate; the calibration slope passes). **O2 fails in all four. O4 passes in all four.**
+- **The models know where, not how much.** They rank areas as well as the simple rules (every model's top 10% of area holds 24-29% of incidents, the same as a 36-month average), and add nothing on top. The loss that remains is the city's level: observed counts ran 10-33% under forecast as vehicle theft, burglary and robbery fell in 2025-26.
+- **The design change doesn't decide the verdict.** Against B4 alone the candidate's skill is -2.6%, +3.0%, -4.6% and +1.9%: under 5% everywhere. Robbery loses to B2 because recent counts follow the fall faster than the blend. An unanchored C1 was not run on the sealed data (that would be a second look).
+- **Intervals:** 80% and 90% ranges cover 82/91% (vehicle 28 d), 78/87% (burglary), 79/89% (vehicle 91 d), 58/70% (robbery, far outside ±5).
+- **K1-K2: not testable.** 2 to 4 flagged area-quarters in ten quarters, against a minimum of 30.
+
+**Persistence and the flag, at Item 184's units** (community areas in brackets):
+
+| Cat | S1 2024→25 | S1 median of three | S2 retention (95% CI) | A1, 2025 Q1 - 2026 Q3 |
+|---|---|---|---|---|
+| 1 (res 7) | 0.75 (0.86) | 0.76 (0.81) pass | 76% (65-92) (86%) pass | 0.01% (0.2%) pass |
+| 2 (res 7) | 0.92 (0.86) | 0.92 (0.86) pass | 83% (63-90) (87%) pass | 0.00% (0.1%) pass |
+| 3 (res 8) | 0.94 (0.97) | 0.95 (0.97) pass | 83% (77-87) (93%) pass | 0.03% (1.3%) pass |
+| 5 (res 7) | 0.97 (0.97) | 0.97 (0.95) pass | 90% (73-95) (80%) pass | 0.2% (0.7%) pass |
+
+**Limits.** Community areas only, so nothing here says whether a finer unit would forecast better (none passes Q1). The degraded test invents its noise rates; the archive (step 0.1) would measure them. Exposure, peer groups and geography are current vintage (Item 183). Sealed windows stop three days short of the PRD's 10-31.
+
+**Alternatives.** Waiting until 2026-12-15 for the last 91-day window (one of 20 origins; it can't move a -49% to +3% result past a 5% gate). Loosening K's flag to get more cases (rejected: that would test a different product). Judging every challenger and taking the best (rejected: that chooses on the sealed data).
+
+**Revisit if** the archive gives a year of point-in-time data (a new, unseen test period is the only honest way to try another model), a finer unit becomes sufficient, or a modelling approach appears that forecasts the citywide level. **The 2025-2026 data is now spent as a test set.**
