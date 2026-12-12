@@ -1,0 +1,10 @@
+# Analysis-only packages for `python -m eval.crime_exposure` (not part of the app, CI or the image).
+h3>=4.0
+statsmodels>=0.14
+pandas>=2.2
+pyshp>=2.3
+pyproj>=3.6
+numpy
+shapely>=2.0
+scipy
+httpx
