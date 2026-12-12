@@ -125,3 +125,54 @@ Category 4 (v_acs, 5-month exploratory X1 only, not a gate): 1.15 / 0.29 / 0.03.
 **Alternatives.** X2 null with peer groups (stricter): kept as a sensitivity (category 1 res 7 then fails fold 2: 4.4%); the literal reading, the PRD's "area-only model (d)", is the gate. Assessor-only housing denominator: passes X1, but its unit counts are 1.30M vs 1.26M Census total and its large-building counts carry the Commercial Valuation's quirks. **Revisit if** step 0.4 changes the cell assignment (block footprints), the resolution is chosen above res 7, or the City publishes registered vehicles by area.
 
 **Evidence.** `python -m eval.crime_exposure fetch; build; gates` (≈10 min with the cache); numbers in `eval/results/2026-12-11-crime-exposure/gates.json`.
+
+## Item 184: resolution per category; D1-D3, S1, A1-A2 decided; no typical reading and no "unusual" label passes as specified (2026-12-12, step 0.5)
+
+**Result.** Validation data only (incidents 2019-01-01 to 2024-12-31; the pull is capped before 2025 and `run` asserts it). **As the PRD is written, no category's typical reading passes Phase 0** (B2 fails everywhere, D1 fails everywhere, D2 fails at every chosen unit), **so the descriptive recent reading is blocked too (it needs B), and the "unusual increase" label fails A2 everywhere.** The persistence inputs look good (S1 passes for categories 1, 2, 3, 5); S2 waits for 2025. No threshold was moved.
+
+**Definitions, committed before the first run** (`a8eba72`; `backend/crime_patterns/descriptive.py`, `eval/crime_descriptive.py`): incidents counted by the §4b block-footprint weights; bands = three, cut at the 20th and 80th percentile of the shrunk value inside the peer group (land-use mix, plus density tercile below res 7; groups under 10 pooled), "top fifth" matching the persistence line, with terciles and quintiles reported beside; typical model = gamma-Poisson per peer group plus a year-to-year noise term φ; category 1 = rate per Census occupied home; categories 2, 3, 5 have no passing denominator (Item 183), so they are peer-compared counts (PRD §4a option i, **used to evaluate; the launch choice stays Jack's**); community areas are the one coarser unit; the resolution rule = finest unit passing Q1 (36 months), B1 and, for a rate, X1-X3.
+
+**Resolution per category.**
+
+| Cat | Typical: unit, quantity | 90-day recent (Q1 91 d) | 28-day outlook (Q1 28 d) |
+|---|---|---|---|
+| 1 Residential burglary | **res 7**, rate per occupied home (res 8 passes Q1 but fails X2 fold 2) | community area (91%) | none (62% at community area) |
+| 2 Commercial burglary | **res 7**, counts (fallback) | none (74% at community area) | none |
+| 3 Vehicle stolen | **res 8**, counts (fallback) | community area (99%) | **community area (95%)**, the only forecast-eligible case |
+| 4 Break-ins to vehicles | **waits** (5 months of history; provisionally community area) | community area (94%, 5 months) | none |
+| 5 Robbery of a person | **res 7**, counts (fallback) | community area (91%) | none (69%) |
+
+**Boundaries re-run on validation data** (supersedes Item 182's numbers, whose window, 2023-11 to 2026-10, reached into the sealed period; same conclusions; no model had been chosen on them). B1 passes at every resolution and unit with the primary bands (≥ 91.9%). **B2 fails under both readings and all three band sets:** at the chosen units, strict agreement is 51-64% on the PRD's reading (hexagon against shifted squares) and 51-62% on the second one (squares against shifted squares, so the shape change drops out); mean agreement 78-85% and 74-79%. The second reading, which Item 182 recommended testing, does not rescue the gate. At community areas there is no alternative grid, so B2 has no meaning there; treating that as "not applicable" rather than "failed" is **Jack's call**.
+
+**Block footprints don't fix the res 9 attenuation** (X1 re-run with footprint counts, category 1 Census: 0.614 against 0.613 raw; no verdict changes at any resolution). Res 9 stays out.
+
+**The coarser unit (community areas).** Category 1 passes X1-X3 there too (coefficient 0.97, CI 0.79-1.14; X2 gains 14.8% and 5.4%; with peer groups in the null, fold 2 is -1.6%). Categories 2, 3, 5 still have no passing denominator.
+
+**Descriptive, persistence, anomaly at the chosen units** (community areas in the last column, same order):
+
+| Cat (unit, cells) | D1 coverage (75-85%) | D2 (≥ 90%) | D3 (≥ 0.7) | S1 pairs 22→23, 23→24 (median ≥ 0.6) | A1 (≤ 5%) | A2 +50% / +100% (≥ 50 / 80%) | Community areas: D1, D2, D3, A1, A2 |
+|---|---|---|---|---|---|---|---|
+| 1 (res 7, 127) | 93.4% fail | 69% fail | 0.90 pass | 0.76, 0.78 **pass** | 0.1% pass | 2% / 15% fail | 91.4 fail, 70 fail, 0.92, 0.0% pass, 2/24 fail |
+| 2 (res 7, 151) | 91.6% fail | 78% fail | 0.96 pass | 0.87, 0.92 **pass** | 0.1% pass | 1% / 3% fail | 90.9 fail, 84 fail, 0.95, 0.1% pass, 1/6 fail |
+| 3 (res 8, 910) | 93.7% fail | 80% fail | 0.98 pass | 0.95, 0.95 **pass** | 0.0% pass | 1% / 8% fail | 88.7 fail, 86 fail, 0.99, **6.1% fail**, 23/56 fail |
+| 5 (res 7, 156) | 91.5% fail | 88% fail | 0.99 pass | 0.97, 0.97 **pass** | 0.2% pass | 2% / 7% fail | 85.7 fail, 88 fail, 0.98, 0.7% pass, 4/21 fail |
+| 4 | waits | waits | waits | waits (early 2028) | waits | waits | waits |
+
+- **D1.** Every unit over-covers: the ranges are too wide. Part of this is the definition fixed here: a range for a *new* year, checked on the three years it was fitted to, over-covers by construction. A **leave-one-year-out check, added after seeing the result** (each year against a range from the other two), gives 78.0%, 83.0%, 83.0%, 79.7% for categories 1, 2, 3, 5 at the chosen units (all inside 75-85%) and 78.1%, 80.1%, 71.9%, 68.8% at community areas. **It is a diagnostic, not the verdict.** Adopting it as D1's definition would be a change made after seeing results: Jack's call, before Report 1. It would change no category's outcome at the chosen units, since B2 and D2 still fail there.
+- **D2.** Only category 3 at res 7 reaches 90% (90.4%; terciles 97.4%) anywhere tested. Terciles are sometimes more stable than the chosen 20/80 cut and sometimes less; quintiles are worst everywhere.
+- **Category 2 per licensed address** (the denominator that fails only X3): D1, D2 and D3 fail at res 7 and S1 fails (0.38, 0.54). The rate adds noise; counts are the steadier reading.
+- **S1 decided without 2025.** The gate is a median of three pairs; with both validation pairs on the same side of 0.6 the third can't change it. Reported, not gated: 2019→20 to 2021→22 are also ≥ 0.6 at the chosen units except category 1's 2021→22 (0.57).
+- **S2 waits** (its later window is 2024-25). Interim, not the gate (top fifth of 2022-23 still top fifth in 2024 alone): cat 1 68% (CI 54-86), cat 2 80% (63-90), cat 3 81% (73-85), cat 5 90% (73-96).
+- **A1-A2.** 2024 quarters only (later ones belong to 0.6). With false discoveries held at 5% across all cells and real quarter-to-quarter noise (φ 0.04-0.17), the flag almost never fires: 0-1% of cells on the real 2024 quarters. Even at community areas only about a tripling (+200%) is reliably detected (90-97% of cells for categories 1, 3, 5). Cells with expected ≥ 10 per quarter: about 45 of 127 (cat 1), 13 of 151 (cat 2), 139 of 910 (cat 3), 68 of 156 (cat 5). Drawing the placebo from a year left out of the baseline raises A1 (cat 3: 8.1% at res 7, 15.3% at community areas), so the in-sample A1 the PRD describes is optimistic there. **A3 and its 174-day shadow run would validate a label that already fails A2**: whether to still run it is a coordinator/Jack question.
+
+**What a launch decision would have to choose** (not decided here; PRD C3):
+1. **Categories 2, 3, 5:** show peer-compared counts with no per-unit figure (ranks are stable: D3 ≥ 0.96, S1 ≥ 0.87 at the chosen units), or don't ship.
+2. **B2:** keep it (then nothing descriptive ships on a grid), decide it doesn't apply to community areas (then B passes there, and D1/D2 are what remain), or change its definition by a new decision Item.
+3. **D1:** keep the fixed definition or adopt leave-one-year-out.
+4. **"Unusual" label:** keep it off; plain counts beside the typical range remain possible if B and F pass.
+
+**Alternatives considered.** Bands: terciles (Item 182's provisional) and quintiles, reported in `results.json`. Exposure for 2, 3, 5: per km² or a failed candidate (rejected: §4a forbids an unvalidated per-unit figure). Coarser unit: res 6 (about 20 cells, too few to band) or tracts (about res 8's size, so no help with sufficiency). A2 without false-discovery control would detect far more and break the PRD's §6c definition.
+
+**Limits.** Exposure, peer groups and parcel sources are the current vintage (Item 183); community-area denominators sum res 9 cells by each cell's center; the A1 placebo draws from years inside the baseline, as the PRD describes; Q2 (Item 180) is still open and would move categories 1 and 2; fairness (F1-F4) is step 0.7's.
+
+**Revisit if** Jack changes a definition above, Q2 changes the location table, or the archive adds history. **Evidence:** `python -m eval.crime_descriptive fetch; run --index <discovery_index.db>` (after step 0.3's `fetch; build`); numbers in `eval/results/2026-12-12-crime-descriptive/results.json`; tests `backend/tests/test_crime_descriptive.py`.

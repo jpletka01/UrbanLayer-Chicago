@@ -330,6 +330,16 @@ def descriptive_checks(Y: np.ndarray, years_w: list, e: np.ndarray, groups: np.n
         inside = (adj >= lo[:, None] - 0.5) & (adj <= hi[:, None] + 0.5)  # counts are fractional under footprints
         out[label] = round(float(inside.mean()), 4)
     out["D1_pass"] = bool(0.75 <= out["D1"] <= 0.85)
+    # Added after the first run, a diagnostic and not the verdict: D1 above checks a new-year range on the very years it
+    # was fitted to, which over-covers by construction. Here each year is checked against a range from the other two.
+    held = []
+    for t in range(3):
+        _, size, p = d.predictive(Y.sum(axis=1) - Y[:, t], 2 * e, e, alpha, beta, phi)
+        lo, hi = d.interval(size, p, 0.80)
+        other = [i for i in range(3) if i != t]
+        y_t = Y[:, t] * (totals[other].mean() / totals[t])
+        held.append((y_t >= lo - 0.5) & (y_t <= hi + 0.5))
+    out["D1_leave_one_year_out_posthoc"] = round(float(np.mean(held)), 4)
     rates = (alpha + Y.sum(axis=1)) / (beta + 3 * e)
     resampled = {name: [] for name in d.BAND_SETS}
     for _ in range(RESAMPLES):
