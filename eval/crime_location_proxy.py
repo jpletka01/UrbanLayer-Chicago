@@ -1,4 +1,4 @@
-"""Gate Q2 without hand labels (decision Item 184): the burglary location rule against what stands on the incident's block.
+"""Gate Q2 without hand labels (decision Item 185): the burglary location rule against what stands on the incident's block.
 
 Jack waived the 200-incident hand check (2026-12-12). This scores the same seeded sample (Item 180) against an
 independent source, the Assessor's class of every parcel in the incident's published hundred block. No model calls.

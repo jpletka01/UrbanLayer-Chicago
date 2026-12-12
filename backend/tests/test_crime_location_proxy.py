@@ -1,4 +1,4 @@
-"""The Q2 proxy's pure rules (decision Item 184). Hermetic: hand-written rows only."""
+"""The Q2 proxy's pure rules (decision Item 185). Hermetic: hand-written rows only."""
 
 from eval.crime_location_proxy import address_key, block_key, block_verdict, parcel_side, score
 
