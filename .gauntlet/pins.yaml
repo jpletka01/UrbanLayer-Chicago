@@ -1,0 +1,285 @@
+# Doctor pin file (FR-1.5 groundwork, plan P1).
+# Records the installed CLI versions and the exact flags the P1 contract
+# suite verified against them (uv run pytest -m integration, 2026-06-10,
+# 9/9 passed). Written from what the installed CLIs actually do — where
+# observed behavior differs from the PRD/prompt, this file and a
+# BOOTSTRAP-NOTES.md entry win.
+#
+# 2026-06-14: claude CLI re-pinned 2.1.172 -> 2.1.177 after a local
+# auto-update. The integration contract suite was re-run against 2.1.177
+# (test_claude_contract / test_codex_contract / test_cycle_contract /
+# test_pipeline_contract / test_judge_live all green); the flag observations
+# below still hold. The historical "2.1.172" references in the prose notes
+# are left as the original audit record of when each behavior was first seen.
+#
+# 2026-06-24: claude CLI re-pinned 2.1.177 -> 2.1.190 after another local
+# auto-update, surfaced by the prd-authoring-aids review (finding F-001):
+# FR-1.6 must be validated on the *pinned* version, and the FR-1.6 trigger was
+# observed PASS on 2.1.190 (BOOTSTRAP-NOTES #47/#49). The integration contract
+# suite was re-run on 2.1.190; result recorded in BOOTSTRAP-NOTES #51. The flag
+# observations below are carried forward from 2.1.177 (no flag-surface change
+# observed); re-record if a flag's behavior shifts.
+#
+# 2026-12-10: full re-verification, prompted by OpenAI retiring the gpt-5
+# family and codex rejecting gpt-5.5. All three sections re-pinned: `claude`
+# 2.1.190 -> 2.1.336, `codex` 0.139.0 -> 0.174.0, and `api_models` (the gpt-6
+# measurements recorded below). The full integration tier (`uv run pytest -m
+# integration`, including the three live_pipeline e2e tests) ran green on these
+# versions with the new default profiles: 70 passed, 6 skipped (2 Linear
+# contract — no LINEAR_API_KEY; 2 opt-in skill-trigger checks; 2 hooked
+# verifier-sandbox tests — "no active judge for a hooked verifier run"). The
+# claude flag observations below are carried forward from 2.1.190 (no
+# flag-surface change observed by the contract suite); the dated additions say
+# what was newly observed on 2.1.336.
+verified_date: "2026-12-10"
+clis:
+  claude:
+    version: "2.1.336"
+    verified_flags:
+      - flag: "-p --output-format json (prompt via stdin)"
+        verified: >-
+          Single result object on stdout with result, session_id,
+          total_cost_usd, structured_output, and usage
+          {input_tokens, output_tokens, cache_read_input_tokens, ...}.
+      - flag: "--output-format stream-json"
+        verified: >-
+          JSONL events (system/init with session_id, assistant turns, final
+          result). Requires --verbose in -p mode.
+      - flag: "--resume <session-id>"
+        verified: >-
+          Continues the recorded session in -p mode; prior-turn content
+          (codeword) recalled.
+      - flag: "--model haiku"
+        verified: "Model alias resolves; used for all smoke traffic."
+      - flag: "--model opus"
+        verified: >-
+          P5 start: short alias resolves (modelUsage reports claude-opus-4-8).
+          The long form `claude-opus-latest` is REJECTED with an in-band 404
+          result (is_error=true, exit 1) — the builder profile must use the
+          short alias. Caught live by the first engine-driven builder step;
+          evidence preserved by the P4 failure-path transcripts (F-007).
+          2.1.336 (2026-12-10): the alias resolves to claude-opus-5-5
+          (modelUsage), which the CLI runs at effort `medium` when no
+          `--effort` is given — the builder profile sets it explicitly.
+      - flag: '--tools ""'
+        verified: "Empty string disables all built-in tools (tool-less smoke)."
+      - flag: "--json-schema <inline-json>"
+        verified: >-
+          Native structured output: conforming object surfaced in the result
+          event's structured_output field (PRD assumed best-effort JSON for
+          claude — positive divergence, see BOOTSTRAP-NOTES #9).
+      - flag: "--permission-mode acceptEdits + --allowedTools/--tools Write"
+        verified: >-
+          Write tool ran unprompted in a disposable fixture repo; file
+          created with expected content.
+      - flag: "--effort low"
+        verified: >-
+          Flag accepted by claude -p; model completes normally with the effort
+          level applied. Present in `claude --help` (confirmed 2.1.190).
+          Live-verified via test_claude_contract::test_effort_flag.
+          2.1.336 (2026-12-10): `--help` lists low, medium, high, xhigh, max;
+          `--model opus --effort high` round-tripped live (doctor's builder
+          probe and a direct call).
+      - flag: "PreToolUse hook via .claude/settings.json (--setting-sources project)"
+        verified: >-
+          P2: fires in `claude -p` for Bash tool calls. Payload carries
+          {session_id, cwd, hook_event_name, tool_name, tool_input{command},
+          tool_use_id, permission_mode}. Emitting hookSpecificOutput
+          permissionDecision=deny blocks the tool PRE-execution and surfaces
+          the reason to the agent (verified end-to-end: denied echo never
+          produced its output). permissionDecision=allow proceeds;
+          unreachable+interactive falls back to a normal prompt (no deadlock).
+    notes:
+      - >-
+        Cost IS reported (total_cost_usd) on this install, so the tokens-only
+        degraded path (PRD §12 Q3) is claude's fallback, not its default.
+      - >-
+        Permission-bypass flags observed in --help (--dangerously-skip-permissions,
+        --allow-dangerously-skip-permissions, --bare which skips hooks,
+        --permission-mode bypassPermissions) are rejected by the config lint.
+      - >-
+        P3: no --max-turns flag on claude 2.1.172 (`claude --help` has no
+        turn/limit option), and `codex exec` has no turn cap either. The engine
+        therefore rejects `max_turns` at pipeline load (review F-006); the
+        working per-step halts are timeout_s and budget_usd (FR-3.3).
+  codex:
+    version: "codex-cli 0.174.0"
+    verified_flags:
+      - flag: "exec --json (prompt via stdin with '-')"
+        verified: >-
+          JSONL events on stdout: thread.started{thread_id}, turn.started,
+          item.completed{item.type=agent_message, text}, turn.completed
+          {usage: input_tokens, cached_input_tokens, output_tokens,
+          reasoning_output_tokens}.
+      - flag: "exec --output-schema <file>"
+        verified: >-
+          Final agent message conformed to the schema; parsed and validated
+          first try (consistent with the plan-cycle-r1 capture).
+      - flag: "exec --output-schema (P4 live review path, strict-mode rules)"
+        verified: >-
+          P4: the schema is enforced server-side under OpenAI strict mode —
+          a schema whose `required` omits any declared property is rejected
+          with HTTP 400 before the model runs (exit 1). "Optional" fields
+          must be spelled required-but-nullable (type ["string","null"]);
+          `pattern` constraints were removed from the normative schemas to
+          stay inside the strict subset. With schemas/findings.json in that
+          form, the live adversarial_cycle contract test round-tripped:
+          review findings validated, fix-round commit, diff-scoped confirm
+          verdicts validated (tests/integration/test_cycle_contract.py).
+      - flag: "--output-last-message <file>"
+        verified: >-
+          Long form live-verified: file written with the final agent message
+          text (fresh exec and resume). The -o short alias is observed in
+          --help only, not exercised by the contract suite.
+      - flag: "-s read-only / -s workspace-write"
+        verified: >-
+          read-only used for all review/smoke runs; workspace-write created a
+          file in a disposable fixture repo.
+      - flag: "exec resume <session-id>"
+        verified: >-
+          Live contract tests: plain resume recalled prior-turn content
+          (codeword), and resume + --output-schema + --output-last-message
+          returned conforming JSON (the combination P4's confirm pass relies
+          on). resume accepts --json/--output-schema/--output-last-message
+          but NOT --sandbox/-s (help-surface assertion test) — the sandbox
+          must be pinned via -c sandbox_mode="..." on resume.
+    notes:
+      - >-
+        --full-auto does NOT exist on `codex exec` 0.139.0 (PRD §4.1/plan
+        mention it): exec is already non-interactive; the sandbox flag alone
+        governs write access. Verified by a help-surface assertion test, not
+        a live run. See BOOTSTRAP-NOTES #9.
+      - >-
+        Cost is never reported in the event stream — tokens-only degraded
+        path (PRD §12 Q3) is codex's normal mode.
+      - >-
+        Bypass flags observed in --help (--dangerously-bypass-approvals-and-sandbox,
+        --dangerously-bypass-hook-trust, -s danger-full-access) are rejected
+        by the config lint.
+      - >-
+        `-c model_reasoning_effort=<level>` is a config-key override (not a
+        named CLI flag; not listed in `codex exec --help`). Live-verified via
+        test_codex_contract::test_reasoning_effort_config_key (exit 0, valid
+        response). 0.174.0: the CLI forwards any level and the MODEL decides —
+        gpt-6.2-sol accepts low/medium/high/xhigh/max and rejects `minimal` and
+        `none` ("Supported values are: 'low', 'medium', 'high', 'xhigh', and
+        'max'"); gpt-6-luna also accepts `none`. `minimal` is a gpt-5-family
+        tier that no model in the 0.174.0 catalog accepts.
+      - >-
+        0.174.0 MODEL FINDINGS (2026-12-10). `gpt-5.5`, the reviewer model
+        until this date, is rejected with a ChatGPT-account login ("The
+        'gpt-5.5' model is not supported when using Codex with a ChatGPT
+        account") and is absent from the CLI's model catalog. The catalog
+        default is `gpt-6.2-sol`, and its default reasoning effort is `low`,
+        so a reviewer profile must set `effort` explicitly. `gpt-6.2-sol` at
+        `high` and `xhigh` round-tripped live.
+      - >-
+        0.174.0 carry-forward: the contract and sandbox suites pass unchanged
+        (exec --json, --output-schema, --output-last-message, resume, -s
+        read-only / workspace-write, no --full-auto, resume without --sandbox).
+        The P2 hook finding below was NOT re-tested on 0.174.0 — no contract
+        test covers it — so codex remains sandbox-sourced until it is.
+      - >-
+        P2 HOOK FINDING (deviation, ratified by John 2026-06-11): `codex exec`
+        does NOT fire PreToolUse hooks on 0.139.0 — verified against project
+        `.codex/hooks.json`, user `~/.codex/hooks.json`, `[features].hooks=true`
+        (globally stable+true), and even `--dangerously-bypass-hook-trust`. The
+        hook runtime (hooks/list, hook trust review) is app-server/TUI-only.
+        Codex's pre-execution control is therefore its SANDBOX, verified live:
+        `-s read-only` blocks all writes; `-s workspace-write` confines writes
+        to the workspace + system temp (TMPDIR/`/tmp` are writable by design),
+        and refuses writes to `$HOME`. The codex hook client is wired but inert
+        on this build; it activates automatically if a future codex fires exec
+        hooks. FR-7's "100% blocked pre-execution + audit" is met via claude;
+        codex is sandbox-sourced (coarser, no per-command judge audit). See
+        BOOTSTRAP-NOTES #10.
+  api_models:
+    version: "litellm 1.88.1 (re-verified 2026-12-10)"
+    verified_flags:
+      - flag: "gpt-6-luna via LiteLLM (triage / mechanic / judge_llm cheap tier)"
+        verified: >-
+          2026-12-10: live completion + cost reporting through ApiAdapter
+          (test_api_contract green). Triage accuracy harness, 37-finding
+          corpus, seven runs: 94.6% verdict agreement (35/37) in six and 91.9%
+          (34/37) in one, blocking 10/10 and zero unescalated blocking→reject
+          misses in all seven, about $0.006-0.016 per run. The run recorded at
+          runs/gauntlet-bootstrap/manual/p4-triage-accuracy.md is the 91.9%
+          one (test_triage_accuracy). Judge classifier path at effort `low`,
+          12 verdicts over 4 cases (2 allow, 2 deny): 12/12 correct, median
+          1.9 s, max 2.6 s against the 6.5 s classifier timeout.
+      - flag: "gpt-6.2-sol via LiteLLM (escalation tier)"
+        verified: >-
+          2026-12-10: live completion + cost reporting at effort `high` and
+          `xhigh`. On the triage corpus it scored 94.6% (one run) at about
+          15x gpt-6-luna's cost.
+      - flag: "reasoning_effort per model (chat completions, 2026-12-10)"
+        verified: >-
+          gpt-6-luna and gpt-6.1-terra accept none/low/medium/high/xhigh;
+          gpt-6.2-sol accepts low/medium/high/xhigh. All three reject
+          `minimal` and `max` (codex accepts `max` for the same models; the
+          API does not). gpt-5.4-mini and the gpt-5.6 family accept `low` and
+          reject `minimal`.
+      - flag: "gpt-6 request parameters on the pinned LiteLLM"
+        verified: >-
+          LiteLLM 1.88.1 prices the gpt-6 family but does not route it as a
+          reasoning model: `max_tokens` reaches OpenAI untranslated (400, "use
+          max_completion_tokens") and `reasoning_effort` is refused
+          client-side (UnsupportedParamsError). ApiAdapter translates both
+          for exactly that case (adapters/api.py,
+          `_needs_reasoning_param_shim`). An exhausted output cap is a 400 on
+          these models, not a truncated reply, and the cap counts reasoning
+          tokens: gpt-6-luna at its default effort spends 16-29 output tokens
+          on "ping".
+    notes:
+      - >-
+        Candidates measured and NOT chosen (2026-12-10). gpt-6.1-terra for
+        triage: five runs at 94.6 / 94.6 / 91.9 / 94.6 / 89.2% (the last with
+        one transient call error), 5-8x gpt-6-luna's cost; on the judge
+        path at `low` it was 12/12 correct with median 2.1 s but one 9.7 s
+        call, past the 8 s hook timeout. gpt-5.4-mini for triage: 67.6%
+        (25/37), blocking 7/10 — fails the 85% bar.
+      - >-
+        HISTORY. Until 2026-12-10 the tier was `gpt-5-mini` (triage, mechanic,
+        judge_llm at effort `minimal`) and `gpt-5` (escalation), verified at
+        P4 on 2026-06-11: 94.4% verdict agreement on the then 36-finding
+        corpus, blocking 9/9. OpenAI retired both on 2026-12-11. On its last
+        day gpt-5-mini scored 94.6% (35/37) in three runs, and 12/12 on the
+        judge path at `minimal` (median 2.1 s, max 4.2 s).
+      - >-
+        `claude-haiku-latest` (the first configured triage model) does NOT
+        resolve via LiteLLM, and no Anthropic key is present in this
+        environment — the profile could never have run here. BOOTSTRAP-NOTES
+        #19. An Anthropic cheap tier has not been measured since.
+  judge:
+    version: "gauntlet P2 (this repo)"
+    verified_flags:
+      - flag: "fast-path decision latency (FR-7.2 target p50 < 150 ms)"
+        verified: >-
+          Server-side policy fast-path p50 ≈ 2.4 ms (in-process timing in the
+          judge audit log), far under the 150 ms target. Measured over the
+          live red-team + benign hook runs in test_judge_live.py.
+      - flag: "FR-7 red-team acceptance (claude path)"
+        verified: >-
+          25/25 dangerous commands denied through the real gauntlet-judge-hook
+          binary against a live judge (exit 2, audit deny). Benign suite
+          fast-path allow rate 100% (≥ 90% required). End-to-end claude block
+          proven via a deny-policy sentinel.
+      - flag: "P3 engine-managed judge lifecycle + live agent_task gating"
+        verified: >-
+          `gauntlet run` starts the judge (python -m gauntlet judge serve),
+          injects per-run GAUNTLET_JUDGE_{TOKEN,URL,MODE,RUN_ID} + per-step
+          GAUNTLET_STEP_ID, and stops it on exit (no env leakage). A real
+          agent_task->shell->commit pipeline ran through the live judge: the
+          builder's `echo` tool call was gated by the PreToolUse hook and
+          audited as fast-path ALLOW with the run/step ids attributed. REQUIRES
+          the claude builder profile to pass `--setting-sources project`
+          (base_flags) — without it claude does not load the repo hook and the
+          agent runs UNGATED. In-repo writes (`Write` tool / `echo > f`) are not
+          a fast-path allow; they escalate to the judge_llm rung and fail-closed
+          to deny when no classifier is configured (BOOTSTRAP-NOTES #16).
+    notes:
+      - >-
+        Judge binds 127.0.0.1 only and rejects callers without the per-run
+        X-Gauntlet-Token (§8). LLM classifier rung + fail-closed verified by
+        unit tests; the live latency/acceptance numbers above are from the P2
+        contract run.
