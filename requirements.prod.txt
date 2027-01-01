@@ -28,4 +28,4 @@ stripe>=8.0.0
 # The MCP connector's resource server (Items 139, 141+). Imported only when MCP_ENABLED is on; capped below the
 # next major (3.0 flips validate_token_resource's default and may change more). An unpinned major took prod down
 # once already (sentry-sdk, Item 138).
-mcp>=2.3,<3
+mcp>=2.4.1,<3
